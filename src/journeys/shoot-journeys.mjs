@@ -54,7 +54,7 @@ for (const item of items) {
       const tourId = kind === 'meal' ? journeys.startMealJourney(id, Number(week)) : journeys.startBodyQuestion(id, Number(week))
       if (low) window.__app.getState().setQuality('low')
       const journey = journeys.journeyFromId(tourId)
-      return { steps: journey.steps.map((s) => s.title.en), stops: journey.stops }
+      return { steps: journey.steps.map((s) => s.role ?? 'step'), stops: journey.stops }
     },
     [kind, id, week, !!env.LOW],
   )
@@ -72,7 +72,8 @@ for (const item of items) {
       [i, at],
     )
     await page.waitForTimeout(settle)
-    const stop = info.stops.filter((s) => s.step <= i).pop()?.id ?? 'beat'
+    // a meal step is named by its stop, a question step by its role (beat, whenToCall)
+    const stop = info.stops.filter((s) => s.step <= i).pop()?.id ?? info.steps[i]
     const name = `${kind}-${id}-w${week}-${String(i).padStart(2, '0')}-${stop}${env.SUFFIX ?? ''}.jpg`
     await page.screenshot({ path: `${outDir}/${name}`, type: 'jpeg', quality: Number(env.QUALITY ?? 70) })
     console.log('saved', name)
