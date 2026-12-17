@@ -328,6 +328,7 @@ describe('lookups', () => {
     expect(journeyEnding('yogurt', 32)).toMatchObject({ substance: 'calcium', babyPart: 'bones' })
     expect(journeyEnding('salmon', 27)).toMatchObject({ substance: 'dha', babyPart: 'brain' })
     expect(journeyEnding('coffee', 20)).toEqual({ fact: WEEKS[20].fallbackEnding, babyPart: WEEKS[20].babyPart })
+    for (const k of KEY_WEEKS) expect(journeyEnding('eggs', k), `eggs at ${k}`).toMatchObject({ substance: 'choline', babyPart: 'brain' })
   })
 
   it('never throws on unknown ids or odd weeks', () => {

@@ -49,8 +49,14 @@ const IODINE_BRAIN = fact(
   [SRC.niddkThyroidPregnancy, SRC.mlpIodine],
 )
 
-// Choline has no use here: the only allowed source saying what it does for the baby (ACOG) could
-// not be opened, so eggs end on their amino acids instead. Eggs still carry choline particles.
+// Choline: ACOG's healthy-eating FAQ, which the independent reviewer opened, says only that it
+// "plays a role in your fetus's brain development", so the sentence says no more than that.
+const CHOLINE_ROLE = fact(
+  "Choline {fromFood} plays a role in the baby's brain development.",
+  'Холин {fromFood} играет роль в развитии мозга малыша.',
+  [SRC.acogHealthyEating],
+  'ACOG healthy-eating FAQ: "Choline plays a role in your fetus\'s brain development" (confirmed by the independent reviewer on 2026-12-17, not opened by the author). It states a role, not a dose recommendation; trials on children\'s outcomes are mixed.',
+)
 
 const FALLBACK = fact(
   'Through the cord, what crossed the placenta {fromFood} now reaches the baby.',
@@ -112,6 +118,7 @@ export const WEEKS: Record<KeyWeek, WeekContent> = {
       use('iron', 'blood', IRON_BLOOD),
       use('dha', 'brain', DHA_NERVES),
       use('iodine', 'brain', IODINE_BRAIN),
+      use('choline', 'brain', CHOLINE_ROLE),
       use('glucose', 'heart', GLUCOSE_GROWTH),
     ],
     fallbackEnding: FALLBACK,
@@ -154,6 +161,7 @@ export const WEEKS: Record<KeyWeek, WeekContent> = {
       use('iron', 'blood', IRON_BLOOD),
       use('dha', 'brain', DHA_NERVES),
       use('iodine', 'brain', IODINE_BRAIN),
+      use('choline', 'brain', CHOLINE_ROLE),
       use('glucose', 'muscles', GLUCOSE_GROWTH),
     ],
     fallbackEnding: FALLBACK,
@@ -196,6 +204,7 @@ export const WEEKS: Record<KeyWeek, WeekContent> = {
       use('iron', 'blood', IRON_BLOOD),
       use('dha', 'brain', DHA_NERVES),
       use('iodine', 'brain', IODINE_BRAIN),
+      use('choline', 'brain', CHOLINE_ROLE),
       use('glucose', 'muscles', GLUCOSE_GROWTH),
     ],
     fallbackEnding: FALLBACK,
@@ -226,6 +235,7 @@ export const WEEKS: Record<KeyWeek, WeekContent> = {
         ),
       ),
       use('iodine', 'brain', IODINE_BRAIN),
+      use('choline', 'brain', CHOLINE_ROLE),
       use('calcium', 'bones', CALCIUM_BONES),
       use('aminoAcids', 'muscles', AMINO_CELLS),
       use('folate', 'blood', FOLATE_GROWTH),
@@ -272,6 +282,7 @@ export const WEEKS: Record<KeyWeek, WeekContent> = {
       use('calcium', 'bones', CALCIUM_BONES),
       use('dha', 'brain', DHA_NERVES),
       use('iodine', 'brain', IODINE_BRAIN),
+      use('choline', 'brain', CHOLINE_ROLE),
       use('glucose', 'lungs', GLUCOSE_GROWTH),
     ],
     fallbackEnding: FALLBACK,
@@ -310,6 +321,7 @@ export const WEEKS: Record<KeyWeek, WeekContent> = {
           [SRC.mlpFetalDevelopment, SRC.niddkThyroidPregnancy, SRC.mlpIodine],
         ),
       ),
+      use('choline', 'brain', CHOLINE_ROLE),
       use('calcium', 'bones', CALCIUM_BONES),
       use('aminoAcids', 'muscles', AMINO_CELLS),
       use('folate', 'blood', FOLATE_GROWTH),
@@ -356,6 +368,7 @@ export const WEEKS: Record<KeyWeek, WeekContent> = {
       use('aminoAcids', 'muscles', AMINO_CELLS),
       use('dha', 'brain', DHA_NERVES),
       use('iodine', 'brain', IODINE_BRAIN),
+      use('choline', 'brain', CHOLINE_ROLE),
       use('folate', 'blood', FOLATE_GROWTH),
     ],
     fallbackEnding: FALLBACK,
@@ -390,6 +403,7 @@ export const WEEKS: Record<KeyWeek, WeekContent> = {
       use('aminoAcids', 'muscles', AMINO_CELLS),
       use('dha', 'brain', DHA_NERVES),
       use('iodine', 'brain', IODINE_BRAIN),
+      use('choline', 'brain', CHOLINE_ROLE),
       use('folate', 'blood', FOLATE_GROWTH),
     ],
     fallbackEnding: FALLBACK,
