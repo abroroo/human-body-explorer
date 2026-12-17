@@ -9,8 +9,8 @@
 // (prefers-reduced-motion), QUALITY=low, KEYBOARD=1 (Enter on the substance's send button, the
 // path keyboard and screen-reader users take, instead of a drag), CROSS_SIM (seconds of the
 // crossing, on the scene's clock, before the crossing shot; default 3), DPR (default 2), EXTRA=1
-// (also a later shot, 4 s on). Headless Chromium renders WebGL in software: screenshots are
-// faithful, frame rates are not.
+// (also a later shot, 4 s on), SHOTS (states to save, e.g. "crossing"). Headless Chromium renders
+// WebGL in software: screenshots are faithful, frame rates are not.
 import fs from 'node:fs'
 import { chromium, devices } from 'playwright'
 
@@ -23,6 +23,8 @@ const keyboard = !!process.env.KEYBOARD
 // seconds of the crossing on the scene's own clock before the crossing shot: a software renderer
 // runs the scene slower than real time, so waiting on wall time would catch the drop still blooming
 const crossSim = Number(process.env.CROSS_SIM ?? 3)
+// which states to save (the drag runs either way): idle, drag (or flying), crossing, later
+const keep = (process.env.SHOTS ?? 'idle,drag,flying,crossing,later').split(',').map((k) => k.trim())
 fs.mkdirSync(out, { recursive: true })
 
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] })
@@ -62,7 +64,8 @@ for (const name of deviceNames) {
     await page.waitForFunction((t) => window.__gate.view.clock >= t, sec, { timeout: 180000, polling: 200 })
   }
   const touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y, radiusX: 8, radiusY: 8, force: 1 }] })
-  const shot = (label) => page.screenshot({ path: `${out}/${tag}-${label}.jpg`, type: 'jpeg', quality: 82 })
+  const shot = (label) =>
+    keep.some((k) => label.endsWith(k)) ? page.screenshot({ path: `${out}/${tag}-${label}.jpg`, type: 'jpeg', quality: 80 }) : null
 
   for (const id of substances) {
     await page.evaluate(() => window.__gate.store.getState().reset())
@@ -83,25 +86,36 @@ for (const name of deviceNames) {
       console.log(`${tag} ${id}: ${st.kind}`)
       continue
     }
-    const chip = await page.locator(`[data-substance="${id}"]`).boundingBox()
-    const t = await target()
-    if (!chip || !t.ok) throw new Error(`no chip or villus target for ${id}: ${JSON.stringify(t)}`)
-    const sx = chip.x + chip.width / 2, sy = chip.y + chip.height / 2
-    // the substance rides 58 px above the finger: aim the substance, not the finger, at the villus
-    const ex = t.cx + (substances.indexOf(id) % 2 ? 14 : -14), ey = t.cy + 58
-    await touch('touchStart', sx, sy)
-    const steps = 26
-    for (let k = 1; k <= steps; k++) {
-      const f = k / steps
-      const e = f * f * (3 - 2 * f)
-      await touch('touchMove', sx + (ex - sx) * e + Math.sin(f * Math.PI) * 30, sy + (ey - sy) * e)
-      await page.waitForTimeout(16)
+    // a real touch drag; if the drop did not register (it happens rarely under the slow software
+    // renderer), say so and drag again once
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const chip = await page.locator(`[data-substance="${id}"]`).boundingBox()
+      const t = await target()
+      if (!chip || !t.ok) throw new Error(`no chip or villus target for ${id}: ${JSON.stringify(t)}`)
+      const sx = chip.x + chip.width / 2, sy = chip.y + chip.height / 2
+      // the substance rides 58 px above the finger: aim the substance, not the finger, at the villus
+      const ex = t.cx + (substances.indexOf(id) % 2 ? 14 : -14), ey = t.cy + 58
+      await touch('touchStart', sx, sy)
+      const steps = 26
+      for (let k = 1; k <= steps; k++) {
+        const f = k / steps
+        const e = f * f * (3 - 2 * f)
+        await touch('touchMove', sx + (ex - sx) * e + Math.sin(f * Math.PI) * 30, sy + (ey - sy) * e)
+        await page.waitForTimeout(16)
+      }
+      await page.waitForTimeout(450)
+      const state = await gateState()
+      if (state.kind !== 'dragging') logs.push(`[${name}] ${id}: expected dragging, got ${JSON.stringify(state)}`)
+      if (attempt === 0) await shot(`${id}-2-drag`)
+      await touch('touchEnd', ex, ey)
+      const landed = await page
+        .waitForFunction((s) => { const g = window.__gate.store.getState().state; return g.kind === 'crossing' && g.substance === s }, id, { timeout: 8000 })
+        .then(() => true, () => false)
+      if (landed) break
+      logs.push(`[${name}] ${id}: the drop did not register (attempt ${attempt + 1}), state ${JSON.stringify(await gateState())}`)
+      await page.evaluate(() => window.__gate.store.getState().reset())
+      await page.waitForTimeout(900)
     }
-    await page.waitForTimeout(450)
-    const state = await gateState()
-    if (state.kind !== 'dragging') logs.push(`[${name}] ${id}: expected dragging, got ${JSON.stringify(state)}`)
-    await shot(`${id}-2-drag`)
-    await touch('touchEnd', ex, ey)
     await waitSim(crossSim)
     const after = await gateState()
     if (after.kind !== 'crossing' || after.substance !== id) logs.push(`[${name}] ${id}: expected crossing, got ${JSON.stringify(after)}`)
