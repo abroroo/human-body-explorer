@@ -12,6 +12,7 @@ export { QUESTIONS } from './questions'
 export { SAFETY } from './safety'
 export { JOURNEY_STOPS } from './stops'
 export { SCENE_FACT_IDS, SCENE_FACTS, type SceneFact, type SceneFactId } from './sceneFacts'
+export { EARLY_PLACENTA_WEEK, journeyEnding, questionsForRegion, reviewItems, sceneFactAt, stopCaption, type ReviewItem } from './lookup'
 export { WEEKS }
 
 /** Content for any scene week (the key week whose band covers it). */
