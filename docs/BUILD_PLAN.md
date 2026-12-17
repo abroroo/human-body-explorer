@@ -91,7 +91,9 @@ From the spec's **Assumptions** section:
 | A weekly learning product with light tracking, not a daily tracker | No meal logging, nutrient dots, recap or reminders (spec phase 2). The plate only starts journeys. Content is keyed by week. |
 | A full pivot: today's five tours return inside meal journeys and body questions | The Body Flow 3D explorer is not in the product UI; it stays at `?explore=1` for QA. Tours 1 to 4 are reused as journey steps; tour 5 is unused. |
 
-Lead defaults where the spec is silent (each is in `docs/DECISIONS.md`; the owner can overrule):
+Lead defaults where the spec is silent (each is in `docs/DECISIONS.md`; the owner can overrule).
+The owner confirmed the 12 foods, the 5 body questions and the 200 mg caffeine default (L-010,
+L-011); the team lead confirmed F as a sixth workstream (L-006).
 
 | Topic | Default |
 | --- | --- |
@@ -735,7 +737,7 @@ asks for changes in the pull request, and merges it with a merge commit (so the 
 visible) in this order:
 
 1. **E** content (pure data).
-2. **F** feel, if it runs as its own workstream (otherwise its files go to A and merge with A).
+2. **F** feel (tokens, motion, sound and haptics that A, B and D consume).
 3. **B** anatomy (C and D need the real layout and displacement).
 4. **D** gate (C's placenta stop uses it).
 5. **C** journeys (consumes E, B, D).

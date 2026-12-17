@@ -84,8 +84,8 @@ first entry).
 - Medical claims: none (displacement is illustrative, not measured).
 
 ## L-006 · A sixth workstream, F (feel); foundations land now
-- Date: 2026-12-17 · Owner: lead · Status: proposed to the team lead (fold F into A if six
-  engineers is too many: the files move with it)
+- Date: 2026-12-17 · Owner: lead · Status: accepted (the team lead confirmed F as its own sixth
+  workstream)
 - Decision: design tokens, motion, sound and haptics become workstream F; shader utilities belong
   to B. Working basics and the names land in the foundation now (`src/design`, `src/feedback`,
   `src/shaders`).
@@ -128,7 +128,7 @@ first entry).
   table; E's sources may refine them.
 
 ## L-010 · The 7 extra foods and the 5 body questions
-- Date: 2026-12-17 · Owner: lead · Status: proposed to the owner
+- Date: 2026-12-17 · Owner: lead · Status: accepted (the owner kept these defaults)
 - Decision: spinach, beef, oats, milk, orange, broccoli and bread join the spec's five; questions are
   heartburn, short of breath, back pain, peeing often and kicks.
 - Why: together they cover the seven tracked nutrients, glucose and caffeine, and every body region
@@ -139,8 +139,8 @@ first entry).
 - Medical claims: none until E writes them.
 
 ## L-011 · Guideline numbers where countries differ
-- Date: 2026-12-17 · Owner: lead · Status: proposed to the owner (launch regions are an open
-  question in the spec)
+- Date: 2026-12-17 · Owner: lead · Status: accepted (the owner kept the 200 mg default; launch
+  regions remain an open question in the spec)
 - Decision: until regions are chosen, use the value ACOG and NHS share (for example 200 mg of
   caffeine a day) and cite both; E lists every such case.
 - Why: one honest number, from two of the four allowed sources, and the more cautious one.
