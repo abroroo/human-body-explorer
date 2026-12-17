@@ -5,7 +5,8 @@
 //   npm run dev -- --port 5184
 //   URL=http://localhost:5184/ node src/gate/qa/shoot.mjs docs/screens/d-gate
 //
-// Env: URL, DEVICES ("Pixel 7,iPhone 13"), SUBSTANCES (comma list), LANG_QA (en|ru), REDUCED=1
+// Env: URL, DEVICES ("Pixel 7,iPhone 13", or a size such as "844x390"), SUBSTANCES (comma list),
+// WEEK (scene week, default the app's), LANG_QA (en|ru), REDUCED=1
 // (prefers-reduced-motion), QUALITY=low, KEYBOARD=1 (Enter on the substance's send button, the
 // path keyboard and screen-reader users take, instead of a drag), CROSS_SIM (seconds of the
 // crossing, on the scene's clock, before the crossing shot; default 3), DPR (default 2), EXTRA=1
@@ -19,6 +20,7 @@ const base = process.env.URL ?? 'http://localhost:5173/'
 const deviceNames = (process.env.DEVICES ?? 'Pixel 7,iPhone 13').split(',').map((s) => s.trim())
 const substances = (process.env.SUBSTANCES ?? 'glucose,aminoAcids,iron,dha,caffeine,alcohol').split(',')
 const lang = process.env.LANG_QA ?? 'en'
+const week = process.env.WEEK ? Number(process.env.WEEK) : undefined
 const keyboard = !!process.env.KEYBOARD
 // seconds of the crossing on the scene's own clock before the crossing shot: a software renderer
 // runs the scene slower than real time, so waiting on wall time would catch the drop still blooming
@@ -31,7 +33,8 @@ const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=sw
 const logs = []
 
 for (const name of deviceNames) {
-  const d = devices[name]
+  const custom = /^(\d+)x(\d+)$/.exec(name)
+  const d = custom ? { viewport: { width: +custom[1], height: +custom[2] }, screen: { width: +custom[1], height: +custom[2] }, userAgent: undefined } : devices[name]
   if (!d) throw new Error(`unknown device ${name}`)
   const context = await browser.newContext({
     viewport: d.viewport,
@@ -47,12 +50,12 @@ for (const name of deviceNames) {
   page.on('pageerror', (e) => logs.push(`[${name}] pageerror ${e.message}`))
   const cdp = await context.newCDPSession(page)
   const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-')
-  const tag = [slug, lang === 'ru' && 'ru', process.env.REDUCED && 'reduced', process.env.QUALITY === 'low' && 'low', keyboard && 'keyboard'].filter(Boolean).join('-')
+  const tag = [slug, week && `w${week}`, lang === 'ru' && 'ru', process.env.REDUCED && 'reduced', process.env.QUALITY === 'low' && 'low', keyboard && 'keyboard'].filter(Boolean).join('-')
 
   await page.goto(`${base}?lang=${lang}&labels=1`, { waitUntil: 'load' })
   await page.waitForFunction(() => window.__app?.getState().ready, null, { timeout: 120000 })
   if (process.env.QUALITY === 'low') await page.evaluate(() => window.__app.getState().setQuality('low'))
-  await page.evaluate(() => import('/src/gate/qa/mount.tsx').then((m) => m.mountGateForQa()))
+  await page.evaluate((week) => import('/src/gate/qa/mount.tsx').then((m) => m.mountGateForQa({ week })), week)
   await page.waitForFunction(() => window.__gate?.view.target.ok, null, { timeout: 60000, polling: 250 })
   await page.waitForTimeout(2500)
 
