@@ -68,6 +68,11 @@ section 4 without listing it in its pull request.
 - **Author:** every commit is `Abror <58139056+abroroo@users.noreply.github.com>`. Do not change git
   config; pass it per commit:
   `git -c user.name=Abror -c user.email=58139056+abroroo@users.noreply.github.com commit -m "…"`.
+- **Committer:** the committer must be the same `Abror <58139056+abroroo@users.noreply.github.com>`
+  as the author, on every commit, merges included (the `-c` flags above set both; a
+  `GIT_COMMITTER_*` variable or a rebase run without them does not). Check both fields before
+  pushing: `git log --format='%h %an <%ae> | %cn <%ce>'`. A pull request with any other committer is
+  not merged until it is fixed.
 - **Account:** push only with the owner's personal GitHub account. Before every push run
   `gh auth status` and check that `abroroo` is the active account. If it is not, stop and report;
   never push with the `Adam_imagogit` work account and never run `gh auth switch`.
@@ -744,7 +749,10 @@ of section 13. No file has two owners, so pull requests should not conflict.
 
 **Review and merge (lead).** The lead reviews each pull request against this plan and the craft bar,
 asks for changes in the pull request, and merges it with a merge commit (so the atomic commits stay
-visible) in this order:
+visible) in this order. Merges are done locally, never with GitHub's merge button (which would set
+GitHub as the committer): on the integration branch,
+`git -c user.name=Abror -c user.email=58139056+abroroo@users.noreply.github.com merge --no-ff <branch>`,
+then the checks below, then a push; GitHub closes the pull request as merged.
 
 1. **E** content (pure data).
 2. **F** feel (tokens, motion, sound and haptics that A, B and D consume).
