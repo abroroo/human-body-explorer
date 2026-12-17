@@ -1,0 +1,165 @@
+# Workstream A (shell) — decisions
+
+Entries follow the format of `docs/DECISIONS.md`. Owner of every entry: A.
+
+## A-001 · "Drag to now" waits for Continue after the release
+- Date: 2026-12-17 · Owner: A · Status: proposed (differs from BUILD_PLAN.md 4.3)
+- Decision: releasing the drag sets the due date and ends the scrub, as 4.3 says, but the first run
+  ends only when the user taps Continue. Until then the screen shows the week, the day and the due
+  date, and dragging again replaces the date. The typed date works the same way. "I'm not pregnant"
+  still goes straight home.
+- Why: in 4.3 a slip of the finger becomes the due date, and nothing at home can change the due date
+  except "delete everything". One more tap buys an undo for the most important answer in the app.
+- State added: none. "A week is set" is derived from `dueDate !== null` while the flow is
+  `onboarding{week}`.
+- Alternatives: complete on release (4.3 as written); add "change due date" to settings (a new flow
+  transition for a rare need).
+- Medical claims: none.
+
+## A-002 · Camera distances fitted for 390 x 844, eased orbits, dips under reduced motion
+- Date: 2026-12-17 · Owner: A · Status: accepted
+- Decision: every camera distance (tour steps and presets) is fitted for a 390 x 844 phone with its
+  panels. `portraitDistanceScale(width, height, panels)` only moves the camera farther: on narrower
+  screens, and on shorter ones such as a phone browser with toolbars (390 x 664), where the same
+  panels leave less height free. Flights orbit the target in spherical coordinates with `EASE.inOut`
+  over `DURATION.scene × smooth / 0.9` (1.2 s by default, never over 1.5 s). They stop the moment the
+  user grabs the scene. With reduced motion the camera jumps and the scene dips from the background
+  for 200 ms. The legacy explorer is not scaled.
+- Why: the craft bar's camera rule. A straight line between two views cuts through the body, and the
+  library's spring is not an `inOut` curve. Distances in one reference unit let C and A frame once.
+- State added: none (the flight is transient animation state inside `core/camera.ts`).
+- Alternatives: scale by aspect only (wrong on short screens: the torso fell under the panels);
+  per-preset viewport rules (more data for every step).
+- Medical claims: none.
+
+## A-003 · Panels mark the screen edge they cover; labels, the camera and tap targets avoid them
+- Date: 2026-12-17 · Owner: A · Status: accepted
+- Decision: every Inside Nine panel carries `data-avoid` (`top`, `bottom`, `left`, `right`, or empty
+  to let its position decide, so a bottom sheet on a phone becomes a right panel on a desktop).
+  `LabelOverlay` turns them into `labelLayout.margins`. `CameraRig` keeps the view centre in the free
+  area, and the hotspots hide when they fall under a panel. The legacy class names still work.
+- Why: one rule for every screen, in place of a class list that each new panel has to join.
+- State added: none (`labelLayout.margins` is the existing per-frame layout object).
+- Alternatives: the legacy `.sidebar` / `.info-panel` / `.tour-bar` list.
+- Medical claims: none.
+
+## A-004 · Storage manages its own IndexedDB connection and deletes the database
+- Date: 2026-12-17 · Owner: A · Status: accepted
+- Decision: `idb-keyval` runs on a store of our own (`createStore` semantics, database
+  `inside-nine`, store `kv`). It closes its connection when another tab deletes or upgrades the
+  database, and it repairs a database that lost its store. "Delete everything" empties the store,
+  deletes the database and removes `bf3d-lang`. Without IndexedDB the app runs from memory, and
+  settings says calmly that the week resets on close. Loaded data is sanitised field by field. Saves
+  are debounced (300 ms), flushed when the page hides, and never made before hydration or after a
+  reset.
+- Why: the plan's "delete everything leaves nothing". `idb-keyval`'s cached connection blocks a
+  delete and fails after one, and a damaged record must never crash the app or show a wrong week.
+- State added: none. Whether storage is persistent is a fact of the environment, read from the
+  storage handle.
+- Alternatives: clear the store only (leaves an empty database); the default `idb-keyval` store.
+- Medical claims: none.
+
+## A-005 · Pausing week content hides the baby, not the body
+- Date: 2026-12-17 · Owner: A · Status: proposed (see change request CR-1 in the pull request)
+- Decision: while `paused`, home shows "Week content is paused" with a way to turn it back on, and
+  hides the week number, the baby target, the new dots, the plate (every meal journey ends on the
+  baby) and the body questions whose scenes show the baby. The body questions about the mother's own
+  body stay.
+- Why: the spec's pause exists for pregnancy loss; the baby must not keep appearing.
+- State added: none (`paused` exists).
+- Alternatives: hide the pregnancy parts in the scene too. That needs `scenePreset` to know `paused`
+  (its signature is `(flow, week)`), or the scene week to ignore the due date while paused. Both are
+  in shared code, so they are a change request.
+- Medical claims: none.
+
+## A-006 · "When to call" is held and calm; questions about the baby show it first
+- Date: 2026-12-17 · Owner: A · Status: accepted
+- Decision: a body question closes on C's held `whenToCall` step. The bar draws that step in a
+  calm box of its own (the red flags' soft tint, never an alarm) and puts "Something feels wrong?"
+  first, opening the red flags. In the body card, a question whose beats target the baby (`fetus`,
+  `cord`, `placenta`) shows its `whenToCall` above the question, with the same button inside the
+  box, so a worried person reaches it without sitting through the beats. The red-flag sheet holds
+  the urgent message and the signs only: no scene, no disclaimer (that is in About), within 40
+  words.
+- Why: "baby moving less" is a red flag. It must reach "contact your midwife or doctor now", never
+  only a kicks scene.
+- State added: none.
+- Medical claims: E's `whenToCall`, `SAFETY`.
+
+## A-007 · The system back gesture and Escape close one level at a time
+- Date: 2026-12-17 · Owner: A · Status: accepted
+- Decision: while a tour, a card or settings is open, one guard entry sits in the session history.
+  Back (Android, the browser) or Escape closes the top-most thing. The guard is pushed and dropped
+  from the flow and the tour as they change; it is not stored.
+- Why: in an installed PWA on Android, back otherwise leaves the app from the middle of a journey.
+- State added: none (`isOpen()` is derived; the guard flag is a module-local handle).
+- Alternatives: no history integration; mirroring the flow in the URL (a second source of truth).
+- Medical claims: none.
+
+## A-008 · The baby's size is a measured line, next to a hand once it is longer than the card
+- Date: 2026-12-17 · Owner: A · Status: accepted
+- Decision: the baby card draws the baby's length as a warm line with a dot at each end, at real size
+  in CSS reference pixels while it fits; beyond that, at true proportion beside an outline of an
+  adult hand (18.5 cm, illustrative). The caption says what was measured ("head to bottom" or "head
+  to heel"). Weight shows only when the content has one.
+- Why: the spec asks for real size and a hand, with no fruit comparisons. A drawn figure would make a
+  claim about the baby's shape, and would risk looking uncanny. A length is exactly what the content
+  states.
+- State added: none (the measured width is transient UI).
+- Medical claims: E's `size` (length, measure, weight).
+
+## A-009 · Feedback: one cue per action; "arrive" is C's alone
+- Date: 2026-12-17 · Owner: A · Status: accepted
+- Decision: every cue and vibration of the shell is played by the flow actions (`src/app/flow.ts`),
+  once per user action: `pick` and `select` for a food, `open` and `close` for cards, `tap` for small
+  controls, `detent` on key weeks (F's detent ticker), and `open` with the `success` vibration when
+  the user taps Continue on "drag to now" and the first run lands at home. `arrive` belongs to C
+  alone (a journey's ending); the shell plays nothing when a journey ends.
+- Why: the craft bar's one-cue rule, with one owner for each moment.
+- State added: none.
+- Medical claims: none.
+
+## A-010 · `?quality=high|low` pins the tier for QA
+- Date: 2026-12-17 · Owner: A · Status: accepted
+- Decision: with `?quality=`, the start tier comes from the address and the frame monitor stays off.
+  Without it, the tier starts from device hints (`deviceMemory` < 4 GB or Save-Data means low). It
+  drops to low after 2.5 s of smoothed frames slower than `FRAME.slowMs`, ignoring the first 3 s and
+  any frame over 250 ms. It never goes back up.
+- Why: headless screenshots render in software and would always drop to low; QA needs both paths on
+  demand.
+- State added: none (an input to the existing `quality`).
+- Medical claims: none.
+
+## A-011 · The PWA asks before it updates and caches only its own files
+- Date: 2026-12-17 · Owner: A · Status: accepted
+- Decision: `vite-plugin-pwa` with `registerType: 'prompt'`. A new version waits for the user's
+  "Update" and never reloads in the middle of a journey. The precache holds the app, its icons and
+  the 1.6 MB model, with the limit raised to 8 MiB. There is no runtime caching and nothing from
+  another origin. The manifest, `index.html` and the first paint take their colours from the design
+  tokens at build time.
+- Why: offline after the first visit (the plan's integration check), and private by default.
+- State added: none (the service worker's own state).
+- Medical claims: none.
+
+## A-012 · While a stop plays, its glance; the whole caption on pause, held steps in full
+- Date: 2026-12-17 · Owner: A · Status: accepted
+- Decision: the bar renders C's step fields (`journeyStep`: `role`, `glance`, `hold`). While a step
+  plays: its glance, or the title alone. On pause, or a tap on the text: the whole caption. A held
+  step (the meal's ending, a question's when to call) is whole from its first frame, and what comes
+  next is offered at once. A visually hidden live region always reads the whole caption. A close-up
+  step shows its magnification (any effect's `mag`) with "not to scale".
+- Why: the lead's pacing decision. A stop lasts about two seconds, and the bar must stay light over
+  the scene.
+- State added: none (`journeyText()` derives it from the step and `playing`).
+- Medical claims: E's captions and glances, through C's steps.
+
+## A-013 · Detents, typesetting and surfaces come from the feel workstream
+- Date: 2026-12-17 · Owner: A · Status: accepted
+- Decision: the week drag uses F's `detentWeek`, `detentTicker` and `detentRest`, and a release
+  settles with `damp(…, DAMPING.settle)` before the week is handed on. Every string goes through
+  F's `typeset` (`t()` in `src/app/i18n.ts`). Panels use `--backdrop-panel`, sheets and settings
+  rows `bgRaised`, and layers, focus, exit and stagger timing come from F's tokens. `data-quality`
+  sits on `.app-shell`.
+- Why: one owner of the craft language. A's first detents duplicated F's, so they are gone.
+- State added: none.
+- Medical claims: none.

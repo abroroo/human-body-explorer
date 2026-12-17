@@ -2,10 +2,31 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Body Flow 3D — digestion & circulation explorer</title>
-    <meta name="claude:search" content="An interactive 3D anatomy explorer of the human torso that shows how food is digested and how blood circulates. Orbit and zoom around semi-transparent organs, click one to read what it does in English or Russian, toggle body systems, and play guided animated tours such as the food journey from mouth to rectum. Dark, softly lit anatomy-atlas style, like a simplified educational body viewer." />
-    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='40' fill='%23e8806e'/></svg>" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Inside Nine</title>
+    <meta name="description" content="%APP_DESCRIPTION%" />
+    <meta name="theme-color" content="%COLOR_BG%" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Inside Nine" />
+    <meta name="claude:search" content="Inside Nine: a calm, week-by-week pregnancy guide built on an interactive 3D body. Pick a food and follow it from the plate through the gut, liver, heart and placenta to the baby; drag through the 40 weeks; tap the body where you feel something. English and Russian, private on the device." />
+    <link rel="icon" href="./icons/icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+    <style>
+      /* the first paint, before any script: the app's own navy and the warm glow where the body appears */
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        background: %COLOR_BG%;
+      }
+      body {
+        background-image: radial-gradient(60% 42% at 50% 38%, color-mix(in srgb, %COLOR_BABY% 8%, transparent), transparent 70%);
+      }
+    </style>
   </head>
   <body>
     <div id="root"></div>

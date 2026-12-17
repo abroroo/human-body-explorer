@@ -1,0 +1,89 @@
+.app-sheet {
+  position: absolute;
+  left: var(--space-sm);
+  right: var(--space-sm);
+  bottom: calc(env(safe-area-inset-bottom) + var(--space-sm));
+  max-height: min(64vh, 560px);
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--radius-xl);
+  overflow: hidden;
+  touch-action: pan-y;
+}
+/* a sheet is the solid raised surface: it separates from the scene by its colour */
+.app-sheet.app-panel {
+  background: var(--color-bg-raised);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: var(--elev-modal);
+}
+
+/* the head row: the grab handle (swipe down to close) and the close button, above the content */
+.app-sheet-head {
+  flex: none;
+  position: relative;
+  display: flex;
+  justify-content: flex-end;
+  align-items: flex-start;
+  height: 44px;
+  padding: var(--space-xs) var(--space-xs) 0;
+  cursor: grab;
+  touch-action: none;
+}
+.app-sheet-grab {
+  position: absolute;
+  top: var(--space-sm);
+  left: 50%;
+  width: 36px;
+  height: 4px;
+  margin-left: -18px;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--color-text) 22%, transparent);
+}
+
+.app-sheet .app-sheet-close {
+  background: transparent;
+  border-color: transparent;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  color: var(--color-text-muted);
+}
+
+.app-sheet-body {
+  overflow: auto;
+  overscroll-behavior: contain;
+  margin-top: calc(var(--space-md) * -1);
+  padding: 0 var(--space-xl) var(--space-xl);
+  scrollbar-width: none;
+  -webkit-user-select: text;
+  user-select: text;
+}
+.app-sheet-body::-webkit-scrollbar {
+  display: none;
+}
+.app-sheet-body > * + * {
+  margin-top: var(--space-md);
+}
+.app-sheet-body h2:focus {
+  outline: none;
+}
+
+
+/* a side panel where there is room for the scene beside it */
+@media (min-width: 900px) {
+  .app-sheet {
+    left: auto;
+    top: var(--space-lg);
+    right: var(--space-lg);
+    bottom: var(--space-lg);
+    width: 400px;
+    max-height: none;
+    justify-content: flex-start;
+  }
+  .app-sheet-grab {
+    visibility: hidden;
+  }
+  .app-sheet-head {
+    cursor: default;
+  }
+}

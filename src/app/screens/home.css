@@ -1,0 +1,140 @@
+.app-home {
+  position: absolute;
+  inset: 0;
+}
+
+.app-home-top {
+  align-items: flex-start;
+}
+.app-home-week {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
+}
+.app-home-n {
+  font-size: calc(var(--type-display-size) * 0.88);
+}
+.app-home-pill {
+  min-height: 36px;
+  margin-top: var(--space-sm);
+  padding: 0 var(--space-md);
+  font-size: var(--type-caption-size);
+  background: var(--color-panel);
+  -webkit-backdrop-filter: var(--backdrop-panel);
+  backdrop-filter: var(--backdrop-panel);
+  position: relative;
+}
+/* the visible pill is 36 px; its touch area is the full 44 */
+.app-home-pill::after {
+  content: '';
+  position: absolute;
+  inset: -4px 0;
+}
+
+.app-home-bottom {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  padding: 0 var(--space-sm) calc(env(safe-area-inset-bottom) + var(--space-xs));
+}
+
+.app-dock {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: var(--space-xs);
+  padding: var(--space-xs);
+  border-radius: var(--radius-lg);
+  background: var(--color-panel);
+  border: 1px solid var(--color-line);
+  -webkit-backdrop-filter: var(--backdrop-panel);
+  backdrop-filter: var(--backdrop-panel);
+}
+.app-dock-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-xs);
+  min-height: 64px;
+  padding: var(--space-sm) var(--space-xs);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-quick) var(--ease-standard),
+    transform var(--dur-instant) var(--ease-standard);
+}
+.app-dock-item:active {
+  transform: scale(0.96);
+  background: color-mix(in srgb, var(--color-text) 8%, transparent);
+}
+@media (hover: hover) {
+  .app-dock-item:hover {
+    background: color-mix(in srgb, var(--color-text) 6%, transparent);
+  }
+}
+.app-dock-icon {
+  position: relative;
+  display: grid;
+  place-items: center;
+  color: var(--color-text-muted);
+}
+.app-dock-item:first-child .app-dock-icon {
+  color: var(--color-baby);
+}
+.app-dock-dot {
+  position: absolute;
+  top: -2px;
+  right: -6px;
+}
+.app-dock-label {
+  font-size: var(--type-caption-size);
+  line-height: var(--type-caption-line);
+  font-weight: var(--type-title-weight);
+}
+
+.app-safety-link {
+  align-self: center;
+  font-size: var(--type-caption-size);
+}
+
+@media (min-width: 900px) {
+  .app-home-top {
+    padding: var(--space-xl) var(--space-xxl);
+  }
+  /* a side card covers the top right: the settings button moves out of its way */
+  .app-home:has(.app-sheet) .app-home-top {
+    padding-right: calc(400px + var(--space-xxl) + var(--space-lg));
+  }
+  .app-home-bottom {
+    left: 50%;
+    right: auto;
+    width: 480px;
+    transform: translateX(-50%);
+    padding-bottom: var(--space-lg);
+  }
+  .app-home-bottom.app-scrim-bottom::before {
+    left: -50vw;
+    right: -50vw;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-dock-item {
+    transition: none;
+  }
+  .app-dock-item:active {
+    transform: none;
+  }
+}

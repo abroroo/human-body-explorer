@@ -1,0 +1,60 @@
+/**
+ * Everything the shell starts once, before React renders (main.tsx): tokens, the language
+ * attribute, the quality tier, the clock, storage and hydration, the boot flow, the tour-end
+ * watcher, the system back gesture, and audio on the first gesture. Kept out of React effects so
+ * StrictMode's double mount cannot start anything twice.
+ */
+import { useApp } from '../core/store'
+import { applyDesignTokens } from '../design/css'
+import { unlockAudio } from '../feedback'
+import { useProfile } from '../shared/profile'
+import { startClock } from './clock'
+import { bootFlow, watchTourEnd } from './flow'
+import { initialQuality, pinnedQuality } from './quality'
+import { bootStorage, flushProfile } from './storage'
+import { startSystemBack } from './systemBack'
+
+export const isExplore = () => new URLSearchParams(window.location.search).has('explore')
+
+let booted = false
+
+export function bootShell() {
+  if (booted) return
+  booted = true
+  const app = useApp.getState()
+  const explore = isExplore()
+
+  applyDesignTokens()
+  document.documentElement.lang = app.lang
+  useApp.subscribe((s, prev) => {
+    if (s.lang !== prev.lang) document.documentElement.lang = s.lang
+  })
+
+  // the legacy explorer is decided by the address alone, so its rules apply from the first frame
+  if (explore) app.setFlow({ kind: 'explore' })
+  app.setQuality(pinnedQuality(window.location.search) ?? initialQuality(navigator as Navigator & { deviceMemory?: number }))
+
+  startClock()
+  watchTourEnd()
+  if (!explore) startSystemBack()
+
+  void bootStorage().then(() => {
+    useApp.getState().setFlow(bootFlow({ explore, onboarded: useProfile.getState().onboarded }))
+    // sound waits for the first gesture after the profile (and its sound preference) is known:
+    // browsers require a gesture, and the product never sounds uninvited
+    const unlock = () => {
+      unlockAudio()
+      window.removeEventListener('pointerdown', unlock, true)
+      window.removeEventListener('keydown', unlock, true)
+    }
+    window.addEventListener('pointerdown', unlock, true)
+    window.addEventListener('keydown', unlock, true)
+  })
+
+  // a change made just before the page goes away is still written
+  const flush = () => void flushProfile()
+  window.addEventListener('pagehide', flush)
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') flush()
+  })
+}

@@ -1,0 +1,193 @@
+/* ---------- top bar ---------- */
+
+.app-top {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
+  padding: calc(env(safe-area-inset-top) + var(--space-md)) var(--space-lg) var(--space-sm);
+  isolation: isolate;
+}
+.app-wordmark {
+  margin: 0;
+  font-size: var(--type-body-size);
+  font-weight: var(--type-title-weight);
+  letter-spacing: 0.01em;
+  color: var(--color-text-muted);
+}
+.app-wordmark::before {
+  content: '';
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: var(--space-sm);
+  border-radius: 50%;
+  vertical-align: 1px;
+  background: var(--color-baby);
+  box-shadow: 0 0 10px var(--color-baby);
+}
+.app-lang {
+  padding: 0 var(--space-md);
+  font-size: var(--type-caption-size);
+  letter-spacing: 0.08em;
+  background: var(--color-panel);
+  -webkit-backdrop-filter: var(--backdrop-panel);
+  backdrop-filter: var(--backdrop-panel);
+}
+
+/* ---------- the plate ---------- */
+
+.app-plate {
+  position: relative;
+  width: min(74vw, 284px, 36vh);
+  aspect-ratio: 1;
+  margin: 0 auto;
+}
+.app-plate-dish {
+  position: absolute;
+  inset: 4%;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--color-bg) 30%, var(--color-bg-raised)) 0 46%, transparent 47%),
+    radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--color-text) 14%, var(--color-bg-raised)), var(--color-bg-raised) 70%);
+  border: 1px solid color-mix(in srgb, var(--color-text) 14%, transparent);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--color-text) 16%, transparent),
+    0 22px 50px color-mix(in srgb, var(--color-bg) 85%, transparent);
+}
+.app-plate-dish::after {
+  /* the warm light of the scene falling on the rim */
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border-radius: 50%;
+  background: radial-gradient(70% 50% at 50% 0%, color-mix(in srgb, var(--color-key-light) 10%, transparent), transparent 70%);
+}
+
+.app-food {
+  position: absolute;
+  translate: -50% -50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  width: 84px;
+  min-height: 84px;
+  padding: var(--space-sm) var(--space-xs);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  cursor: pointer;
+  transition: transform var(--dur-quick) var(--ease-standard);
+}
+.app-food:active {
+  transform: scale(0.94);
+}
+@media (hover: hover) {
+  .app-food:hover .app-food-glyph {
+    transform: translateY(-3px);
+  }
+}
+.app-food-glyph {
+  font-size: 34px;
+  line-height: 44px;
+  height: 44px;
+  filter: drop-shadow(0 6px 8px color-mix(in srgb, var(--color-bg) 70%, transparent));
+  transition: transform var(--dur-quick) var(--ease-standard);
+}
+.app-food-name {
+  font-size: var(--type-caption-size);
+  line-height: var(--type-caption-line);
+  font-weight: var(--type-title-weight);
+  white-space: nowrap;
+}
+.app-food-dots {
+  display: flex;
+  gap: 3px;
+  height: 5px;
+}
+.app-food-dots i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  opacity: 0.85;
+}
+.app-food.is-pending .app-food-glyph {
+  transform: translateY(-4px) scale(1.08);
+}
+.app-food.is-pending::after {
+  content: '';
+  position: absolute;
+  inset: 2px 8px auto;
+  height: 52px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px var(--color-accent);
+  opacity: 0.8;
+}
+
+/* ---------- switches ---------- */
+
+.app-toggle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  min-height: var(--touch-min);
+  cursor: pointer;
+}
+.app-toggle-text {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.app-toggle input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+.app-toggle-track {
+  flex: none;
+  position: relative;
+  width: 48px;
+  height: 28px;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--color-text) 16%, transparent);
+  transition: background-color var(--dur-quick) var(--ease-standard);
+}
+.app-toggle-track::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--color-text);
+  transition: transform var(--dur-quick) var(--ease-standard);
+}
+.app-toggle input:checked + .app-toggle-track {
+  background: var(--color-accent);
+}
+.app-toggle input:checked + .app-toggle-track::after {
+  transform: translateX(20px);
+}
+.app-toggle input:focus-visible + .app-toggle-track {
+  outline: 2px solid var(--color-accent-cool);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-food,
+  .app-food-glyph,
+  .app-toggle-track,
+  .app-toggle-track::after {
+    transition: none;
+  }
+}

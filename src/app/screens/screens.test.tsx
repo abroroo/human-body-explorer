@@ -1,0 +1,177 @@
+// @vitest-environment happy-dom
+import 'fake-indexeddb/auto'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { FOODS, QUESTIONS, SAFETY, weekContent } from '../../content'
+import { fx } from '../../core/fx'
+import { useApp } from '../../core/store'
+import { buildQuestionJourney } from '../../journeys'
+import { registerTour, unregisterTour } from '../../tours'
+import { tr, type Lang } from '../../core/types'
+import { useProfile } from '../../shared/profile'
+import { MAX_WORDS_PER_SCREEN, wordCount } from '../../shared/text'
+import { BODY_REGIONS, KEY_WEEKS, PLATE_FOODS } from '../../shared/types'
+import { HOME, PLATE, WEEK_STEP } from '../flow'
+import { APP_UI, fmt, REGION_NAME, t } from '../i18n'
+import { isAboutBaby, questionsFor } from '../regions'
+import { isOpen } from '../systemBack'
+import { JourneyBar } from '../ui/JourneyBar'
+import { WeekScrubber } from '../ui/WeekScrubber'
+import { BodyCard, SafetyCard } from './Cards'
+import { Home } from './Home'
+import { PlateScreen } from './PlateScreen'
+import { WeekScreen } from './WeekScreen'
+
+const LANGS: Lang[] = ['en', 'ru']
+/** text queries see typeset copy with its non-breaking spaces turned into plain ones */
+const plain = (s: string) => s.replace(/\u00a0/g, ' ')
+
+beforeEach(() => {
+  const app = useApp.getState()
+  app.exitTour()
+  app.setScrubWeek(null)
+  app.setToday('2026-12-17')
+  app.setFlow(PLATE)
+  useProfile.getState().hydrate(null)
+})
+afterEach(cleanup)
+
+describe('the first run on screen', () => {
+  it('shows the plate foods as named buttons, in both languages', () => {
+    for (const lang of LANGS) {
+      act(() => useApp.getState().setLang(lang))
+      render(<PlateScreen />)
+      for (const id of PLATE_FOODS) expect(screen.getByRole('button', { name: new RegExp(t(FOODS[id].name, lang)) })).toBeTruthy()
+      expect(screen.getByRole('heading', { name: t(APP_UI.plateTitle, lang) })).toBeTruthy()
+      cleanup()
+    }
+  })
+
+  it('drag to now: the slider moves by keyboard, and a set week asks to continue', () => {
+    act(() => useApp.getState().setLang('en'))
+    useApp.getState().setFlow(WEEK_STEP)
+    render(<WeekScreen />)
+    const slider = screen.getByRole('slider', { name: t(APP_UI.weekSlider, 'en') })
+    expect(slider.getAttribute('aria-valuenow')).toBe('20')
+    expect(screen.queryByRole('button', { name: t(APP_UI.continue, 'en') })).toBeNull()
+    fireEvent.keyDown(slider, { key: 'ArrowRight' })
+    expect(useProfile.getState()).toMatchObject({ mode: 'pregnant', dueDateSource: 'drag' })
+    expect(useApp.getState().scrubWeek).toBeNull()
+    expect(screen.getByText('Week 21')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: t(APP_UI.continue, 'en') }))
+    expect(useApp.getState().flow).toEqual(HOME)
+    expect(useProfile.getState().onboarded).toBe(true)
+  })
+
+  it('the typed fallback reads the date back and refuses an implausible one calmly', () => {
+    act(() => useApp.getState().setLang('en'))
+    render(<WeekScreen />)
+    fireEvent.click(screen.getByRole('button', { name: t(APP_UI.typeInstead, 'en') }))
+    const input = screen.getByLabelText(t(APP_UI.dueDate, 'en'))
+    fireEvent.change(input, { target: { value: '2031-01-01' } })
+    expect(screen.getByText(plain(t(APP_UI.notPlausible, 'en')))).toBeTruthy()
+    fireEvent.change(input, { target: { value: '2027-05-06' } })
+    fireEvent.click(screen.getByRole('button', { name: t(APP_UI.useDate, 'en') }))
+    expect(useProfile.getState()).toMatchObject({ dueDate: '2027-05-06', dueDateSource: 'typed' })
+  })
+
+  it('the home scrubber keeps a looked-at week until "back to now"', () => {
+    render(<WeekScrubber variant="compact" />)
+    fireEvent.keyDown(screen.getByRole('slider'), { key: 'End' })
+    expect(useApp.getState().scrubWeek).toBe(40)
+  })
+})
+
+describe('home', () => {
+  beforeEach(() => {
+    useProfile.getState().setDueDate('2027-05-06', 'drag')
+    useProfile.getState().completeOnboarding()
+    useApp.getState().setFlow(HOME)
+    act(() => useApp.getState().setLang('en'))
+  })
+
+  it('offers its three targets and the way to the red flags', () => {
+    render(<Home card={{ kind: 'none' }} />)
+    for (const name of [APP_UI.baby, APP_UI.yourBody, APP_UI.plate, APP_UI.somethingWrong])
+      expect(screen.getByRole('button', { name: new RegExp(t(name, 'en')) })).toBeTruthy()
+    expect(screen.getByText('Week 20')).toBeTruthy()
+  })
+
+  it('hides the baby, the plate and the week while week content is paused', () => {
+    useProfile.getState().setPaused(true)
+    render(<Home card={{ kind: 'none' }} />)
+    expect(screen.queryByRole('button', { name: t(APP_UI.baby, 'en') })).toBeNull()
+    expect(screen.queryByRole('button', { name: t(APP_UI.plate, 'en') })).toBeNull()
+    expect(screen.queryByText('Week 20')).toBeNull()
+    expect(screen.getByText(plain(t(APP_UI.paused, 'en')))).toBeTruthy()
+  })
+
+  it('a question about the baby shows when to call first, and the red flags are one tap away', () => {
+    render(<BodyCard region="belly" dots={{ baby: false, questions: [] }} />)
+    for (const q of questionsFor('belly', false).filter(isAboutBaby))
+      if (q.whenToCall) expect(screen.getByText(plain(t(q.whenToCall.text, 'en')))).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: t(APP_UI.somethingWrong, 'en') }))
+    expect(useApp.getState().flow).toEqual({ kind: 'home', card: { kind: 'safety' } })
+  })
+
+  it('a body question ends on when to call, with the way to the red flags', () => {
+    const q = buildQuestionJourney('kicks', 24)
+    registerTour(q)
+    const flow = { kind: 'home', card: { kind: 'body', region: 'belly' } } as const
+    useApp.getState().setFlow(flow)
+    useApp.getState().startTour(q.id)
+    useApp.getState().setStep(q.steps.length - 1)
+    useApp.getState().setPlaying(false)
+    fx.clock.t = q.steps[q.steps.length - 1].duration
+    render(<JourneyBar journey={q} flow={flow} />)
+    const call = QUESTIONS.kicks.whenToCall
+    if (call) expect(screen.getByText(plain(t(call.text, 'en')))).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: t(APP_UI.somethingWrong, 'en') }))
+    expect(useApp.getState().flow).toEqual({ kind: 'home', card: { kind: 'safety' } })
+    expect(useApp.getState().tour.id).toBeNull()
+    unregisterTour(q.id)
+  })
+
+  it('red flags show the urgent message and every flag, never a scene', () => {
+    render(<SafetyCard />)
+    expect(screen.getByRole('heading', { name: t(SAFETY.urgentMessage, 'en') })).toBeTruthy()
+    for (const f of SAFETY.redFlags) expect(screen.getByText(plain(t(f.label, 'en')))).toBeTruthy()
+    expect(useApp.getState().tour.id).toBeNull()
+  })
+})
+
+describe('one idea per screen (about 40 words: title plus caption)', () => {
+  const ok = (text: string, where: string) => expect(wordCount(text), `${where}: ${text}`).toBeLessThanOrEqual(MAX_WORDS_PER_SCREEN)
+
+  it('holds for every first-run screen, baby card, body place and the red flags, in both languages', () => {
+    for (const lang of LANGS) {
+      ok(`${tr(APP_UI.plateTitle, lang)} ${tr(APP_UI.plateCaption, lang)}`, 'plate')
+      ok(`${tr(APP_UI.weekTitle, lang)} ${tr(APP_UI.weekNDay, lang)} ${tr(APP_UI.dueAround, lang)} 6 May 2027`, 'week')
+      for (const w of KEY_WEEKS) {
+        const c = weekContent(w)
+        ok(`${fmt(tr(APP_UI.babyEyebrow, lang), { n: w })} ${tr(c.baby.text, lang)} ${tr(APP_UI.sizeCm, lang)} ${tr(APP_UI.headToBottom, lang)}`, `baby ${w}`)
+      }
+      for (const r of BODY_REGIONS) {
+        const qs = questionsFor(r, false)
+        const call = qs.filter(isAboutBaby).map((q) => (q.whenToCall ? tr(q.whenToCall.text, lang) : '')).join(' ')
+        ok(`${tr(REGION_NAME[r], lang)} ${call} ${qs.map((q) => tr(q.ask, lang)).join(' ')}`, `body ${r}`)
+      }
+      ok(`${tr(SAFETY.urgentMessage, lang)} ${SAFETY.redFlags.map((f) => tr(f.label, lang)).join(' ')}`, 'safety')
+    }
+  })
+
+  it('asks every question in words a person would use', () => {
+    for (const q of Object.values(QUESTIONS)) for (const lang of LANGS) expect(tr(q.ask, lang).trim().length).toBeGreaterThan(0)
+  })
+})
+
+describe('the system back gesture', () => {
+  it('knows when something is open above the root of the flow', () => {
+    const tour = { id: null, step: 0, playing: false, speed: 1, epoch: 0 }
+    expect(isOpen({ flow: HOME, tour })).toBe(false)
+    expect(isOpen({ flow: PLATE, tour })).toBe(false)
+    expect(isOpen({ flow: { kind: 'home', card: { kind: 'baby' } }, tour })).toBe(true)
+    expect(isOpen({ flow: { kind: 'settings' }, tour })).toBe(true)
+    expect(isOpen({ flow: PLATE, tour: { ...tour, id: 'meal:eggs:w20' } })).toBe(true)
+  })
+})

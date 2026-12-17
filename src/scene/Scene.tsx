@@ -1,7 +1,10 @@
 import { Canvas } from '@react-three/fiber'
 import { Suspense } from 'react'
 import * as THREE from 'three'
+import { FrameMonitor } from '../app/FrameMonitor'
+import { HotspotProjector } from '../app/hotspots'
 import { useApp } from '../core/store'
+import { COLOR } from '../design/tokens'
 import { PregnancyAnatomy } from '../pregnancy/PregnancyAnatomy'
 import { TourRuntime } from '../tours/TourRuntime'
 import { BodyHull } from './BodyHull'
@@ -9,34 +12,41 @@ import { CameraRig } from './CameraRig'
 import { Labels } from './Labels'
 import { Organs } from './Organs'
 
+/** the hemisphere's ground: the raised navy, lifted a little toward the cool rim */
+const GROUND = new THREE.Color(COLOR.bgRaised).lerp(new THREE.Color(COLOR.rimLight), 0.2)
+
+/** One light rig for every scene: warm key, cool rim, soft warm fill, on the navy background. */
 function Lights() {
   return (
     <>
-      <hemisphereLight args={['#fff7f0', '#3a4660', 1.1]} />
-      <directionalLight position={[3, 6, 8]} intensity={1.6} color="#fff6ec" />
-      <directionalLight position={[-6, 2, -4]} intensity={0.7} color="#cfe0ff" />
-      <directionalLight position={[0, -5, 6]} intensity={0.35} color="#ffe2d6" />
+      <hemisphereLight args={[COLOR.keyLight, GROUND, 1.1]} />
+      <directionalLight position={[3, 6, 8]} intensity={1.6} color={COLOR.keyLight} />
+      <directionalLight position={[-6, 2, -4]} intensity={0.7} color={COLOR.rimLight} />
+      <directionalLight position={[0, -5, 6]} intensity={0.35} color={COLOR.fillLight} />
     </>
   )
 }
 
+/** The one Canvas (Inside Nine and the legacy explorer). Low quality renders at DPR 1. */
 export function Scene() {
   const select = useApp((s) => s.select)
+  const quality = useApp((s) => s.quality)
   return (
     <Canvas
       className="scene"
-      dpr={[1, 2]}
+      dpr={quality === 'low' ? 1 : [1, 2]}
       camera={{ fov: 38, near: 0.02, far: 200, position: [0.4, 0.6, 9.2] }}
       gl={{ antialias: true, powerPreference: 'high-performance', toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.05 }}
       onCreated={(state) => {
         if (import.meta.env.DEV) Object.assign(window, { __three: state })
       }}
       onPointerMissed={(e) => {
-        if (e.type === 'click' && !useApp.getState().tour.id && !useApp.getState().isolated) select(null)
+        const s = useApp.getState()
+        if (s.flow.kind === 'explore' && e.type === 'click' && !s.tour.id && !s.isolated) select(null)
       }}
     >
-      <color attach="background" args={['#0f1724']} />
-      <fog attach="fog" args={['#0f1724', 18, 40]} />
+      <color attach="background" args={[COLOR.bg]} />
+      <fog attach="fog" args={[COLOR.bg, 18, 40]} />
       <Lights />
       <Suspense fallback={null}>
         <Organs />
@@ -46,6 +56,8 @@ export function Scene() {
         <Labels />
       </Suspense>
       <CameraRig />
+      <HotspotProjector />
+      <FrameMonitor />
     </Canvas>
   )
 }
