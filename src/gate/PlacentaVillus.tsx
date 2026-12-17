@@ -58,12 +58,15 @@ export function PlacentaVillus({ mode }: { mode: VillusMode }) {
   const built = useMemo(() => {
     const v = buildVillus({ low, colors: GATE_PALETTE })
     const mats = {
-      outer: tissueMat({ color: GATE_PALETTE.membrane, rimColor: GATE_PALETTE.rim, rim: 0.85, glow: 0.12, vertexColors: true, mottle: 0.16 }),
-      inner: tissueMat({ color: GATE_PALETTE.core, rimColor: GATE_PALETTE.coreRim, rim: 0.3, glow: 0.08, vertexColors: true, mottle: 0.26 }),
-      band: tissueMat({ color: GATE_PALETTE.band, rimColor: GATE_PALETTE.rim, rim: 0.15, glow: 0.62, vertexColors: true, mottle: 0.22, shimmer: true, roughness: 0.8 }),
-      vessels: tissueMat({ color: new THREE.Color(1, 1, 1), rimColor: GATE_PALETTE.coreRim, rim: 0.35, glow: 0.12, vertexColors: true, mottle: 0.1 }),
-      nuclei: tissueMat({ color: GATE_PALETTE.nuclei, rim: 0.1, glow: 0.05, mottle: 0 }),
-      fringe: tissueMat({ color: GATE_PALETTE.fringe, rimColor: GATE_PALETTE.rim, rim: 0.4, glow: 0.35, mottle: 0 }),
+      // the cell layer seen from outside: cool, thin, rim-lit, light coming through
+      outer: tissueMat({ color: GATE_PALETTE.membrane, rimColor: GATE_PALETTE.rim, rim: 0.5, glow: 0.05, vertexColors: true, mottle: 0.1, through: { tint: GATE_PALETTE.through, amount: 0.16, thin: 0.9 } }),
+      // the baby's side: rosy and quiet, a soft glow from within
+      inner: tissueMat({ color: GATE_PALETTE.core, rimColor: GATE_PALETTE.coreRim, rim: 0.55, glow: 0.02, vertexColors: true, mottle: 0.1, through: { tint: GATE_PALETTE.coreThrough, amount: 0.24, thin: 0.35 }, depthShade: 0.55 }),
+      // the layer in section, the gate itself: its colour graded across it by vertex colour
+      band: tissueMat({ color: new THREE.Color(1, 1, 1), rimColor: GATE_PALETTE.rim, rim: 0.3, glow: 0.3, vertexColors: true, mottle: 0.14, shimmer: true, roughness: 0.8, through: { tint: GATE_PALETTE.through, amount: 0.14, thin: 1 } }),
+      vessels: tissueMat({ color: new THREE.Color(1, 1, 1), rimColor: GATE_PALETTE.coreRim, rim: 0.45, glow: 0.08, vertexColors: true, mottle: 0.06, through: { tint: GATE_PALETTE.coreThrough, amount: 0.12, thin: 0.8 }, depthShade: 0.35 }),
+      nuclei: tissueMat({ color: GATE_PALETTE.nuclei, rimColor: GATE_PALETTE.through, rim: 0.3, glow: 0.12, mottle: 0, through: { tint: GATE_PALETTE.through, amount: 0.08, thin: 1 } }),
+      fringe: tissueMat({ color: GATE_PALETTE.fringe, rimColor: GATE_PALETTE.rim, rim: 0.4, glow: 0.45, mottle: 0 }),
       neighbours: tissueMat({ color: GATE_PALETTE.neighbour, rimColor: GATE_PALETTE.rim, rim: 0.55, glow: 0.05, translucent: true, opacity: 0.22, mottle: 0.12 }),
     }
     const sphere = new THREE.SphereGeometry(1, 10, 6)
@@ -298,7 +301,7 @@ export function PlacentaVillus({ mode }: { mode: VillusMode }) {
     l.siteAlpha = damp(l.siteAlpha, l.siteTarget, l.siteTarget > l.siteAlpha ? DAMPING.settle : DAMPING.follow, dt)
 
     // tint and glow of the tissue
-    const tint = l.shown ? colorOf(l.shown) : GATE_PALETTE.band
+    const tint = l.shown ? colorOf(l.shown) : GATE_PALETTE.bandOuter
     for (const m of b.all) {
       const u: TissueUniforms = m.uniforms
       u.uTime.value = l.t
@@ -307,7 +310,7 @@ export function PlacentaVillus({ mode }: { mode: VillusMode }) {
     b.mats.outer.uniforms.uTintMix.value = 0.55 * l.hover
     b.mats.outer.uniforms.uRim.value = 0.55 + 0.7 * l.hover
     b.mats.band.uniforms.uTintMix.value = 0.4 * l.hover
-    b.mats.band.uniforms.uGlow.value = 0.62 + 0.4 * l.hover
+    b.mats.band.uniforms.uGlow.value = 0.3 + 0.35 * l.hover
     const freeMode = l.shown?.transport.sites === 'anywhere' && l.shown.mechanism !== null
     b.mats.band.uniforms.uShimmer.value = freeMode ? 0.5 * l.siteAlpha : 0
     b.haloMat.uniforms.uOpacity.value = 1 + 0.8 * l.hover

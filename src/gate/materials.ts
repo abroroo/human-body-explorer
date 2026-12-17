@@ -1,27 +1,33 @@
 import * as THREE from 'three'
 import { COLOR } from '../design/tokens'
-import { GLSL_NOISE, patchMaterial } from '../shaders'
+import { GLSL_FRESNEL, GLSL_NOISE, GLSL_SUBSURFACE, patchMaterial } from '../shaders'
 
 /**
- * Materials of the placental villus. Living tissue per the craft bar: soft, slightly translucent
- * looking, rim-lit, never glossy. The gate reads cool (COLOR.gate), the baby's side warm
- * (COLOR.baby), the mother's blood bloodRich / bloodPoor. Every colour derives from a token.
+ * Materials of the placental villus. Living tissue per the craft bar and in B's language
+ * (src/shaders: fresnel rim, light through thin tissue): soft, slightly translucent, rim-lit by the
+ * rig's cool rim light, glowing where it is thin, never glossy. The gate reads cool (COLOR.gate), the
+ * baby's side warm (COLOR.baby), the mother's blood bloodRich / bloodPoor. Every colour derives
+ * from a token.
  */
 const c = (hex: string) => new THREE.Color(hex)
 const mix = (a: string, b: string, t: number) => c(a).lerp(c(b), t)
 
 export const GATE_PALETTE = {
   /** the cell layer's outer surface, facing the mother's blood */
-  membrane: mix(COLOR.gate, COLOR.bg, 0.3),
-  /** its rim light */
-  rim: c(COLOR.gateSoft),
-  /** the layer in section: the gate itself */
-  band: mix(COLOR.gate, COLOR.gateSoft, 0.3),
-  /** inner wall: the baby's side, dim, warm and quiet, so what arrives there stands out */
-  core: mix(COLOR.baby, COLOR.gateSoft, 0.35).lerp(c(COLOR.bg), 0.72),
-  coreRim: mix(COLOR.babySoft, COLOR.baby, 0.35),
-  nuclei: mix(COLOR.gate, COLOR.bg, 0.35),
-  fringe: mix(COLOR.gate, COLOR.gateSoft, 0.6),
+  membrane: mix(COLOR.gate, COLOR.bg, 0.42),
+  /** its rim light: the rig's cool rim */
+  rim: c(COLOR.rimLight),
+  /** light through the thin layer: cool on the mother's side */
+  through: mix(COLOR.gateSoft, COLOR.gate, 0.35),
+  /** the layer in section, graded from the mother's side (cool, luminous) to the baby's (warmer) */
+  bandOuter: mix(COLOR.gateSoft, COLOR.gate, 0.58),
+  bandInner: mix(COLOR.gate, COLOR.babySoft, 0.22).lerp(c(COLOR.bg), 0.55),
+  /** inner wall: the baby's side, rosy and quiet, lit from within, so what arrives there stands out */
+  core: mix(COLOR.babySoft, COLOR.baby, 0.48).lerp(c(COLOR.gate), 0.08).lerp(c(COLOR.bg), 0.8),
+  coreRim: mix(COLOR.babySoft, COLOR.baby, 0.25),
+  coreThrough: mix(COLOR.baby, COLOR.babySoft, 0.5),
+  nuclei: mix(COLOR.gate, COLOR.gateSoft, 0.15).lerp(c(COLOR.bg), 0.25),
+  fringe: mix(COLOR.gateSoft, COLOR.rimLight, 0.5),
   neighbour: mix(COLOR.gate, COLOR.bg, 0.6),
   // the baby's blood: warm, deeper and redder than the baby's own glow, so arriving substances
   // (orange iron, yellow glucose) stand out against it
@@ -39,6 +45,10 @@ export interface TissueOpts {
   /** colour of the fresnel rim (default: the base colour) */
   rimColor?: THREE.Color
   rim?: number
+  /** light that seems to come through the tissue (GLSL_SUBSURFACE): its tint, strength and thinness */
+  through?: { tint: THREE.Color; amount: number; thin: number }
+  /** how much darker the tissue gets deep inside the villus (toward its back wall): depth */
+  depthShade?: number
   glow?: number
   roughness?: number
   /** strength of the living mottling (value noise in object space) */
@@ -55,6 +65,10 @@ export interface TissueOpts {
 /** Uniforms every tissue material exposes, animated by the scene (hover tint, shimmer). */
 export interface TissueUniforms {
   uRimColor: THREE.IUniform<THREE.Color>
+  uThroughTint: THREE.IUniform<THREE.Color>
+  uThrough: THREE.IUniform<number>
+  uThin: THREE.IUniform<number>
+  uDepthShade: THREE.IUniform<number>
   uRim: THREE.IUniform<number>
   uGlow: THREE.IUniform<number>
   uTint: THREE.IUniform<THREE.Color>
@@ -79,6 +93,10 @@ export function tissueMat(o: TissueOpts) {
   } else m.alphaHash = true // dissolve in without transparency sorting, like the gut close-ups
   const uniforms: TissueUniforms = {
     uRimColor: { value: (o.rimColor ?? o.color).clone() },
+    uThroughTint: { value: (o.through?.tint ?? o.color).clone() },
+    uThrough: { value: o.through?.amount ?? 0 },
+    uThin: { value: o.through?.thin ?? 0.5 },
+    uDepthShade: { value: o.depthShade ?? 0 },
     uRim: { value: o.rim ?? 0.45 },
     uGlow: { value: o.glow ?? 0.08 },
     uTint: { value: new THREE.Color(COLOR.gateSoft) },
@@ -95,15 +113,24 @@ export function tissueMat(o: TissueOpts) {
     fragmentHead: `
       varying vec3 vGateLocal;
       uniform vec3 uRimColor; uniform float uRim; uniform float uGlow; uniform vec3 uTint; uniform float uTintMix;
+      uniform vec3 uThroughTint; uniform float uThrough; uniform float uThin; uniform float uDepthShade;
       uniform float uShimmer; uniform float uTime; uniform float uMottle;
-      ${GLSL_NOISE}`,
+      ${GLSL_NOISE}
+      ${GLSL_FRESNEL}
+      ${GLSL_SUBSURFACE}`,
     fragmentColor: `
-      float gateN = valueNoise(vGateLocal * 22.0 + vec3(0.0, uTime * 0.05, 0.0));
-      diffuseColor.rgb *= 1.0 - uMottle + 2.0 * uMottle * gateN;`,
+      // soft, large living variation (no fine grain: it read as dirt), a slow drift
+      float gateN = fbm4(vGateLocal * 7.0 + vec3(0.0, uTime * 0.03, 0.0));
+      diffuseColor.rgb *= 1.0 - uMottle + 2.0 * uMottle * gateN;
+      // depth: the back of the villus sits in shadow, the edges by the cut catch the light
+      float gateDepth = smoothstep(-0.34, 0.08, vGateLocal.z);
+      diffuseColor.rgb *= mix(1.0 - uDepthShade, 1.0, gateDepth);`,
     fragmentEmissive: `
-      float gateFres = pow(1.0 - abs(dot(normalize(vViewPosition), normal)), 2.2);
+      float gateFres = fresnelTerm(normal, vViewPosition, 2.2);
       vec3 gateRimCol = mix(uRimColor, uTint, uTintMix);
       totalEmissiveRadiance += gateRimCol * gateFres * uRim + mix(diffuseColor.rgb, uTint, uTintMix * 0.5) * uGlow;
+      // light through thin tissue: brighter where it faces the eye, never glossy
+      totalEmissiveRadiance += subsurfaceGlow(mix(uThroughTint, uTint, uTintMix * 0.4), gateFres, uThin * (0.75 + 0.5 * gateN), 0.0, uThrough) * mix(1.0 - uDepthShade * 0.6, 1.0, gateDepth);
       ${o.shimmer ? `
       float gateWave = 0.5 + 0.5 * sin(vGateLocal.y * 34.0 - uTime * 2.6 + gateN * 5.0);
       totalEmissiveRadiance += uTint * uShimmer * gateWave * (0.35 + 0.65 * gateN);` : ''}`,

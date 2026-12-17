@@ -141,7 +141,7 @@ function shell(profile: ProfilePoint[], segs: number, depth: number, inward: boo
 }
 
 /** The two cut faces: the cell layer seen in section, the "gate" itself. */
-function cutFaces(profile: ProfilePoint[]) {
+function cutFaces(profile: ProfilePoint[], outerCol: THREE.Color, innerCol: THREE.Color) {
   const pos: number[] = [], col: number[] = [], nor: number[] = [], idx: number[] = []
   const v = new THREE.Vector3(), n = new THREE.Vector3()
   for (const right of [true, false]) {
@@ -155,8 +155,9 @@ function cutFaces(profile: ProfilePoint[]) {
         surfacePoint(p, phi, k ? 0 : T, v)
         pos.push(v.x, v.y, v.z)
         nor.push(n.x, n.y, n.z)
-        const g = f * (k ? 1 : 0.72)
-        col.push(g, g, g)
+        // graded across the layer: cool and luminous on the mother's side, warmer on the baby's
+        const c = k ? outerCol : innerCol
+        col.push(c.r * f, c.g * f, c.b * f)
       }
     }
     for (let i = 0; i < profile.length - 1; i++) {
@@ -242,6 +243,9 @@ export interface VillusColors {
   fetalOut: string
   maternalRich: string
   maternalPoor: string
+  /** the cell layer in section: its mother's side and its baby's side */
+  bandOuter: THREE.ColorRepresentation
+  bandInner: THREE.ColorRepresentation
 }
 
 /** Builds everything once per quality tier. */
@@ -252,7 +256,7 @@ export function buildVillus(opts: { low: boolean; colors: VillusColors }): Villu
   const segs = low ? 30 : 56
   const outer = shell(profile, segs, 0, false)
   const inner = shell(profile, segs, T, true)
-  const band = cutFaces(profile)
+  const band = cutFaces(profile, new THREE.Color(colors.bandOuter), new THREE.Color(colors.bandInner))
   const v = new THREE.Vector3(), n = new THREE.Vector3(), q = new THREE.Quaternion(), s = new THREE.Vector3()
   const up = new THREE.Vector3(0, 1, 0)
 
@@ -265,34 +269,46 @@ export function buildVillus(opts: { low: boolean; colors: VillusColors }): Villu
     surfacePoint(p, phi, 0.012, v)
     outwardNormal(p, phi, n)
     q.setFromUnitVectors(up, n)
-    nuclei.push(new THREE.Matrix4().compose(v.clone(), q.clone(), s.set(0.014, 0.006, 0.014).clone()))
+    const k = 0.011 + rand() * 0.006
+    nuclei.push(new THREE.Matrix4().compose(v.clone(), q.clone(), s.set(k, 0.005, k * (0.7 + rand() * 0.5)).clone()))
   }
+  // in the section: scattered through the layer's thickness and in small clusters, as nuclei lie
+  // in a syncytium, never as a row of dots
   for (const right of [true, false]) {
-    const count = low ? 9 : 16
+    const count = low ? 7 : 12
     for (let i = 0; i < count; i++) {
-      const p = profileAt(profile, 0.0 + ((i + 0.3 + rand() * 0.4) / count) * (H - 0.1))
-      const phi = right ? phi0(p.h) : phi1(p.h)
-      faceNormal(phi, n)
-      q.setFromUnitVectors(up, n)
-      surfacePoint(p, phi, T * (0.35 + rand() * 0.3), v)
-      v.addScaledVector(n, 0.002)
-      nuclei.push(new THREE.Matrix4().compose(v.clone(), q.clone(), s.set(0.009 + rand() * 0.003, 0.003, 0.007 + rand() * 0.003).clone()))
+      const cluster = 1 + Math.floor(rand() * 2.4)
+      const h0 = 0.05 + rand() * (H - 0.2)
+      for (let j = 0; j < cluster; j++) {
+        const p = profileAt(profile, h0 + (rand() - 0.5) * 0.06)
+        const phi = right ? phi0(p.h) : phi1(p.h)
+        faceNormal(phi, n)
+        q.setFromUnitVectors(up, n)
+        surfacePoint(p, phi, T * (0.2 + rand() * 0.6), v)
+        v.addScaledVector(n, 0.0015)
+        const a = 0.006 + rand() * 0.004
+        nuclei.push(new THREE.Matrix4().compose(v.clone(), q.clone(), s.set(a, 0.0025, a * (0.55 + rand() * 0.5)).clone()))
+      }
     }
   }
 
   // --- microvilli fringe along the outer edge of each cut face (the mother's side) -------------
   const fringe: THREE.Matrix4[] = []
-  const nFringe = low ? 70 : 150
+  // a soft brush, not a comb: fine, dense, uneven, leaning a little each its own way
+  const nFringe = low ? 110 : 260
+  const lean = new THREE.Quaternion(), axis = new THREE.Vector3()
   for (const right of [true, false]) {
     for (let i = 0; i < nFringe; i++) {
-      const p = profileAt(profile, -0.05 + ((i + rand() * 0.8) / nFringe) * (H + 0.04))
+      const p = profileAt(profile, -0.05 + ((i + rand()) / nFringe) * (H + 0.04))
       if (p.r < 0.01) continue
-      const phi = right ? phi0(p.h) + 0.03 : phi1(p.h) - 0.03
+      const phi = right ? phi0(p.h) + 0.02 + rand() * 0.05 : phi1(p.h) - 0.02 - rand() * 0.05
       outwardNormal(p, phi, n)
-      surfacePoint(p, phi, -0.008, v)
+      surfacePoint(p, phi, 0.001, v)
       q.setFromUnitVectors(up, n)
-      const len = 0.006 + rand() * 0.007
-      fringe.push(new THREE.Matrix4().compose(v.clone(), q.clone(), s.set(0.0032, len, 0.0032).clone()))
+      lean.setFromAxisAngle(axis.set(rand() - 0.5, 0, rand() - 0.5).normalize(), (rand() - 0.5) * 0.7)
+      q.premultiply(lean)
+      const len = 0.004 + rand() * rand() * 0.008
+      fringe.push(new THREE.Matrix4().compose(v.clone(), q.clone(), s.set(0.0022, len, 0.0022).clone()))
     }
   }
 

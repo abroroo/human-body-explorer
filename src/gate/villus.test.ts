@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import { describe, expect, it } from 'vitest'
 import { buildVillus, clampToMaternal, cutAt, faceNormal, heightsByArcLength, profileAt, VILLUS } from './villus'
 
-const COLORS = { fetalIn: '#a0522d', fetalOut: '#e8743b', maternalRich: '#ff4436', maternalPoor: '#8e2449' }
+const COLORS = { fetalIn: '#a0522d', fetalOut: '#e8743b', maternalRich: '#ff4436', maternalPoor: '#8e2449', bandOuter: '#e3eefb', bandInner: '#8aa0c8' }
 const villus = buildVillus({ low: true, colors: COLORS })
 
 describe('villus geometry', () => {
