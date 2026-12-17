@@ -234,3 +234,18 @@ first entry).
 - Alternatives: full PNG sets in every pull request (history grows by tens of MB per round);
   screenshots outside git (reviewers lose them next to the change); Git LFS (another service).
 - Medical claims: none.
+
+## L-019 · A committer mismatch blocks a merge
+- Date: 2026-12-17 · Owner: lead · Status: accepted
+- Decision: every commit, merges included, has `Abror <58139056+abroroo@users.noreply.github.com>`
+  as both author and committer, checked with `git log --format='%h %an <%ae> | %cn <%ce>'`. A pull
+  request with any other committer is not merged until its owner re-commits it with the right
+  identity. Merges are made locally with `merge --no-ff` and the same identity, never with GitHub's
+  merge button (BUILD_PLAN.md sections 1 and 12).
+- Why: the history belongs to the owner's personal account. The author field alone is not enough:
+  a rebase or amend without the `-c` flags, a `GIT_COMMITTER_*` variable, or GitHub's merge button
+  (which records GitHub as committer) each put another identity into history for good.
+- State added: none.
+- Alternatives: fixing committers after merging (would rewrite the integration branch, which is
+  never rewritten).
+- Medical claims: none.
