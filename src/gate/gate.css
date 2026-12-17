@@ -1,13 +1,15 @@
 /*
  * The placenta gate overlay (workstream D). Classes start with .gate-; only the token variables of
- * src/design/css.ts are used (colours, type, space, radius, durations, easings). Designed at
- * 390 x 844 first; the panel stays a centred sheet on wider screens.
+ * src/design/css.ts are used (colours, type, space, radius, elevation, backdrop, layers, durations,
+ * easings), per src/design/CRAFT_REVIEW.md. Designed at 390 x 844 first; the panel stays a centred
+ * sheet on wider screens. Travel distances are multiplied by --motion-scale (0 under reduced
+ * motion); on the low-quality path the backdrop variables drop the blur by themselves.
  */
 
 .gate-root {
   position: fixed;
   inset: 0;
-  z-index: 20;
+  z-index: var(--layer-overlay);
   pointer-events: none;
   font-family: var(--font);
   color: var(--color-text);
@@ -22,19 +24,18 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: var(--space-md);
-  padding: calc(env(safe-area-inset-top) + var(--space-md)) var(--space-lg) var(--space-xxl);
-  background: linear-gradient(to bottom, var(--color-bg) 0%, color-mix(in srgb, var(--color-bg) 72%, transparent) 55%, transparent 100%);
+  padding: calc(env(safe-area-inset-top) + var(--space-md)) var(--layout-gutter) var(--space-xxl);
+  background: linear-gradient(to bottom, var(--color-scrim) 0%, color-mix(in srgb, var(--color-scrim) 70%, transparent) 55%, transparent 100%);
 }
 .gate-title {
   margin: 0;
-  font-size: var(--type-lead-size);
-  line-height: var(--type-lead-line);
+  font: var(--type-lead);
   font-weight: var(--type-title-weight);
+  color: var(--color-gate-soft);
 }
 .gate-note {
   margin: 2px 0 0;
-  font-size: var(--type-caption-size);
-  line-height: var(--type-caption-line);
+  font: var(--type-caption);
   color: var(--color-text-muted);
 }
 .gate-close {
@@ -49,8 +50,9 @@
   border: 1px solid var(--color-line);
   background: var(--color-panel);
   color: var(--color-text);
-  -webkit-backdrop-filter: blur(14px);
-  backdrop-filter: blur(14px);
+  box-shadow: var(--elev-raised);
+  -webkit-backdrop-filter: var(--backdrop-panel);
+  backdrop-filter: var(--backdrop-panel);
   transition: transform var(--dur-quick) var(--ease-standard);
 }
 .gate-close svg path {
@@ -60,7 +62,7 @@
   stroke-linecap: round;
 }
 .gate-close:active { transform: scale(0.94); }
-.gate-close:focus-visible { outline: 2px solid var(--color-accent-cool); outline-offset: 2px; }
+.gate-close:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
 
 /* --- the panel: result above, tray below ------------------------------------------------------ */
 .gate-panel {
@@ -69,19 +71,19 @@
   left: var(--space-md);
   right: var(--space-md);
   bottom: calc(env(safe-area-inset-bottom) + var(--space-md));
-  max-width: 520px;
+  max-width: var(--layout-sheet);
   margin: 0 auto;
-  padding: var(--space-lg);
+  padding: var(--space-lg) var(--space-md);
   border-radius: var(--radius-lg);
   border: 1px solid var(--color-line);
   background: var(--color-panel);
-  -webkit-backdrop-filter: blur(18px) saturate(1.15);
-  backdrop-filter: blur(18px) saturate(1.15);
-  box-shadow: 0 var(--space-lg) var(--space-huge) color-mix(in srgb, var(--color-bg) 70%, transparent);
+  -webkit-backdrop-filter: var(--backdrop-panel);
+  backdrop-filter: var(--backdrop-panel);
+  box-shadow: var(--elev-floating);
   animation: gate-up var(--dur-base) var(--ease-enter) both;
 }
 @keyframes gate-up {
-  from { opacity: 0; transform: translateY(var(--space-xl)); }
+  from { opacity: 0; transform: translateY(calc(var(--space-xl) * var(--motion-scale, 1))); }
   to { opacity: 1; transform: none; }
 }
 
@@ -94,7 +96,7 @@
 .gate-reduced .gate-caption { transition: none; }
 .gate-caption-in { animation: gate-in var(--dur-base) var(--ease-enter) both; }
 @keyframes gate-in {
-  from { opacity: 0; transform: translateY(var(--space-sm)); }
+  from { opacity: 0; transform: translateY(calc(var(--space-sm) * var(--motion-scale, 1))); }
   to { opacity: 1; transform: none; }
 }
 .gate-name {
@@ -102,8 +104,7 @@
   align-items: center;
   gap: var(--space-sm);
   margin: 0 0 var(--space-xs);
-  font-size: var(--type-body-size);
-  line-height: var(--type-body-line);
+  font: var(--type-body);
   font-weight: var(--type-title-weight);
 }
 .gate-name i {
@@ -116,9 +117,7 @@
 .gate-text,
 .gate-instruction {
   margin: 0;
-  font-size: var(--type-lead-size);
-  line-height: var(--type-lead-line);
-  font-weight: var(--type-lead-weight);
+  font: var(--type-lead);
   text-wrap: pretty;
 }
 .gate-instruction {
@@ -137,8 +136,7 @@
   margin: var(--space-sm) 0 0;
   padding: 0;
   list-style: none;
-  font-size: var(--type-caption-size);
-  line-height: var(--type-caption-line);
+  font: var(--type-caption);
   color: var(--color-text-muted);
 }
 .gate-legend li { display: flex; align-items: center; gap: var(--space-xs); }
@@ -164,9 +162,7 @@
   display: flex;
   align-items: center;
   gap: var(--space-xs);
-  font-size: var(--type-caption-size);
-  line-height: var(--type-caption-line);
-  font-weight: var(--type-caption-weight);
+  font: var(--type-caption);
   color: var(--color-text-muted);
 }
 .gate-level b::before {
@@ -196,7 +192,7 @@
 .gate-tray {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--space-sm);
+  gap: var(--space-sm) var(--space-xs);
 }
 .gate-chip {
   display: flex;
@@ -205,11 +201,12 @@
   justify-content: center;
   gap: var(--space-xs);
   min-height: calc(var(--touch-min) + var(--space-lg));
-  padding: var(--space-sm) var(--space-xs);
+  padding: var(--space-sm) 2px;
   border-radius: var(--radius-md);
   border: 1px solid var(--color-line);
   background: var(--color-bg-raised);
   color: var(--color-text);
+  box-shadow: var(--elev-raised);
   cursor: grab;
   /* the drag starts here: no scrolling, text selection or callout from this element only */
   touch-action: none;
@@ -223,15 +220,16 @@
     background-color var(--dur-quick) var(--ease-standard);
 }
 .gate-chip:active { cursor: grabbing; transform: scale(0.97); }
-.gate-chip:focus-visible { outline: 2px solid var(--color-accent-cool); outline-offset: 2px; }
+.gate-chip:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
 .gate-chip.is-active { border-color: color-mix(in srgb, var(--gate-c) 65%, transparent); }
 .gate-chip-name {
   max-width: 100%;
-  font-size: var(--type-caption-size);
+  font: var(--type-caption);
   line-height: 1.2;
-  font-weight: var(--type-caption-weight);
   text-align: center;
-  overflow-wrap: break-word;
+  /* wrap between words only ("ДГК / (омега-3)"); the longest Russian name fits a 390 px tray */
+  overflow-wrap: normal;
+  hyphens: none;
 }
 
 /* the substance itself: a small cluster of glowing particles in its colour */
@@ -266,8 +264,8 @@
 .gate-chip.is-hop .gate-orb { animation: gate-hop var(--dur-gentle) var(--ease-standard); }
 @keyframes gate-hop {
   0% { transform: none; }
-  40% { transform: translateY(calc(-1 * var(--space-md))) scale(1.1); }
-  70% { transform: translateY(calc(-1 * var(--space-xs))); }
+  40% { transform: translateY(calc(-1 * var(--space-md) * var(--motion-scale, 1))) scale(1.1); }
+  70% { transform: translateY(calc(-1 * var(--space-xs) * var(--motion-scale, 1))); }
   100% { transform: none; }
 }
 
@@ -276,7 +274,7 @@
   position: fixed;
   left: 0;
   top: 0;
-  z-index: 30;
+  z-index: calc(var(--layer-overlay) + 1);
   pointer-events: none;
   opacity: 0;
   will-change: transform, opacity;

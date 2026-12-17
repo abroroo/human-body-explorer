@@ -1,14 +1,15 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from 'react'
 import { GATE_FACTS } from '../content'
 import { useApp } from '../core/store'
-import { tr, type Lang } from '../core/types'
-import { damp, ease, usePrefersReducedMotion } from '../design/motion'
-import { DURATION, STAGGER } from '../design/tokens'
+import { tr, type L10n, type Lang } from '../core/types'
+import { damp, ease, motionDuration, staggerDelay, usePrefersReducedMotion } from '../design/motion'
+import { DAMPING, DURATION } from '../design/tokens'
+import { typeset } from '../design/typeset'
 import { feedback, haptic, playCue } from '../feedback'
 import { SUBSTANCE_INFO } from '../shared/substances'
 import { GATE_SUBSTANCES, type GateSubstanceId } from '../shared/types'
 import { behaviourOf, levelAt, LEVEL_SPAN } from './behaviour'
-import { LIFT_MOUSE, LIFT_TOUCH, SLOP, springTo, type SpringPoint } from './drag'
+import { followTo, LIFT_MOUSE, LIFT_TOUCH, MAGNET, SLOP, stretchFor, type FollowPoint } from './drag'
 import './gate.css'
 import { GATE_UI } from './i18n'
 import { useGate } from './store'
@@ -21,8 +22,9 @@ import { gateView, overVillus, resetGateView } from './view'
  * useApp.tour.id === GATE_TOUR_ID.
  *
  * The input is the visual: the substance itself is dragged (pointer events, so touch, pen and
- * mouse alike). It lifts above the finger, follows on a soft spring, leans into its motion, grows a
- * little over the villus and settles back home if let go elsewhere. A tap without a drag only shows
+ * mouse alike). It lifts above the finger, follows it (DAMPING.follow), stretches a little along
+ * its motion, swells and is drawn in over the villus, and settles back home (DAMPING.settle) if let
+ * go elsewhere. A tap without a drag only shows
  * where to drag to. Keyboard and screen readers: Enter or Space on a substance sends it to the
  * villus (it flies there), and the result is announced.
  *
@@ -41,7 +43,7 @@ interface Drag {
   tile: HTMLElement
 }
 
-interface Ghost extends SpringPoint {
+interface Ghost extends FollowPoint {
   mode: GhostMode
   tx: number
   ty: number
@@ -99,29 +101,22 @@ export function PlacentaGateOverlay() {
       targetScale = g.over ? 1.5 : 1.32
       // over the villus it is drawn a little toward its middle
       const t = gateView.target
-      const tx = g.over && t.ok ? g.tx + (t.cx - g.tx) * 0.12 : g.tx
-      const ty = g.over && t.ok ? g.ty + (t.cy - g.ty) * 0.12 : g.ty
-      if (red) {
-        g.x = tx
-        g.y = ty
-        g.vx = g.vy = 0
-      } else springTo(g, tx, ty, dt)
-      g.opacity = damp(g.opacity, 1, 20, dt)
+      const tx = g.over && t.ok ? g.tx + (t.cx - g.tx) * MAGNET : g.tx
+      const ty = g.over && t.ok ? g.ty + (t.cy - g.ty) * MAGNET : g.ty
+      followTo(g, tx, ty, dt)
+      g.opacity = damp(g.opacity, 1, DAMPING.follow, dt)
     } else if (g.mode === 'return') {
       // let go elsewhere: it settles back into its place in the tray
-      g.x = damp(g.x, home.current.x, red ? 30 : 13, dt)
-      g.y = damp(g.y, home.current.y, red ? 30 : 13, dt)
-      g.vx = g.vy = 0
+      followTo(g, home.current.x, home.current.y, dt, DAMPING.settle * (red ? 3 : 1))
       if (Math.hypot(g.x - home.current.x, g.y - home.current.y) < 1.2) {
         g.mode = 'hidden'
         setHeld(null)
       }
     } else if (g.mode === 'absorb') {
-      // let go on the villus: it slips into the mother's blood beside it and dissolves there
+      // let go on the villus: it slips into the mother's blood beside it and dissolves there,
+      // leaving faster than it came
       targetScale = 0.3
-      g.x = damp(g.x, g.tx, red ? 40 : 14, dt)
-      g.y = damp(g.y, g.ty, red ? 40 : 14, dt)
-      g.vx = g.vy = 0
+      followTo(g, g.tx, g.ty, dt, DAMPING.follow)
       g.opacity = damp(g.opacity, 0, 1 / (DURATION.quick * 0.35), dt)
       if (g.opacity < 0.02) {
         g.mode = 'hidden'
@@ -134,13 +129,12 @@ export function PlacentaGateOverlay() {
       // an arc, as if tossed toward the villus
       g.y = g.fy + (g.ty - g.fy) * k - (red ? 0 : Math.sin(Math.PI * k) * 70)
       targetScale = 1.32 + 0.18 * k
-      g.opacity = damp(g.opacity, 1, 20, dt)
+      g.opacity = damp(g.opacity, 1, DAMPING.follow, dt)
       if (f >= 1) landFly()
     }
-    g.scale = damp(g.scale, targetScale, 16, dt)
+    g.scale = damp(g.scale, targetScale, DAMPING.follow, dt)
     // lean into the motion: stretch along the velocity, a touch
-    const sp = Math.hypot(g.vx, g.vy)
-    const st = red ? 0 : Math.min(0.16, sp / 4200)
+    const st = red ? 0 : stretchFor(g.vx, g.vy)
     const ang = Math.atan2(g.vy, g.vx)
     el.style.opacity = g.opacity.toFixed(3)
     el.style.transform =
@@ -259,7 +253,7 @@ export function PlacentaGateOverlay() {
     feedback('pick', 'select')
     showGhostAt(id, e.currentTarget)
     const g = ghost.current
-    Object.assign(g, { mode: 'fly', fx: g.x, fy: g.y, ft: performance.now(), fd: reducedRef.current ? DURATION.quick : DURATION.scene * 0.5 })
+    Object.assign(g, { mode: 'fly', fx: g.x, fy: g.y, ft: performance.now(), fd: reducedRef.current ? motionDuration('scene', true) : DURATION.scene * 0.5 })
     settleBeside(g.x, t.cy - t.ry * 0.2)
     run()
   }
@@ -371,15 +365,17 @@ export function PlacentaGateOverlay() {
   const caption = crossing ? GATE_FACTS[crossing]?.caption.text : null
   const levels = crossing ? behaviourOf(crossing).transport.levels : undefined
   const captionKey = gate.kind === 'crossing' ? `c-${gate.substance}-${dropNumber(gate)}` : gate.kind
+  /** every visible string: translated, then typeset (numbers and short Russian words kept with the next word) */
+  const t = (text: L10n) => typeset(tr(text, lang), lang)
 
   return (
     <div className={`gate-root ${reduced ? 'gate-reduced' : ''}`}>
       <header className="gate-head">
         <div className="gate-head-text">
           <h2 ref={titleEl} className="gate-title" tabIndex={-1}>
-            {tr(GATE_UI.title, lang)}
+            {t(GATE_UI.title)}
           </h2>
-          <p className="gate-note">{tr(GATE_UI.notToScale, lang)}</p>
+          <p className="gate-note">{t(GATE_UI.notToScale)}</p>
         </div>
         <button type="button" className="gate-close" onClick={close} aria-label={tr(GATE_UI.close, lang)}>
           <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
@@ -395,20 +391,20 @@ export function PlacentaGateOverlay() {
               <>
                 <h3 className="gate-name" style={{ '--gate-c': SUBSTANCE_INFO[crossing].color } as CSSProperties}>
                   <i aria-hidden="true" />
-                  {tr(SUBSTANCE_INFO[crossing].name, lang)}
+                  {t(SUBSTANCE_INFO[crossing].name)}
                 </h3>
-                <p className="gate-text">{tr(caption, lang)}</p>
+                <p className="gate-text">{t(caption)}</p>
                 {levels && <Levels keys={levels} color={SUBSTANCE_INFO[crossing].color} lang={lang} reduced={reduced} />}
               </>
             ) : (
               <>
                 <p className={`gate-instruction ${hopping ? 'is-nudged' : ''} ${over ? 'is-over' : ''}`}>
-                  {tr(gate.kind === 'dragging' ? GATE_UI.letGo : GATE_UI.instruction, lang)}
+                  {t(gate.kind === 'dragging' ? GATE_UI.letGo : GATE_UI.instruction)}
                 </p>
                 <ul className="gate-legend">
-                  <li className="gate-key-mother">{tr(GATE_UI.labelMaternal, lang)}</li>
-                  <li className="gate-key-layer">{tr(GATE_UI.labelLayer, lang)}</li>
-                  <li className="gate-key-baby">{tr(GATE_UI.labelFetal, lang)}</li>
+                  <li className="gate-key-mother">{t(GATE_UI.labelMaternal)}</li>
+                  <li className="gate-key-layer">{t(GATE_UI.labelLayer)}</li>
+                  <li className="gate-key-baby">{t(GATE_UI.labelFetal)}</li>
                 </ul>
               </>
             )}
@@ -421,7 +417,7 @@ export function PlacentaGateOverlay() {
               key={id}
               type="button"
               className={`gate-chip ${held === id ? 'is-held' : ''} ${crossing === id ? 'is-active' : ''} ${hopping === id ? 'is-hop' : ''}`}
-              style={{ '--gate-c': SUBSTANCE_INFO[id].color, animationDelay: `${(i * STAGGER).toFixed(2)}s` } as CSSProperties}
+              style={{ '--gate-c': SUBSTANCE_INFO[id].color, animationDelay: `${staggerDelay(i, GATE_SUBSTANCES.length).toFixed(3)}s` } as CSSProperties}
               aria-describedby="gate-kbd-hint"
               data-substance={id}
               onPointerDown={(e) => onPointerDown(e, id)}
@@ -435,12 +431,12 @@ export function PlacentaGateOverlay() {
               <span className="gate-orb" aria-hidden="true">
                 <span />
               </span>
-              <span className="gate-chip-name">{unbreakable(tr(SUBSTANCE_INFO[id].name, lang))}</span>
+              <span className="gate-chip-name">{unbreakable(t(SUBSTANCE_INFO[id].name))}</span>
             </button>
           ))}
         </div>
         <p id="gate-kbd-hint" className="gate-sr">
-          {tr(GATE_UI.keyboardHint, lang)}
+          {t(GATE_UI.keyboardHint)}
         </p>
       </section>
 
@@ -488,13 +484,13 @@ function Levels({ keys, color, lang, reduced }: { keys: { mother: readonly numbe
   return (
     <div className="gate-levels" aria-hidden="true" style={{ '--gate-c': color } as CSSProperties}>
       <span className="gate-level gate-level-mother">
-        <b>{tr(GATE_UI.mother, lang)}</b>
+        <b>{typeset(tr(GATE_UI.mother, lang), lang)}</b>
         <span className="gate-bar">
           <span ref={mother} />
         </span>
       </span>
       <span className="gate-level gate-level-baby">
-        <b>{tr(GATE_UI.baby, lang)}</b>
+        <b>{typeset(tr(GATE_UI.baby, lang), lang)}</b>
         <span className="gate-bar">
           <span ref={baby} />
         </span>

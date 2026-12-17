@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { useApp } from '../core/store'
 import { damp, ease, usePrefersReducedMotion } from '../design/motion'
-import { DURATION } from '../design/tokens'
+import { DAMPING, DURATION, LOW_QUALITY, REDUCED_MOTION } from '../design/tokens'
 import { useMicroAnchors } from '../micro/common'
 import { ParticleFlow } from '../particles/ParticleFlow'
 import { getSceneWeek } from '../shared/selectors'
@@ -81,7 +81,7 @@ export function PlacentaVillus({ mode }: { mode: VillusMode }) {
     neighbours.instanceColor!.needsUpdate = true
 
     // substances: one instanced draw of glowing motes
-    const capacity = low ? 80 : 150
+    const capacity = Math.round(150 * (low ? LOW_QUALITY.particleCount : 1))
     const quad = new THREE.PlaneGeometry(1, 1)
     const moteMat = moteMaterial()
     const motes = new THREE.InstancedMesh(quad, moteMat, capacity)
@@ -206,7 +206,7 @@ export function PlacentaVillus({ mode }: { mode: VillusMode }) {
       PLANE.setFromNormalAndCoplanarPoint(V, W.addScaledVector(V, VILLUS.R + 0.3))
       if (RAY.ray.intersectPlane(PLANE, V)) cloud = clampToMaternal(built.v.profile, r.worldToLocal(V)).clone()
     }
-    built.sim.start({ cloud, loop: !reduced, firstWave: Math.round(built.capacity * (reduced ? 0.25 : 0.32)) })
+    built.sim.start({ cloud, loop: !reduced, firstWave: Math.round(built.capacity * 0.32 * (reduced ? REDUCED_MOTION.particleCount : 1)) })
     l.moteFade = 1
     l.moteTarget = 1
     l.siteTarget = 1
@@ -232,7 +232,7 @@ export function PlacentaVillus({ mode }: { mode: VillusMode }) {
     l.t += dt
     const tour = useApp.getState().tour
     const simDt = mode.kind === 'journey' ? (tour.playing ? dt * tour.speed : 0) : dt
-    const timeScale = reduced ? 0.55 : 1
+    const timeScale = reduced ? REDUCED_MOTION.particleSpeed : 1
 
     // the scene dissolves in (gentle, entering)
     if (l.fadeIn < 1) {
@@ -260,14 +260,14 @@ export function PlacentaVillus({ mode }: { mode: VillusMode }) {
         l.nudgeAt = gateView.nudge
         l.hover = Math.max(l.hover, 0.9)
       }
-      l.hover = damp(l.hover, hoverTarget, hoverTarget > l.hover ? 10 : 4, dt)
+      l.hover = damp(l.hover, hoverTarget, hoverTarget > l.hover ? DAMPING.follow : DAMPING.settle, dt)
       const t = gateView.target
       const leanTarget = g.kind === 'dragging' && p.over && t.rx > 0 && !reduced ? THREE.MathUtils.clamp((p.x - t.cx) / (t.rx * 3), -1, 1) * 0.05 : 0
-      l.lean = damp(l.lean, leanTarget, 6, dt)
+      l.lean = damp(l.lean, leanTarget, DAMPING.settle, dt)
     }
 
-    l.moteFade = damp(l.moteFade, l.moteTarget, l.moteTarget > l.moteFade ? 8 : 12, dt)
-    l.siteAlpha = damp(l.siteAlpha, l.siteTarget, l.siteTarget > l.siteAlpha ? 7 : 12, dt)
+    l.moteFade = damp(l.moteFade, l.moteTarget, DAMPING.follow, dt)
+    l.siteAlpha = damp(l.siteAlpha, l.siteTarget, l.siteTarget > l.siteAlpha ? DAMPING.settle : DAMPING.follow, dt)
 
     // tint and glow of the tissue
     const tint = l.shown ? colorOf(l.shown) : GATE_PALETTE.band
@@ -355,7 +355,7 @@ export function PlacentaVillus({ mode }: { mode: VillusMode }) {
     }
   })
 
-  const flowCount = (high: number) => Math.round(high * (low ? 0.5 : 1) * (reduced ? 0.5 : 1))
+  const flowCount = (high: number) => Math.round(high * (low ? LOW_QUALITY.particleCount : 1) * (reduced ? REDUCED_MOTION.particleCount : 1))
   const tourTime = mode.kind === 'journey'
   return (
     <group position={at}>
@@ -373,7 +373,7 @@ export function PlacentaVillus({ mode }: { mode: VillusMode }) {
           segs={built.v.fetalFlow}
           count={flowCount(110)}
           size={0.014}
-          speed={FETAL_SPEED * (reduced ? 0.35 : 1)}
+          speed={FETAL_SPEED * (reduced ? REDUCED_MOTION.particleSpeed * 0.6 : 1)}
           geometry="disc"
           prewarm
           fadeIn
@@ -385,7 +385,7 @@ export function PlacentaVillus({ mode }: { mode: VillusMode }) {
           segs={built.v.maternalFlow}
           count={flowCount(220)}
           size={0.013}
-          speed={0.34 * (reduced ? 0.3 : 1)}
+          speed={0.34 * (reduced ? REDUCED_MOTION.particleSpeed * 0.5 : 1)}
           geometry="disc"
           prewarm
           fadeIn
