@@ -4,7 +4,7 @@ import { line } from '../core/centerlines'
 import type { Path3 } from '../core/paths'
 import { pregnancyLayout } from '../pregnancy/layout'
 import { BABY_PARTS } from '../shared/types'
-import { portalBranches, portalTrunk, RA } from '../systems/circulatory/routes'
+import { LA, portalBranches, portalTrunk, RA } from '../systems/circulatory/routes'
 import { flow, type FlowDef } from '../tours/flows'
 import { AORTA_BRANCHES, ensureFlow, TO_UTERUS } from './flows'
 import { FLOW, type BabyTarget } from './ids'
@@ -49,7 +49,7 @@ describe('flow ids', () => {
   })
 
   it('are built on demand from the name alone, and only for names this module owns', () => {
-    for (const n of [FLOW.uterine(17), FLOW.cord(17), FLOW.baby(17, 'bones'), FLOW.baby(17, 'body'), FLOW.lymph, FLOW.portal, FLOW.heart, FLOW.heartFromAtrium]) {
+    for (const n of [FLOW.uterine(17), FLOW.cord(17), FLOW.baby(17, 'bones'), FLOW.baby(17, 'body'), FLOW.lymph, FLOW.portal, FLOW.outflow]) {
       expect(ensureFlow(n)).toBe(true)
       expectWellFormed(flow(n))
     }
@@ -128,14 +128,17 @@ describe("the mother's networks", () => {
     }
   })
 
-  it('takes the heart network from the liver and the right atrium out to the aorta', () => {
-    const heart = flow(FLOW.heart)
-    const fromAtrium = flow(FLOW.heartFromAtrium)
-    expectWellFormed(heart)
-    expect(heart.segs).toBe(fromAtrium.segs)
-    expect(fromAtrium.segs[fromAtrium.starts![0]].path.start.distanceTo(v(RA))).toBeLessThan(1e-3)
-    const out = deadEnds(heart)
-    expect(out).toHaveLength(1)
-    expect(out[0].path.start.distanceTo(line('aortaToRightIliac').start)).toBeLessThan(1e-3)
+  it("pumps blood from the left heart out through the aorta and its arch branches", () => {
+    const out = flow(FLOW.outflow)
+    expectWellFormed(out)
+    // in through the pulmonary veins' last stretch to the left atrium, out to below the diaphragm and up the arch
+    for (const s of out.starts!) expect(out.segs[s].path.end.distanceTo(v(LA))).toBeLessThan(1e-3)
+    const ends = deadEnds(out)
+    expect(ends).toHaveLength(5)
+    for (const e of ends) expect(e.path.start.distanceTo(line('aortaToRightIliac').start)).toBeLessThan(1e-3)
+    // most of it goes down the aorta
+    const share = throughput(out)
+    const down = out.segs.findIndex((s) => s === ends.find((e) => e.path.end.y < 0))
+    expect(share.get(down)).toBeGreaterThan(0.7)
   })
 })

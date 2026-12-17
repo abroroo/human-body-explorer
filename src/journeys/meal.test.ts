@@ -151,6 +151,20 @@ describe('meal journeys: every food at every week', () => {
   })
 })
 
+describe('the heart stop', () => {
+  it('shows the food leaving the heart through the aorta, with only a little faint blood', () => {
+    const heart = stopSteps(buildMealJourney('lentils', 24), 'heart')[0]
+    expect(heart.hide).toEqual(expect.arrayContaining(['pulmonaryArteries', 'pulmonaryVeins']))
+    const flows = heart.effects.filter((e) => e.type === 'journey:flow')
+    expect(flows.every((e) => e.flow === FLOW.outflow)).toBe(true)
+    const blood = flows.find((e) => e.color)!
+    const food = flows.find((e) => e.palette)!
+    expect(Number(blood.count)).toBeLessThanOrEqual(60)
+    expect(Number(food.count)).toBeGreaterThan(Number(blood.count))
+    expect(Number(food.size)).toBeGreaterThan(Number(blood.size))
+  })
+})
+
 describe('sound', () => {
   it('sounds each stop with a note that climbs, and the ending once with arrive and a vibration', () => {
     for (const j of [buildMealJourney('oats', 20), compose(food(['dha']), 30)]) {
@@ -170,13 +184,14 @@ describe('sound', () => {
 })
 
 describe('roads out of the gut', () => {
-  it('draws lymph substances (fats, DHA, vitamin D) never in the portal vein, the liver or the hepatic veins', () => {
+  it('draws lymph substances (fats, DHA, vitamin D) never in the portal vein or the liver', () => {
     for (const id of FOOD_IDS) {
       const j = buildMealJourney(id, 24)
       const lymphColours = onRoute(FOODS[id].journey, 'lymph').map((s) => SUBSTANCE_INFO[s].color)
       for (const stop of ['portal', 'liver'] as const) expect(colours(flowsOn(j, stop, FLOW.portal)).filter((c) => lymphColours.includes(c))).toEqual([])
       expect(effects(j, 'liver').filter((e) => e.flow === FLOW.lymph)).toEqual([])
-      expect(colours(flowsOn(j, 'heart', FLOW.heart)).filter((c) => lymphColours.includes(c))).toEqual([])
+      // they join the blood at the heart: from there every substance travels together
+      expect(colours(flowsOn(j, 'heart', FLOW.outflow))).toEqual(FOODS[id].journey.map((s) => SUBSTANCE_INFO[s].color))
     }
   })
 
@@ -188,7 +203,7 @@ describe('roads out of the gut', () => {
     expect(ids).toContain('villi')
     // up the thoracic duct to the heart, then on from the right atrium
     expect(flowsOn(j, 'heart', FLOW.lymph)).toHaveLength(1)
-    expect(colours(flowsOn(j, 'heart', FLOW.heartFromAtrium))).toEqual([SUBSTANCE_INFO.dha.color, SUBSTANCE_INFO.vitaminD.color])
+    expect(colours(flowsOn(j, 'heart', FLOW.outflow))).toEqual([SUBSTANCE_INFO.dha.color, SUBSTANCE_INFO.vitaminD.color])
     expect(effects(j, 'villi').find((e) => e.type === 'journey:villus')).toMatchObject({ substances: ['dha', 'vitaminD'] })
     expect(j.steps.reduce((a, s) => a + s.duration, 0)).toBeCloseTo(MEAL_SECONDS, 5)
   })
@@ -198,6 +213,8 @@ describe('roads out of the gut', () => {
     expect(colours(flowsOn(j, 'portal', FLOW.portal))).toEqual([SUBSTANCE_INFO.aminoAcids.color])
     expect(colours(flowsOn(j, 'portal', FLOW.lymph))).toEqual([SUBSTANCE_INFO.dha.color])
     expect(colours(flowsOn(j, 'liver', FLOW.portal))).toEqual([SUBSTANCE_INFO.aminoAcids.color])
+    // the lymph road is drawn once, where the roads part
+    expect(flowsOn(j, 'heart', FLOW.lymph)).toEqual([])
     // from the heart on, every substance travels together
     expect(colours(flowsOn(j, 'uterineArtery', FLOW.uterine(24)))).toEqual([SUBSTANCE_INFO.dha.color, SUBSTANCE_INFO.aminoAcids.color])
   })

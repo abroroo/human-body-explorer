@@ -139,6 +139,12 @@ const LAYOUT_BOXES: Partial<Record<PregnancyPartId, (L: PregnancyLayout) => Box>
   uterineArteries: (L) => boxOf([...samplePath(L.uterineArteries[0]), ...samplePath(L.uterineArteries[1])]),
 }
 
+/** an organ's box in the non-pregnant body (before displacement), or null for a procedural organ */
+export function organBox(id: MaternalOrganId): Box | null {
+  const b = ORGAN_BOXES[id]
+  return b ? { min: b[0], max: b[1] } : null
+}
+
 /** where a scene target sits at `week`, or null when only the runtime knows (procedural organs) */
 export function targetBox(id: SceneTargetId, L: PregnancyLayout, week: number): Box | null {
   const fromLayout = LAYOUT_BOXES[id as PregnancyPartId]

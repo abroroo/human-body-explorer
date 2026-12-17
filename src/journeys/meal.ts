@@ -1,5 +1,6 @@
 import { line } from '../core/centerlines'
 import { placentaVillusAt } from '../gate'
+import { leftHeart } from '../systems/circulatory/routes'
 import { pregnancyLayout } from '../pregnancy/layout'
 import { SUBSTANCE_INFO } from '../shared/substances'
 import { fillL10n, wordCount } from '../shared/text'
@@ -10,7 +11,7 @@ import portalTour from '../tours/data/03-portal'
 import circulationTour from '../tours/data/04-circulation'
 import type { EffectSpec, TourStep } from '../tours/types'
 import { AORTA_BRANCHES, ensureFlow } from './flows'
-import { boxAround, boxOf, displaced, FLIGHT_SMOOTH, frameBox, samplePath, unionBoxes } from './framing'
+import { boxAround, boxOf, displaced, FLIGHT_SMOOTH, frameBox, organBox, samplePath, unionBoxes } from './framing'
 import { JOURNEY_UI } from './i18n'
 import { FLOW, journeyWeek, mealJourneyId, type BabyTarget } from './ids'
 import { AWAY_FROM_BABY, BLOOD_RICH, LYMPH_COLOR, LYMPH_LABEL, LYMPH_LABEL_AT, PREGNANCY_CONTEXT, VILLUS_CENTRE, VILLUS_MAG, VILLUS_VIEW } from './look'
@@ -71,8 +72,7 @@ const REUSED = {
   /** tour 4, "Left heart to the body" */
   heart: circulationTour.steps[4],
 }
-/** tour 4's bloodstream and heartbeat */
-const BLOODSTREAM = circulationTour.steps[4].effects.find((e) => e.type === 'flow')!
+/** tour 4's heartbeat */
 const HEARTBEAT = circulationTour.steps[4].effects.find((e) => e.type === 'pulse')!
 /** tour 2's villus close-up ("Sugars and amino acids go into the blood"): the gut-villus framing every journey uses */
 const VILLUS_STEP = absorptionTour.steps[4]
@@ -180,24 +180,27 @@ export const STOP_RECIPES: Record<JourneyStopId, StopRecipe> = {
   heart: {
     weight: 0.95,
     steps: (c) => {
-      const viaVeins = c.portal
-      const viaAtrium = c.substances.filter((s) => !viaVeins.includes(s))
-      const lymph = c.lymph
+      // one idea (E's sentence): the heart pumps this blood out through the aorta. Framed on the
+      // whole heart and the aortic arch above it, in the mother's body (reuse displaces the target)
+      const box = unionBoxes([organBox('heart')!, boxOf([...samplePath(leftHeart()), ...samplePath(line('aortaToRightIliac').slice(0, 0.28))])])
+      // the lymph road is drawn where the two roads part (the portal stop); a food with no portal
+      // substance shows it here, arriving at the heart
+      const lymphHere = c.lymph.length > 0 && c.portal.length === 0
       return [
         awayFromBaby(
           reuse(REUSED.heart, c.week, {
-            camera: { ...REUSED.heart.camera, distance: 5.6 },
-            // the lungs' vessels stay faint: the heart is the one idea, the food's colours ride through it
-            hide: (REUSED.heart.hide ?? []).filter((h) => h !== 'pulmonaryArteries'),
-            xray: { ...REUSED.heart.xray, heart: 0.34, pulmonaryArteries: 0.1, pulmonaryVeins: 0.12, aorta: 0.4, venaCava: 0.22 },
-            ghost: 0.08,
+            camera: frameBox(box, [0.55, 0.15, 1], 0.86),
+            systems: ['circulatory'],
+            hide: ['spleen', 'pulmonaryArteries', 'pulmonaryVeins', 'portalVein', 'mesentericVeins', 'splenicVein', 'hepaticVeins', 'gutArteries', 'renalVessels'],
             focus: ['heart', 'aorta'],
-            labels: ['heart'],
+            xray: { heart: 0.24, aorta: 0.42, venaCava: 0.12 },
+            ghost: 0.05,
+            labels: ['heart', 'aorta'],
             effects: [
-              { ...BLOODSTREAM, count: 240, size: 0.016, emissive: 0.3 },
-              ...(viaVeins.length ? [substanceFlow(FLOW.heart, viaVeins, { perSubstance: 80, size: 0.026, speed: 0.55 })] : []),
-              ...(lymph.length ? lymphRoad(lymph, false) : []),
-              ...(viaAtrium.length ? [substanceFlow(FLOW.heartFromAtrium, viaAtrium, { perSubstance: 60, size: 0.026, speed: 0.55 })] : []),
+              // a little faint blood carries the food's colours, which lead
+              { type: 'journey:flow', flow: FLOW.outflow, color: BLOOD_RICH, geometry: 'disc', count: 60, size: 0.016, speed: 0.6, emissive: 0.15, prewarm: true } satisfies JourneyFlowSpec,
+              substanceFlow(FLOW.outflow, c.substances, { perSubstance: 90, size: 0.034, speed: 0.6, emissive: 1.1 }),
+              ...(lymphHere ? lymphRoad(c.lymph, false) : []),
               HEARTBEAT,
             ],
           }),

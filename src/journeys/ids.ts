@@ -27,8 +27,6 @@ export const FLOW = {
   lymph: 'preg:lymph',
   /** gut veins -> portal vein -> liver sinusoids -> hepatic veins -> IVC -> right atrium (no colours of its own) */
   portal: 'journey:portal',
-  /** hepatic veins -> IVC -> right heart -> lungs -> left heart -> descending aorta */
-  heart: 'journey:heart',
-  /** the same network entered at the right atrium (after the lymph flow has delivered there) */
-  heartFromAtrium: 'journey:heart:ra',
+  /** pulmonary veins -> left atrium -> left ventricle -> aorta: down the body and up its arch branches */
+  outflow: 'journey:outflow',
 } as const

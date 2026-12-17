@@ -5,9 +5,8 @@ import type { Vec3 } from '../core/types'
 import type { FlowSeg } from '../particles/ParticleFlow'
 import { pregnancyLayout } from '../pregnancy/layout'
 import { BABY_PARTS } from '../shared/types'
-import { hepaticVeins, IVC_JUNCTION, ivcToRA, leftHeart, pvToLA, rightHeart, svcToRA } from '../systems/circulatory/routes'
+import { leftHeart, pvToLA, svcToRA } from '../systems/circulatory/routes'
 import { flow, registerFlow, type FlowDef } from '../tours/flows'
-import { lungUnits } from '../tours/flowsBlood'
 import { FLOW, type BabyTarget } from './ids'
 
 /**
@@ -216,7 +215,7 @@ export function babyFlow(week: number, target: BabyTarget): FlowDef {
 }
 
 // ---------------------------------------------------------------------------------------------
-// mother's gut to heart: lymph, portal and heart networks (static, displaced by fx.deform)
+// the mother's networks: lymph, portal and the heart's outflow (static, displaced by fx.deform)
 // ---------------------------------------------------------------------------------------------
 
 /** cisterna chyli: right of and behind the aorta, at the level of the first lumbar vertebra */
@@ -271,41 +270,19 @@ export function portalJourneyFlow(): FlowDef {
   return { segs, starts: base.starts, startWeights: base.startWeights, route: (seg) => weights.get(seg) }
 }
 
-let heartMemo: { segs: FlowSeg[]; fromLiver: number[]; atrium: number } | null = null
-
-/** hepatic veins -> IVC -> right heart -> lungs -> left heart -> descending aorta (ends below the diaphragm) */
-function heartNetwork() {
-  if (heartMemo) return heartMemo
+/**
+ * The heart pumping blood out: the pulmonary veins' last stretch into the left atrium, the left
+ * ventricle, the aortic outflow, then down the aorta (to below the diaphragm) and up its arch
+ * branches. The blood arriving here carries every substance of the meal, whichever road it took.
+ */
+export function outflowFlow(): FlowDef {
   const { segs, push } = network()
   const R = line('aortaToRightIliac')
   const down = push({ path: R.slice(0, R.nearestU(new THREE.Vector3(0.11, -0.25, -0.11))), spread: 0.45, speed: 1.6 })
-  const lh = push({ path: leftHeart(), next: [down], spread: 0.5, speed: 0.8 })
-  const pv = [...Array(16)].map((_, i) => push({ path: Path3.concat([line(`pulmVein${i}`), pvToLA(i)]), next: [lh], spread: 0.45 }))
-  const pa = lungUnits().map((u) => {
-    const hops = u.veins.map((j) => {
-      const to = line(`pulmVein${j}`).start
-      const mid = u.tip.clone().lerp(to, 0.5).add(new THREE.Vector3(Math.sign(u.tip.x) * 0.08, 0.04, 0.02))
-      return push({ path: Path3.spline([u.tip, mid, to], 0.05, 0.02), next: [pv[j]], spread: 0.9, speed: 0.4, size: 0.75 })
-    })
-    return push({ path: line(`pulmArtery${u.artery}`), next: hops, spread: 0.45 })
-  })
-  const atrium = push({ path: rightHeart(), next: pa, spread: 0.5, speed: 0.8 })
-  const ivc = line('ivc')
-  const uJ = ivc.nearestU(v3(IVC_JUNCTION))
-  const ivcUp = Path3.concat([ivc.slice(uJ, 1), ivcToRA()])
-  const fromLiver = hepaticVeins().map((h) => push({ path: Path3.concat([h, ivcUp]), next: [atrium], spread: 0.45 }))
-  heartMemo = { segs, fromLiver, atrium }
-  return heartMemo
-}
-
-export const heartFlow = (): FlowDef => {
-  const h = heartNetwork()
-  return { segs: h.segs, starts: h.fromLiver }
-}
-
-export const heartFromAtriumFlow = (): FlowDef => {
-  const h = heartNetwork()
-  return { segs: h.segs, starts: [h.atrium] }
+  const arch = ['aortaToRightCarotid', 'aortaToLeftCarotid', 'aortaToRightSubclavian', 'aortaToLeftSubclavian'].map((n) => push({ path: line(n), spread: 0.45, speed: 1.4, size: 0.8 }))
+  const ventricle = push({ path: leftHeart(), next: [down, ...arch], weights: [0.74, 0.07, 0.07, 0.06, 0.06], spread: 0.5, speed: 0.7 })
+  const starts = [...Array(16)].map((_, i) => push({ path: pvToLA(i), next: [ventricle], spread: 0.4, speed: 0.8 }))
+  return { segs, starts }
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -315,8 +292,7 @@ export const heartFromAtriumFlow = (): FlowDef => {
 const STATIC: Record<string, () => FlowDef> = {
   [FLOW.lymph]: lymphFlow,
   [FLOW.portal]: portalJourneyFlow,
-  [FLOW.heart]: heartFlow,
-  [FLOW.heartFromAtrium]: heartFromAtriumFlow,
+  [FLOW.outflow]: outflowFlow,
 }
 for (const [name, make] of Object.entries(STATIC)) registerFlow(name, make)
 

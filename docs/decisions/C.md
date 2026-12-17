@@ -27,8 +27,8 @@ Format: `docs/DECISIONS.md`. Code: `src/journeys/`.
   `preg:cord@w<W>` (veins of the placenta → cord → umbilicus), `preg:baby@w<W>:<part|body>`
   (umbilicus → the baby's heart → the part, or every part), `preg:lymph` (lacteals → intestinal
   lymph → cisterna chyli → thoracic duct → left venous angle → SVC → right atrium),
-  `journey:portal` (the legacy portal network without its colours), `journey:heart` and
-  `journey:heart:ra` (liver or right atrium → lungs → left heart → descending aorta).
+  `journey:portal` (the legacy portal network without its colours), `journey:outflow` (left
+  atrium → left ventricle → aorta, down the body and up its arch branches).
   `ensureFlow(name)` rebuilds any of them from the name alone.
 - Why: colour means the same substance in every scene (craft bar); week-dependent flows carry the
   week because `flow()` caches by name (plan 11). The part is in the baby flow's name for the
@@ -57,7 +57,8 @@ Format: `docs/DECISIONS.md`. Code: `src/journeys/`.
 - Decision: `journey:vessels` draws faint, rim-lit tubes along `preg:lymph` (one merged
   geometry, one draw call, displaced once on mount) in the lacteal's colour, with one label
   ("Lymph vessels", UI string) at the portal stop, where the two roads part. Lymph substances are
-  drawn there and at the heart, never in the portal vein, the liver or the hepatic veins.
+  drawn there (or, for a food with no portal substance, arriving at the heart), never in the
+  portal vein or the liver.
 - Why: the model has no lymph vessels; particles in empty space do not read as a road. The
   portal stop is where E's sentence says "fats skip this route".
 - State added: none.
@@ -149,6 +150,18 @@ Format: `docs/DECISIONS.md`. Code: `src/journeys/`.
   at the first-run hand-off to home, so a journey ending never sounds twice.
 - State added: none (the last step that sounded is transient, module-level).
 - Medical claims: none.
+
+## C-013 · The heart stop shows one idea: the heart pumping the blood out through the aorta
+- Date: 2026-12-17 · Owner: C · Status: accepted
+- Decision: the heart stop is framed from the left ventricle to the aortic arch, with the lungs'
+  vessels hidden, about 60 faint blood particles and the food's particles larger and brighter on
+  `journey:outflow` (left atrium → left ventricle → aorta and its arch branches). The way the
+  blood took through the right heart and the lungs is not drawn.
+- Why: review of the first screenshots: 240 bloodstream particles, the pulmonary vessels and the
+  food's colours together hid the food; E's sentence is about the aorta.
+- State added: none.
+- Alternatives: the whole double circulation (C-002's first version), which is tour 4's subject.
+- Medical claims: none of C's own.
 
 ## Route simplifications (for the clinical and anatomy reviews)
 
