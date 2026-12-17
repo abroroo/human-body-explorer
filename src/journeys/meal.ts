@@ -14,7 +14,7 @@ import { JOURNEY_UI } from './i18n'
 import { FLOW, journeyWeek, mealJourneyId, type BabyTarget } from './ids'
 import { AWAY_FROM_BABY, BLOOD_RICH, LYMPH_COLOR, LYMPH_LABEL, LYMPH_LABEL_AT, PREGNANCY_CONTEXT, VILLUS_CENTRE, VILLUS_MAG, VILLUS_VIEW } from './look'
 import { colorsOf, isEarly, onRoute, type Ending } from './routes'
-import { adaptEffect, type JourneyFlowSpec, type JourneyVesselsSpec, type JourneyVillusSpec } from './specs'
+import { adaptEffect, type JourneyCueSpec, type JourneyFlowSpec, type JourneyVesselsSpec, type JourneyVillusSpec } from './specs'
 
 /**
  * The meal journey generator: a food and a week in, a Journey (a Tour with stop markers) out,
@@ -361,11 +361,19 @@ export function composeMealJourney({ food, week: rawWeek, caption, ending, stops
   // time: each step's weight, scaled to MEAL_SECONDS; rounding goes to the last step
   const total = drafts.reduce((a, d) => a + d.weight, 0)
   const markers: Journey['stops'] = []
+  const lastStop = planned.length - 1
   const steps: TourStep[] = drafts.map(({ stop, first, draft, text, weight }, i) => {
     if (first) markers.push({ id: stop, step: i })
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const { weight: _w, ...step } = draft
-    return { ...step, title: stops[stop].title, caption: text, duration: round((MEAL_SECONDS * weight) / total) }
+    // sound (F): each stop a note that climbs along the journey; the ending arrives
+    const cue: JourneyCueSpec | null =
+      i === drafts.length - 1
+        ? { type: 'journey:cue', cue: 'arrive', haptic: 'success' }
+        : first
+          ? { type: 'journey:cue', cue: 'stop', progress: lastStop > 0 ? round((markers.length - 1) / lastStop) : 0 }
+          : null
+    return { ...step, title: stops[stop].title, caption: text, duration: round((MEAL_SECONDS * weight) / total), effects: cue ? [...step.effects, cue] : step.effects }
   })
   const sum = steps.reduce((a, s) => a + s.duration, 0)
   steps[steps.length - 1].duration = round(steps[steps.length - 1].duration + MEAL_SECONDS - sum)

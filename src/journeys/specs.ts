@@ -1,5 +1,5 @@
 import type { Vec3 } from '../core/types'
-import type { SubstanceId } from '../shared/types'
+import type { CueId, HapticId, SubstanceId } from '../shared/types'
 import type { EffectSpec } from '../tours/types'
 
 /**
@@ -45,6 +45,17 @@ export interface JourneyVesselsSpec extends EffectSpec {
 export interface JourneyVillusSpec extends EffectSpec {
   type: 'journey:villus'
   substances: SubstanceId[]
+}
+
+/**
+ * 'journey:cue': F's sound for reaching a stop (`progress` 0 to 1 along the journey, so the note
+ * climbs), or for the ending (with a vibration). Plays once when its step starts while playing.
+ */
+export interface JourneyCueSpec extends EffectSpec {
+  type: 'journey:cue'
+  cue: CueId
+  progress?: number
+  haptic?: HapticId
 }
 
 /** Engine effects that loop for as long as a step lasts. */

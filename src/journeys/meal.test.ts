@@ -151,6 +151,24 @@ describe('meal journeys: every food at every week', () => {
   })
 })
 
+describe('sound', () => {
+  it('sounds each stop with a note that climbs, and the ending once with arrive and a vibration', () => {
+    for (const j of [buildMealJourney('oats', 20), compose(food(['dha']), 30)]) {
+      const cues = j.steps.map((s) => s.effects.filter((e) => e.type === 'journey:cue'))
+      for (const c of cues) expect(c.length).toBeLessThanOrEqual(1)
+      const stops = j.stops.map((m) => cues[m.step][0])
+      expect(stops.map((c) => c.cue)).toEqual(j.stops.map(() => 'stop'))
+      const progress = stops.map((c) => Number(c.progress))
+      expect(progress[0]).toBe(0)
+      expect(progress.at(-1)).toBe(1)
+      progress.slice(1).forEach((p, i) => expect(p).toBeGreaterThan(progress[i]))
+      // the ending: the last step, and nowhere else
+      expect(cues.at(-1)).toEqual([{ type: 'journey:cue', cue: 'arrive', haptic: 'success' }])
+      expect(cues.flat().filter((c) => c.cue === 'arrive')).toHaveLength(1)
+    }
+  })
+})
+
 describe('roads out of the gut', () => {
   it('draws lymph substances (fats, DHA, vitamin D) never in the portal vein, the liver or the hepatic veins', () => {
     for (const id of FOOD_IDS) {

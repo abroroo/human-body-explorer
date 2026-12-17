@@ -2,6 +2,7 @@ import type { ComponentType } from 'react'
 import { registerLabels } from '../micro/labels'
 import type { EffectProps } from '../tours/effects'
 import { JOURNEY_UI } from './i18n'
+import { JourneyCue } from './JourneyCue'
 import { JourneyFlow } from './JourneyFlow'
 import { JourneyLoop } from './JourneyLoop'
 import { JourneyVessels } from './JourneyVessels'
@@ -15,6 +16,7 @@ import { LYMPH_COLOR, LYMPH_LABEL } from './look'
  */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export const JOURNEY_EFFECTS: Record<string, ComponentType<EffectProps<any>>> = {
+  'journey:cue': JourneyCue,
   'journey:flow': JourneyFlow,
   'journey:loop': JourneyLoop,
   'journey:vessels': JourneyVessels,
