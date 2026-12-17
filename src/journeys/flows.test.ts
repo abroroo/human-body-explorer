@@ -86,14 +86,20 @@ describe('the pregnancy route', () => {
       for (const s of cord.starts!) expect(cord.segs[s].path.start.distanceTo(v(L.placenta.center))).toBeLessThan(L.placenta.radius * 1.2)
       expect(deadEnds(cord).map((s) => s.path.end.distanceTo(v(L.fetus.umbilicus)))).toEqual([expect.closeTo(0, 3)])
 
-      // baby: from the umbilicus to each part it builds
+      // baby: from the umbilicus through the baby's heart to the part it builds (or to every part)
+      const heart = v(L.fetus.parts.heart)
       for (const part of [...BABY_PARTS, 'body'] as BabyTarget[]) {
         ensureFlow(FLOW.baby(w, part))
         const baby = flow(FLOW.baby(w, part))
         expectWellFormed(baby)
         const trunk = baby.segs[baby.starts![0]]
         expect(trunk.path.start.distanceTo(v(L.fetus.umbilicus))).toBeLessThan(1e-3)
-        expect(trunk.path.end.distanceTo(v(part === 'body' ? L.fetus.center : L.fetus.parts[part]))).toBeLessThan(1e-3)
+        expect(trunk.path.end.distanceTo(heart)).toBeLessThan(1e-3)
+        const reached = baby.segs.map((s) => s.path.end)
+        const targets = part === 'body' ? BABY_PARTS.map((p) => v(L.fetus.parts[p])) : [v(L.fetus.parts[part])]
+        for (const t of targets) expect(reached.some((e) => e.distanceTo(t) < 1e-3) || t.distanceTo(heart) < L.fetus.length * 0.02).toBe(true)
+        // nothing leaves the umbilicus except through the heart
+        for (const s of baby.segs.filter((x) => x !== trunk)) expect(s.path.start.distanceTo(v(L.fetus.umbilicus))).toBeGreaterThan(1e-4)
       }
     })
 })

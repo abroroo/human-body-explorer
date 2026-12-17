@@ -178,28 +178,41 @@ export function cordFlow(week: number): FlowDef {
 export const isBabyTarget = (s: string): s is BabyTarget => s === 'body' || (BABY_PARTS as readonly string[]).includes(s)
 
 /**
- * umbilicus -> the part the baby is building (or, for 'body', a wide fan through the baby).
- * Simplification: the baby's own circulation in between is drawn as one arc.
+ * umbilicus -> the baby's heart -> the part the baby is building (or, for 'body', out to every
+ * part), as E's sentence says: the baby's own heart pumps this blood around its body.
+ * Simplification: the umbilical vein, liver and ductus venosus are one arc to the heart, and the
+ * fetal circulation from the heart to a part one arc more (fetal circulation is spec phase 3).
  */
 export function babyFlow(week: number, target: BabyTarget): FlowDef {
   const L = pregnancyLayout(week)
   const len = L.fetus.length
   const from = v3(L.fetus.umbilicus)
   const centre = v3(L.fetus.center)
-  const to = target === 'body' ? centre : v3(L.fetus.parts[target])
-  const reach = len * (target === 'body' ? 0.28 : 0.06)
+  const heart = v3(L.fetus.parts.heart)
   const lumen = Math.max(0.003, len * 0.018)
   const step = Math.max(0.003, Math.min(0.012, len * 0.02))
   const { segs, push } = network()
   const rnd = jitter(5)
-  const fan: number[] = []
-  for (let k = 0; k < 5; k++) {
-    const tip = to.clone().add(new THREE.Vector3(rnd(), rnd(), rnd()).normalize().multiplyScalar(reach * (0.6 + rnd() * 0.6)))
-    fan.push(push({ path: Path3.spline([to, to.clone().lerp(tip, 0.5), tip], lumen * 0.7, step), spread: 0.5, speed: 0.35 }))
+  /** a gentle arc from a to b, bowed toward the middle of the baby */
+  const arc = (a: THREE.Vector3, b: THREE.Vector3, r: number) => Path3.spline([a, a.clone().lerp(b, 0.5).lerp(centre, 0.3), b], r, step)
+
+  // where the blood ends: the part, spreading a little into it; or every part of the baby
+  const ends = target === 'body' ? BABY_PARTS.map((p) => v3(L.fetus.parts[p])) : [v3(L.fetus.parts[target])]
+  const fan = (at: THREE.Vector3) => {
+    const out: number[] = []
+    for (let k = 0; k < 4; k++) {
+      const tip = at.clone().add(new THREE.Vector3(rnd(), rnd(), rnd()).normalize().multiplyScalar(len * 0.06 * (0.6 + rnd() * 0.6)))
+      out.push(push({ path: Path3.spline([at, at.clone().lerp(tip, 0.5), tip], lumen * 0.7, step), spread: 0.5, speed: 0.35 }))
+    }
+    return out
   }
-  const mid = from.clone().lerp(to, 0.5).lerp(centre, 0.3)
-  const trunk = push({ path: Path3.spline([from, mid, to], lumen, step), next: fan, spread: 0.45, speed: 0.6 })
-  return { segs, starts: [trunk] }
+  const legs = ends.flatMap((e) => {
+    // a part at the heart itself takes the blood straight from it
+    if (e.distanceTo(heart) < len * 0.02) return target === 'body' ? [] : fan(heart)
+    return [push({ path: arc(heart, e, lumen * 0.85), next: target === 'body' ? undefined : fan(e), spread: 0.45, speed: 0.6 })]
+  })
+  const toHeart = push({ path: arc(from, heart, lumen), next: legs.length ? legs : undefined, spread: 0.45, speed: 0.6 })
+  return { segs, starts: [toHeart] }
 }
 
 // ---------------------------------------------------------------------------------------------

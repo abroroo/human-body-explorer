@@ -25,7 +25,7 @@ Format: `docs/DECISIONS.md`. Code: `src/journeys/`.
   and kidney branches turning off → common iliac → uterine artery → four spiral arteries per side
   over the placental bed; most particles go on down the legs),
   `preg:cord@w<W>` (veins of the placenta → cord → umbilicus), `preg:baby@w<W>:<part|body>`
-  (umbilicus → the part, or a wide fan through the baby), `preg:lymph` (lacteals → intestinal
+  (umbilicus → the baby's heart → the part, or every part), `preg:lymph` (lacteals → intestinal
   lymph → cisterna chyli → thoracic duct → left venous angle → SVC → right atrium),
   `journey:portal` (the legacy portal network without its colours), `journey:heart` and
   `journey:heart:ra` (liver or right atrium → lungs → left heart → descending aorta).
@@ -166,8 +166,10 @@ Format: `docs/DECISIONS.md`. Code: `src/journeys/`.
   reach the womb. These shares (`AORTA_BRANCHES`, `TO_UTERUS`) are illustrative, not measured
   flows; the picture must not say that most of the mother's blood goes to the womb.
 - The cord carries the food's substances in the umbilical vein only; the two arteries returning
-  to the placenta are not drawn. From the umbilicus to the part being built the baby's own
-  circulation (liver, ductus venosus, heart, foramen ovale) is one arc (fetal circulation is spec
+  to the placenta are not drawn. In the baby the blood goes from the umbilicus to the baby's heart
+  (where B's layout puts it) and from there to the part being built, as E's sentence says ("the
+  baby's own heart pumps this blood around their body"); the umbilical vein, liver and ductus
+  venosus are one arc, and the heart's own shunts are not shown (fetal circulation is spec
   phase 3).
 - The liver keeps the same share of every substance (C-010); caffeine is not shown being broken
   down in a meal journey.
