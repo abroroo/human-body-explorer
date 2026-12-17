@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildMealJourney, buildQuestionJourney, journeyStep } from '../journeys'
+import { buildMealJourney, buildQuestionJourney } from '../journeys'
 import { QUESTIONS } from '../content'
 import { journeyText, stepMagnification } from './journeyText'
 
@@ -10,7 +10,7 @@ describe('what the journey bar shows', () => {
   it('a playing stop shows its glance, or the title alone, never the whole sentence', () => {
     const text = journeyText(meal, 0, true)
     expect(text.kind).toBe('glance')
-    if (text.kind === 'glance') expect(text.glance).toEqual(journeyStep(meal, 0)?.glance ?? null)
+    if (text.kind === 'glance') expect(text.glance).toEqual(meal.steps[0].glance ?? null)
   })
 
   it('pausing shows the whole sentence', () => {
