@@ -80,6 +80,8 @@ export const PART_COLORS: Record<PregnancyPartId, string> = {
 }
 
 interface PartState {
+  /** where the opacity is heading (partVisual), and where it is */
+  target: number
   opacity: number
   highlight: number
   materials: THREE.Material[]
@@ -120,7 +122,7 @@ function placentaGeometry() {
 
 export interface PregnancyScene {
   root: THREE.Group
-  frame(time: number, dt: number): void
+  frame(time: number, dt: number, camera: THREE.Camera): void
   /** registers the label anchors (on mount) */
   attach(): void
   /** removes them (on unmount) */
@@ -155,10 +157,12 @@ export function buildPregnancyScene(quality: MeshQuality): PregnancyScene {
   const placentaGeo = track(placentaGeometry())
   const placentaMat = track(createPlacentaMaterial())
   const placenta = new THREE.Mesh(placentaGeo, placentaMat)
+  placenta.renderOrder = 3
   const cordTube = new Tube(high ? 180 : 90, high ? 14 : 8)
   track(cordTube.geometry)
   const cordMat = track(createCordMaterial())
   const cord = new THREE.Mesh(cordTube.geometry, cordMat)
+  cord.renderOrder = 6
   const arteryMat = track(createArteryMaterial())
   const arteryTubes = [new Tube(high ? 140 : 70, high ? 10 : 6), new Tube(high ? 140 : 70, high ? 10 : 6)]
   const arteries = arteryTubes.map((t) => {
@@ -169,6 +173,10 @@ export function buildPregnancyScene(quality: MeshQuality): PregnancyScene {
   // --- the baby ---------------------------------------------------------------------------------
   const fetusMat = track(createFetusMaterial())
   const fu = fetusMat.userData.uniforms as FetusUniforms
+  // depth pre-pass twin: when a step holds the baby translucent, only its nearest surface is blended
+  const fetusDepthMat = track(createFetusMaterial({ uniforms: fu, depthOnly: true }))
+  let fetusDepth: THREE.Mesh | null = null
+  let fetusMode: 'opaque' | 'dissolve' | 'glass' = 'opaque'
   let fetus: THREE.Mesh | null = null
   let fetusFade = 0
   let shownA = -1, shownB = -1
@@ -196,14 +204,14 @@ export function buildPregnancyScene(quality: MeshQuality): PregnancyScene {
   }
 
   const parts: Record<PregnancyPartId, PartState> = {
-    uterus: { opacity: 0, highlight: 0, materials: [uterusIn, uterusOut, sacMat], objects: [uterusInMesh, uterusOutMesh, sac], translucent: true },
-    placenta: { opacity: 0, highlight: 0, materials: [placentaMat], objects: [placenta], translucent: false },
-    cord: { opacity: 0, highlight: 0, materials: [cordMat], objects: [cord], translucent: false },
-    fetus: { opacity: 0, highlight: 0, materials: [fetusMat], objects: [], translucent: false },
-    uterineArteries: { opacity: 0, highlight: 0, materials: [arteryMat], objects: arteries, translucent: false },
-    diaphragm: { opacity: 0, highlight: 0, materials: [diaphragmMat], objects: [diaphragm], translucent: true },
-    spine: { opacity: 0, highlight: 0, materials: [boneMat, discMat], objects: [vertebrae, discs], translucent: false },
-    pelvis: { opacity: 0, highlight: 0, materials: [pelvisMat], objects: [pelvis], translucent: false },
+    uterus: { target: 0, opacity: 0, highlight: 0, materials: [uterusIn, uterusOut, sacMat], objects: [uterusInMesh, uterusOutMesh, sac], translucent: true },
+    placenta: { target: 0, opacity: 0, highlight: 0, materials: [placentaMat], objects: [placenta], translucent: true },
+    cord: { target: 0, opacity: 0, highlight: 0, materials: [cordMat], objects: [cord], translucent: true },
+    fetus: { target: 0, opacity: 0, highlight: 0, materials: [fetusMat], objects: [], translucent: false },
+    uterineArteries: { target: 0, opacity: 0, highlight: 0, materials: [arteryMat], objects: arteries, translucent: false },
+    diaphragm: { target: 0, opacity: 0, highlight: 0, materials: [diaphragmMat], objects: [diaphragm], translucent: true },
+    spine: { target: 0, opacity: 0, highlight: 0, materials: [boneMat, discMat], objects: [vertebrae, discs], translucent: false },
+    pelvis: { target: 0, opacity: 0, highlight: 0, materials: [pelvisMat], objects: [pelvis], translucent: false },
   }
 
   // --- labels: anchors updated in place when the week changes -----------------------------------
@@ -256,7 +264,7 @@ export function buildPregnancyScene(quality: MeshQuality): PregnancyScene {
           qy /= l
           qz /= l
           // on the inner surface of the wall; the fetal side bulges into the cavity like a lens
-          const lens = side === 1 ? pf.thickness * Math.sqrt(Math.max(0, 1 - rho ** 4)) : 0
+          const lens = side === 1 ? pf.thickness * (Math.sqrt(Math.max(0, 1 - rho ** 4)) + 0.3 * Math.exp(-((rho / 0.09) ** 2))) : 0
           eggPoint(u, qx, qy, qz, tmp, u.wall + lens)
           const o = (side * (nr + 1) * (na + 1) + r * (na + 1) + a) * 3
           pos[o] = tmp[0]
@@ -269,6 +277,8 @@ export function buildPregnancyScene(quality: MeshQuality): PregnancyScene {
     anchors.placenta.set(pf.center[0], pf.center[1], pf.center[2])
   }
 
+  // a soft rope: three strands winding about 1.5 turns per 10 cm (drawn, not measured)
+  const cordCoil = { amp: 0.1, rate: 1.5 }
   const cordRadiusFn = (u: number) => cordR * (u < 0.04 ? 1.25 - u * 6 : 1) * (u > 0.97 ? 0.85 : 1)
   const arteryRadiusFn = (u: number) => artR * (1.15 - 0.45 * u) * (u > 0.94 ? Math.max(0.15, (1 - u) / 0.06) : 1)
 
@@ -279,7 +289,7 @@ export function buildPregnancyScene(quality: MeshQuality): PregnancyScene {
     updatePlacenta()
     cordR = cordRadius(w)
     cordControls(w, cordCtrl)
-    cordTube.update(cordCtrl, CORD_CONTROLS, cordRadiusFn)
+    cordTube.update(cordCtrl, CORD_CONTROLS, cordRadiusFn, cordCoil)
     anchors.cord.set(cordCtrl[6], cordCtrl[7], cordCtrl[8])
     artR = arteryRadius(w)
     for (const side of [0, 1]) {
@@ -335,6 +345,8 @@ export function buildPregnancyScene(quality: MeshQuality): PregnancyScene {
       g.setAttribute('aMotion0', new THREE.BufferAttribute(m0, 4))
       g.setAttribute('aMotion1', new THREE.BufferAttribute(m1, 4))
       g.setAttribute('aThin', new THREE.BufferAttribute(t.thin, 1))
+      g.setAttribute('aAo', new THREE.BufferAttribute(new Float32Array(nv), 1))
+      g.setAttribute('aAoB', new THREE.BufferAttribute(new Float32Array(nv), 1))
       g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1.2)
       fetus = new THREE.Mesh(g, fetusMat)
       fetus.name = 'fetus'
@@ -345,6 +357,13 @@ export function buildPregnancyScene(quality: MeshQuality): PregnancyScene {
       track(g)
       root.add(fetus)
       parts.fetus.objects.push(fetus)
+      fetusDepth = new THREE.Mesh(g, fetusDepthMat)
+      fetusDepth.frustumCulled = false
+      fetusDepth.raycast = () => null
+      // drawn after every other opaque thing, so what lies behind the baby still shows through it
+      fetusDepth.renderOrder = 9
+      fetusDepth.visible = false
+      fetus.add(fetusDepth)
     }
     // the nearest available stage stands in for one still being built
     const a: FetusStageMesh | undefined = m.stages[pose.a], b: FetusStageMesh | undefined = m.stages[pose.b]
@@ -356,7 +375,9 @@ export function buildPregnancyScene(quality: MeshQuality): PregnancyScene {
       ;(g.attributes.normal.array as Float32Array).set(sa.normals)
       ;(g.attributes.aPosB.array as Float32Array).set(sb.positions)
       ;(g.attributes.aNorB.array as Float32Array).set(sb.normals)
-      for (const k of ['position', 'normal', 'aPosB', 'aNorB']) g.attributes[k].needsUpdate = true
+      ;(g.attributes.aAo.array as Float32Array).set(sa.ao)
+      ;(g.attributes.aAoB.array as Float32Array).set(sb.ao)
+      for (const k of ['position', 'normal', 'aPosB', 'aNorB', 'aAo', 'aAoB']) g.attributes[k].needsUpdate = true
       shownA = sa.week
       shownB = sb.week
     }
@@ -383,11 +404,25 @@ export function buildPregnancyScene(quality: MeshQuality): PregnancyScene {
     return true
   }
 
+  function setFetusMode(mode: typeof fetusMode) {
+    if (mode === fetusMode || !fetus) return
+    fetusMode = mode
+    fetusMat.alphaHash = mode === 'dissolve'
+    fetusMat.transparent = mode === 'glass'
+    fetusMat.depthWrite = mode !== 'glass'
+    fetus.renderOrder = mode === 'glass' ? 5 : 2
+    fetusMat.needsUpdate = true
+  }
+
   let kickEnv = 0
   let focusAmt = 0
   const focusColor = new THREE.Color()
 
-  function frame(time: number, dt: number) {
+  const keyWorld = new THREE.Vector3(3, 6, 8).normalize()
+
+  function frame(time: number, dt: number, camera: THREE.Camera) {
+    // the key light (Scene.tsx's main directional light) in view space, for the baby's warm terminator
+    fu.uKeyDir.value.copy(keyWorld).transformDirection(camera.matrixWorldInverse)
     if (syncLive() || version !== live.version) {
       version = live.version
       if (live.active) updateWeek()
@@ -402,7 +437,9 @@ export function buildPregnancyScene(quality: MeshQuality): PregnancyScene {
     for (const id of PREGNANCY_PART_IDS) {
       const st = parts[id]
       const v = partVisual(id, BASE[id], s, step)
-      st.opacity += ((v.visible && live.active ? v.opacity : 0) - st.opacity) * k
+      // partVisual hides the pregnancy itself while week content is paused; diaphragm, spine and pelvis stay
+      st.target = v.visible && live.drawn ? v.opacity : 0
+      st.opacity += (st.target - st.opacity) * k
       st.highlight += (v.highlight - st.highlight) * k
       const shown = st.opacity > 0.01
       for (const o of st.objects) o.visible = shown && (o !== sac || sacMat.userData.uniforms.uFade.value > 0.01)
@@ -425,8 +462,12 @@ export function buildPregnancyScene(quality: MeshQuality): PregnancyScene {
       fetusFade = ready ? Math.min(1, fetusFade + dt / DURATION.gentle) : 0
       const o = parts.fetus.opacity * fetusFade
       fetus.visible = o > 0.01
-      // alpha hash: stays in the opaque pass at any opacity
+      // opaque; a dissolve (alpha hash) only while fading; held translucent (a step x-rays the
+      // baby): blended over a depth pre-pass, so it reads as soft glass, not as static
+      const held = fetusFade >= 1 && Math.abs(parts.fetus.target - o) < 0.015
+      setFetusMode(o >= 0.985 ? 'opaque' : held ? 'glass' : 'dissolve')
       fetusMat.opacity = o
+      if (fetusDepth) fetusDepth.visible = fetusMode === 'glass'
     }
 
     // gentle life (none with reduced motion): breathing, small drifts of head, hands and feet
