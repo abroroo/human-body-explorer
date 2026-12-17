@@ -70,25 +70,25 @@ const S = {
   motion: { en: 'Motion', ru: 'Движение' },
   motionNote: {
     en: 'Every curve starts gently, never overshoots and lands softly. Things leave faster than they came.',
-    ru: 'Каждая кривая начинается мягко, не перескакивает и плавно садится. Уходит всё быстрее, чем приходит.',
+    ru: 'Каждая кривая трогается мягко, не проскакивает цель и плавно останавливается. Исчезает всё быстрее, чем появляется.',
   },
   reducedOn: {
     en: 'Reduced motion is on: travel is replaced by fades.',
-    ru: 'Уменьшение движения включено: перемещения заменены затуханием.',
+    ru: 'Включено «Уменьшение движения»: вместо перемещений — плавное появление и исчезание.',
   },
   play: { en: 'Play', ru: 'Запустить' },
   durations: { en: 'Durations (enter / exit)', ru: 'Длительности (вход / выход)' },
   stagger: { en: 'Stagger', ru: 'Очерёдность' },
   enterExit: { en: 'Enter and exit', ru: 'Вход и выход' },
-  card: { en: 'A card arrives with enter and leaves with exit, in 70 % of the time.', ru: 'Карточка входит по кривой enter и уходит по exit за 70 % времени.' },
+  card: { en: 'A card arrives with enter and leaves with exit, in 70 % of the time.', ru: 'Карточка появляется по кривой enter и исчезает по exit — за 70 % того же времени.' },
   show: { en: 'Show', ru: 'Показать' },
   hide: { en: 'Hide', ru: 'Скрыть' },
-  detents: { en: 'Week drag with soft detents', ru: 'Неделя: перетаскивание с мягкими упорами' },
+  detents: { en: 'Week drag with soft detents', ru: 'Выбор недели с мягкими упорами' },
   detentNote: {
     en: 'Drag across the track. Key weeks hold the finger a little and tick once.',
     ru: 'Проведите по шкале. Ключевые недели слегка придерживают палец и щёлкают один раз.',
   },
-  week: { en: 'Week {n}', ru: '{n} неделя' },
+  week: { en: 'Week {n}', ru: '{n}-я неделя' },
   sound: { en: 'Sound', ru: 'Звук' },
   soundNote: {
     en: 'One tonal family (F major pentatonic), soft attacks, all under 400 ms. Peaks measured offline through the master bus.',
@@ -98,13 +98,13 @@ const S = {
   haptics: { en: 'Haptics', ru: 'Вибрация' },
   hapticsNote: {
     en: 'Short ticks only, never more than two. Drawn to scale over 150 ms.',
-    ru: 'Только короткие касания, не больше двух. В масштабе 150 мс.',
+    ru: 'Только короткие импульсы, не больше двух. Шкала — 150 мс.',
   },
   noVibration: {
     en: 'This browser has no vibration (iOS Safari is one): the buttons are a quiet no-op here, by design.',
     ru: 'В этом браузере нет вибрации (например, iOS Safari): кнопки здесь ничего не делают, так задумано.',
   },
-  statusMotion: { en: 'Reduced motion', ru: 'Меньше движения' },
+  statusMotion: { en: 'Reduced motion', ru: 'Уменьшение движения' },
   statusSound: { en: 'Sound', ru: 'Звук' },
   statusFeedback: { en: 'Feedback preference', ru: 'Звук и вибрация' },
   statusVibration: { en: 'Vibration', ru: 'Вибрация' },
@@ -122,8 +122,8 @@ const S = {
 
 /** Sample copy per type step: UI phrases from the spec, no medical claims. */
 const SAMPLES: Record<TypeStep, L10n> = {
-  display: { en: 'Week 20', ru: '20 неделя' },
-  title: { en: 'What your baby is building', ru: 'Что малыш строит на этой неделе' },
+  display: { en: 'Week 20', ru: '20-я неделя' },
+  title: { en: 'What your baby is building', ru: 'Что формируется у малыша на этой неделе' },
   lead: {
     en: 'Pick something you ate today, and follow it all the way to the baby.',
     ru: 'Выберите, что вы сегодня ели, и проследите его путь до самого малыша.',
@@ -132,7 +132,7 @@ const SAMPLES: Record<TypeStep, L10n> = {
     en: 'Your pregnancy stays on your phone. Nothing you enter is sent anywhere.',
     ru: 'Ваша беременность остаётся в вашем телефоне. Ничего из введённого никуда не отправляется.',
   },
-  caption: { en: 'Drag to where you are now', ru: 'Перетащите туда, где вы сейчас' },
+  caption: { en: 'Drag to where you are now', ru: 'Проведите пальцем до своего срока' },
 }
 
 /** The longest words the UI is likely to show, at title size. */
