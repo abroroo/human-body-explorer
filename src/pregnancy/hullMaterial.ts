@@ -11,6 +11,8 @@ import { GLSL_EGG } from './uterus'
 export function createPregnantHullMaterial(field: FieldUniforms) {
   const baby = new THREE.Color(COLOR.baby)
   return new THREE.ShaderMaterial({
+    // form shading on the high tier only (BodyHull drops DETAILED on quality 'low')
+    defines: { DETAILED: '' },
     transparent: true,
     depthWrite: false,
     side: THREE.FrontSide,
@@ -59,11 +61,13 @@ export function createPregnantHullMaterial(field: FieldUniforms) {
         float rim = pow(f, 3.0);
         vec3 col = mix(uColor, uRimColor, rim * 0.6);
         float a = 0.035 + rim * 0.42;
+        #ifdef DETAILED
         // soft form from a light above and to the left: the body (and the belly) reads face-on too
         float lit = max(0.0, dot(n, normalize(vec3(-0.35, 0.55, 0.75))));
         float shade = smoothstep(0.55, 1.0, lit) - 0.6 * smoothstep(0.35, 0.0, lit) * (1.0 - rim);
         a += 0.08 * max(shade, 0.0);
         col = mix(col, uRimColor, 0.3 * max(shade, 0.0));
+        #endif
         // warm light through the belly
         vec3 q;
         float s = eggCoords(vW, q);

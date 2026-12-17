@@ -120,8 +120,10 @@ const FETUS_VERTEX_NORMAL = /* glsl */ `
  * x-rays it): only its nearest surface is then blended, never its folds from inside.
  * Both twins share one set of uniforms.
  */
-export function createFetusMaterial(opts: { uniforms?: FetusUniforms; depthOnly?: boolean } = {}) {
+export function createFetusMaterial(opts: { uniforms?: FetusUniforms; depthOnly?: boolean; detailed?: boolean } = {}) {
   const uniforms = opts.uniforms ?? createFetusUniforms()
+  // quality 'low': no sheen, no transmission band, no inner or fold glow (rim and fold tint stay)
+  const detailed = opts.detailed ?? true
   const baby = col(COLOR.baby)
   // double-sided: skin folded into a deep crease shows as skin, never as a gap; the back of a fold is
   // lit like its front (see fragmentNormal), so folds never show as dark slits
@@ -129,7 +131,7 @@ export function createFetusMaterial(opts: { uniforms?: FetusUniforms; depthOnly?
     color: '#f0b39b',
     roughness: 0.55,
     metalness: 0,
-    sheen: 0.7,
+    sheen: detailed ? 0.7 : 0,
     sheenRoughness: 0.55,
     sheenColor: new THREE.Color('#ffd2bf'),
     side: THREE.DoubleSide,
@@ -142,7 +144,7 @@ export function createFetusMaterial(opts: { uniforms?: FetusUniforms; depthOnly?
     return patchMaterial(mat, { key: 'preg-fetus-depth', uniforms, vertexHead: FETUS_VERTEX_HEAD, vertexNormal: FETUS_VERTEX_NORMAL, vertexBegin: 'transformed = pregP;' })
   }
   return patchMaterial(mat, {
-    key: 'preg-fetus',
+    key: detailed ? 'preg-fetus' : 'preg-fetus-lo',
     uniforms,
     vertexHead: FETUS_VERTEX_HEAD,
     vertexNormal: FETUS_VERTEX_NORMAL,
@@ -196,13 +198,17 @@ export function createFetusMaterial(opts: { uniforms?: FetusUniforms; depthOnly?
       vec3 warm = ${glsl(baby)};
       // a warm, soft rim, stronger where light passes the edge
       totalEmissiveRadiance += mix(warm, vec3(1.0, 0.82, 0.7), 0.35) * pow(fres, 2.2) * (0.42 + 0.4 * uGlow);
-      // subsurface: light bleeds past the terminator into the shadow side, warm and reddish
+      ${
+        detailed
+          ? `// subsurface: light bleeds past the terminator into the shadow side, warm and reddish
       float nl = dot(normal, uKeyDir);
       float band = max(0.0, (nl + 0.55) / 1.55) - max(0.0, nl);
       totalEmissiveRadiance += vec3(0.95, 0.38, 0.26) * band * (0.32 + 0.25 * uTrans);
       // light from inside: through thin parts, and gathered in the folds
       totalEmissiveRadiance += warm * (0.05 + 0.13 * uTrans) * (0.5 + vThin) * (1.0 - 0.5 * fres);
-      totalEmissiveRadiance += warm * 0.16 * fold;
+      totalEmissiveRadiance += warm * 0.16 * fold;`
+          : ''
+      }
       totalEmissiveRadiance += diffuseColor.rgb * vec3(0.08, 0.055, 0.045);
       float fd = length(vLocal - uFocus.xyz) / max(uFocus.w, 1e-4);
       float focus = pow(max(0.0, 1.0 - fd), 2.0);
@@ -380,13 +386,13 @@ export function createCordMaterial() {
       // the vessels lie inside the jelly: soft, wide, faint
       float vein = 1.0 - smoothstep(0.05, 0.22, abs(a - 0.5));
       float art = max(1.0 - smoothstep(0.03, 0.14, abs(fract(a + 0.33) - 0.5)), 1.0 - smoothstep(0.03, 0.14, abs(fract(a + 0.67) - 0.5)));
-      vec3 jelly = vec3(0.95, 0.9, 0.92);
-      diffuseColor.rgb = mix(jelly, ${glsl(rich)}, vein * 0.22);
-      diffuseColor.rgb = mix(diffuseColor.rgb, ${glsl(poor)} * 1.3, art * 0.16);
+      vec3 jelly = vec3(0.97, 0.87, 0.84);
+      diffuseColor.rgb = mix(jelly, ${glsl(rich)}, vein * 0.32);
+      diffuseColor.rgb = mix(diffuseColor.rgb, ${glsl(poor)} * 1.3, art * 0.24);
       float fres = fresnelTerm(vNormal, normalize(vViewPosition), 1.0);
       diffuseColor.a *= mix(0.6, 0.95, fres);`,
     fragmentEmissive: /* glsl */ `
-      totalEmissiveRadiance += vec3(1.0, 0.9, 0.92) * fres * fres * 0.4 + diffuseColor.rgb * 0.14;
+      totalEmissiveRadiance += vec3(1.0, 0.86, 0.8) * fres * fres * 0.4 + diffuseColor.rgb * 0.16;
       ${highlightGlow}`,
   })
 }

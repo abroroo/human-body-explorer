@@ -20,6 +20,7 @@ import { MOTION_IDS } from './fetus/skeleton'
 import { FETUS_STAGES } from './fetus/stages'
 import { pregnancyFx } from './fx'
 import { normalsInPlace, Tube } from './geometry'
+import { fetusOpacityMode, type FetusOpacityMode } from './opacity'
 import { live, syncLive } from './live'
 import { lerp } from './math'
 import {
@@ -171,12 +172,15 @@ export function buildPregnancyScene(quality: MeshQuality): PregnancyScene {
   })
 
   // --- the baby ---------------------------------------------------------------------------------
-  const fetusMat = track(createFetusMaterial())
+  const fetusMat = track(createFetusMaterial({ detailed: high }))
   const fu = fetusMat.userData.uniforms as FetusUniforms
   // depth pre-pass twin: when a step holds the baby translucent, only its nearest surface is blended
   const fetusDepthMat = track(createFetusMaterial({ uniforms: fu, depthOnly: true }))
   let fetusDepth: THREE.Mesh | null = null
-  let fetusMode: 'opaque' | 'dissolve' | 'glass' = 'opaque'
+  let fetusMode: FetusOpacityMode = 'opaque'
+  // where the current fade of the baby began, and the goal it heads for (transient animation state)
+  let fadeFrom = 0
+  let fadeGoal = -1
   let fetus: THREE.Mesh | null = null
   let fetusFade = 0
   let shownA = -1, shownB = -1
@@ -462,10 +466,14 @@ export function buildPregnancyScene(quality: MeshQuality): PregnancyScene {
       fetusFade = ready ? Math.min(1, fetusFade + dt / DURATION.gentle) : 0
       const o = parts.fetus.opacity * fetusFade
       fetus.visible = o > 0.01
-      // opaque; a dissolve (alpha hash) only while fading; held translucent (a step x-rays the
-      // baby): blended over a depth pre-pass, so it reads as soft glass, not as static
-      const held = fetusFade >= 1 && Math.abs(parts.fetus.target - o) < 0.015
-      setFetusMode(o >= 0.985 ? 'opaque' : held ? 'glass' : 'dissolve')
+      // opaque; glass (blended over a depth pre-pass) when held or fading between partial
+      // opacities; a dissolve only when appearing from or vanishing to nothing (opacity.ts)
+      const goal = ready ? parts.fetus.target : 0
+      if (Math.abs(goal - fadeGoal) > 0.01) {
+        fadeFrom = o
+        fadeGoal = goal
+      }
+      setFetusMode(fetusOpacityMode(o, goal, fadeFrom))
       fetusMat.opacity = o
       if (fetusDepth) fetusDepth.visible = fetusMode === 'glass'
     }
