@@ -84,6 +84,8 @@ export interface MaterialPatch {
   fragmentHead?: string
   /** after `#include <color_fragment>`: edit `diffuseColor` */
   fragmentColor?: string
+  /** after `#include <normal_fragment_maps>`: edit the lit `normal` (view space) */
+  fragmentNormal?: string
   /** after `#include <emissivemap_fragment>`: add to `totalEmissiveRadiance` */
   fragmentEmissive?: string
   /** after `#include <opaque_fragment>`: edit the final `gl_FragColor` (lit, before tone mapping) */
@@ -103,6 +105,7 @@ export function patchMaterial<M extends THREE.Material>(material: M, patch: Mate
     shader.fragmentShader = injectShader(shader.fragmentShader, [
       ['#include <common>', patch.fragmentHead],
       ['#include <color_fragment>', patch.fragmentColor],
+      ['#include <normal_fragment_maps>', patch.fragmentNormal],
       ['#include <emissivemap_fragment>', patch.fragmentEmissive],
       ['#include <opaque_fragment>', patch.fragmentOutput],
     ])
