@@ -4,7 +4,8 @@ import { MATERNAL_ORGAN_IDS, PREGNANCY_PART_IDS, QUESTION_IDS, type BodyQuestion
 import { MAX_WORDS_PER_SCREEN, wordCount } from '../shared/text'
 import { EFFECTS } from '../tours/effects'
 import { buildQuestionJourney, journeyStep, questionJourneyId } from './index'
-import { beatSeconds, BEAT_PACE, composeQuestionJourney } from './question'
+import { beatSeconds, composeQuestionJourney } from './question'
+import { charsIn, READING } from './reading'
 
 const TARGETS = new Set<string>([...MATERNAL_ORGAN_IDS, ...PREGNANCY_PART_IDS])
 
@@ -22,14 +23,13 @@ describe('body-question journeys', () => {
         const beats = j.steps.slice(0, q.beats.length)
         const seconds = beats.reduce((a, s) => a + s.duration, 0)
         expect(seconds).toBeGreaterThanOrEqual(10)
-        expect(seconds).toBeLessThanOrEqual(30)
+        expect(seconds).toBeLessThanOrEqual(36)
         beats.forEach((s, i) => {
           const beat = q.beats[i]
           expect(s.caption).toEqual(beat.text)
           expect(journeyStep(j, i)).toMatchObject({ role: 'beat', glance: beat.text })
           expect(journeyStep(j, i)!.hold).toBeUndefined()
-          const words = Math.max(wordCount(beat.text.en), wordCount(beat.text.ru))
-          expect(s.duration).toBeCloseTo(BEAT_PACE.base + BEAT_PACE.perWord * words, 2)
+          expect(s.duration).toBeCloseTo(READING.settle + charsIn(beat.text) / READING.charsPerSecond, 2)
           for (const l of ['en', 'ru'] as const) expect(wordCount(s.title[l]) + wordCount(s.caption[l])).toBeLessThanOrEqual(MAX_WORDS_PER_SCREEN)
           // the beat's targets are focused and labelled, never hidden
           expect(s.focus).toEqual(beat.targets)
@@ -64,9 +64,10 @@ describe('body-question journeys', () => {
     }
   })
 
-  it('paces a longer beat longer, in whichever language has more words', () => {
-    expect(beatSeconds({ en: 'one two three', ru: 'один два' })).toBeCloseTo(2.9, 5)
-    expect(beatSeconds({ en: 'one', ru: 'раз два три четыре' })).toBeCloseTo(3.2, 5)
+  it('paces a longer beat longer, by characters in whichever language has more', () => {
+    const fifteen = 'x'.repeat(15)
+    expect(beatSeconds({ en: fifteen, ru: 'да' })).toBeCloseTo(READING.settle + 1, 5)
+    expect(beatSeconds({ en: 'yes', ru: fifteen + fifteen })).toBeCloseTo(READING.settle + 2, 5)
   })
 
   it('moves the baby in the belly question only', () => {

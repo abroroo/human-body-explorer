@@ -2,6 +2,7 @@ import { FOODS, JOURNEY_STOPS, journeyEnding, QUESTIONS, stopCaption, stopGlance
 import { useApp } from '../core/store'
 import { FOOD_IDS, QUESTION_IDS, type Fact, type FoodId, type Journey, type JourneyStopId, type L10n, type QuestionId } from '../shared/types'
 import { WEEK_MAX, WEEK_MIN } from '../shared/week'
+import { getSceneMode } from '../shared/selectors'
 import { registerTour } from '../tours'
 import { journeyWeek } from './ids'
 import { composeMealJourney } from './meal'
@@ -66,16 +67,22 @@ export function journeyFromId(tourId: string): Journey | null {
   return (QUESTION_IDS as readonly string[]).includes(m[2]) ? buildQuestionJourney(m[2] as QuestionId, week) : null
 }
 
-/** Builds, registers and plays a meal journey; returns its tour id. */
-export function startMealJourney(foodId: FoodId, week: number): string {
+/**
+ * Builds, registers and plays a meal journey; returns its tour id. While the user has paused week
+ * content (`getSceneMode() === 'body'`) no pregnancy scene may play: nothing is built, registered or
+ * started, and the result is null.
+ */
+export function startMealJourney(foodId: FoodId, week: number): string | null {
+  if (getSceneMode() === 'body') return null
   const j = buildMealJourney(foodId, week)
   registerTour(j)
   useApp.getState().startTour(j.id)
   return j.id
 }
 
-/** Builds, registers and plays a body-question scene; returns its tour id. */
-export function startBodyQuestion(id: QuestionId, week: number): string {
+/** Builds, registers and plays a body-question scene; returns its tour id. Null while week content is paused, as for meals. */
+export function startBodyQuestion(id: QuestionId, week: number): string | null {
+  if (getSceneMode() === 'body') return null
   const j = buildQuestionJourney(id, week)
   registerTour(j)
   useApp.getState().startTour(j.id)

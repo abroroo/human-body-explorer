@@ -8,7 +8,8 @@ import { flow } from '../tours/flows'
 import type { EffectSpec } from '../tours/types'
 import { buildMealJourney, journeyFromId, journeyStep, mealJourneyId } from './index'
 import { FLOW } from './ids'
-import { composeMealJourney, MEAL_SECONDS, type MealInputs } from './meal'
+import { composeMealJourney, MEAL_SECONDS, STOP_RECIPES, type MealInputs } from './meal'
+import { READING } from './reading'
 import { onRoute, type Ending } from './routes'
 import { particlesOf } from './specs'
 import { MICRO_SCENE_PARTICLES, PARTICLE_BUDGET } from './tier'
@@ -148,6 +149,33 @@ describe('meal journeys: every food at every week', () => {
     const j = compose(FOODS.oats, 24, { caption: (id, w) => (id === 'liver' ? undefined : stopCaption(id, w)) })
     expect(stopSteps(j, 'liver')[0].caption).toEqual({ en: '', ru: '' })
     expect(j.steps.reduce((a, s) => a + s.duration, 0)).toBeCloseTo(MEAL_SECONDS, 5)
+  })
+})
+
+describe('timing', () => {
+  const line = (en: string, ru: string) => ({ en, ru })
+  const liverTime = (g: { en: string; ru: string } | undefined) => {
+    const j = compose(FOODS.oats, 24, { glance: (id, w) => (id === 'liver' ? g : stopGlance(id, w)) })
+    return j.steps[j.stops.find((m) => m.id === 'liver')!.step].duration
+  }
+
+  it('gives a stop more of the journey for a longer line, counted in characters', () => {
+    expect(liverTime(line('x'.repeat(60), 'x'))).toBeGreaterThan(liverTime(line('x'.repeat(10), 'x')))
+    expect(liverTime(undefined)).toBeLessThan(liverTime(line('x'.repeat(10), 'x')))
+  })
+
+  it('counts the language with more characters, whichever it is', () => {
+    expect(liverTime(line('x'.repeat(50), 'y'))).toBeCloseTo(liverTime(line('y', 'x'.repeat(50))), 5)
+  })
+
+  it('shares the journey by picture and reading time in the same proportion as a question beat', () => {
+    // two stops whose pictures weigh the same take times in proportion to settle + characters / 15
+    const j = compose(FOODS.oats, 24, { glance: (id) => (id === 'portal' ? line('x'.repeat(30), 'x') : id === 'liver' ? line('x'.repeat(75), 'x') : undefined) })
+    const at = (id: JourneyStopId) => j.steps[j.stops.find((m) => m.id === id)!.step].duration
+    const { settle, charsPerSecond } = READING
+    const w = (id: JourneyStopId) => STOP_RECIPES[id].weight
+    const expected = (settle * w('portal') + 30 / charsPerSecond) / (settle * w('liver') + 75 / charsPerSecond)
+    expect(at('portal') / at('liver')).toBeCloseTo(expected, 1)
   })
 })
 

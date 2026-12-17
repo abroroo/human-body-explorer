@@ -1,30 +1,16 @@
-import type { L10n, Vec3 } from '../core/types'
+import type { Vec3 } from '../core/types'
 import type { CueId, HapticId, Journey, SubstanceId } from '../shared/types'
 import type { EffectSpec, TourStep } from '../tours/types'
 
 /**
- * A step of a generated journey: a TourStep plus what the journey bar (A) shows around it
- * (BUILD_PLAN 5.6, L-016). While the journey plays the bar shows `glance`, or the title alone when
- * there is none; on pause or tap it shows the full `caption`. A step with `hold` shows its caption
- * in full as soon as it starts and keeps it until the user dismisses it (the engine stops at the
- * end of the last step, which is where held steps are).
- * Change request (lead): these fields belong on TourStep (src/tours/types.ts, frozen).
+ * A journey's step, with the journey bar's fields (`role`, `glance`, `hold`, now on TourStep).
+ * Kept for the shell, which reads steps through it; it can go once the shell reads
+ * `journey.steps[index]` directly.
  */
-export interface JourneyStep extends TourStep {
-  /** what the caption is: a meal stop's sentence, the ending, a question's beat, or when to call */
-  role: 'stop' | 'ending' | 'beat' | 'whenToCall'
-  /** E's short line for this step while the journey plays, filled; absent: the title alone */
-  glance?: L10n
-  hold?: true
-}
+export const journeyStep = (journey: Journey, index: number): TourStep | undefined => journey.steps[index]
 
-/** A journey's step with the journey bar's fields (every step of a generated journey is one). */
-export const journeyStep = (journey: Journey, index: number): JourneyStep | undefined => journey.steps[index] as JourneyStep | undefined
-
-/**
- * Specs of workstream C's effects ('journey:*', components in this directory, registered in
- * effects.ts). Kept free of rendering code so the journey builders stay pure data.
- */
+/** @deprecated The journey fields are on TourStep now; use TourStep. Kept until the shell drops it. */
+export type JourneyStep = TourStep
 
 /** 'journey:flow': instanced particles on a named flow, adapted to quality and reduced motion. */
 export interface JourneyFlowSpec extends EffectSpec {

@@ -3,7 +3,7 @@ import { placentaVillusAt } from '../gate'
 import { leftHeart } from '../systems/circulatory/routes'
 import { pregnancyLayout } from '../pregnancy/layout'
 import { SUBSTANCE_INFO } from '../shared/substances'
-import { fillL10n, wordCount } from '../shared/text'
+import { fillL10n } from '../shared/text'
 import { JOURNEY_STOP_IDS, type Fact, type Food, type Journey, type JourneyStopId, type L10n, type PregnancyLayout, type StopContent, type SubstanceId } from '../shared/types'
 import foodTour from '../tours/data/01-food-journey'
 import absorptionTour from '../tours/data/02-absorption'
@@ -15,8 +15,9 @@ import { boxAround, boxOf, displaced, FLIGHT_SMOOTH, frameBox, organBox, sampleP
 import { JOURNEY_UI } from './i18n'
 import { FLOW, journeyWeek, mealJourneyId, type BabyTarget } from './ids'
 import { AWAY_FROM_BABY, BLOOD_RICH, HEART_LOOK, LYMPH_COLOR, LYMPH_LABEL, LYMPH_LABEL_AT, PREGNANCY_CONTEXT, VILLUS_CENTRE, VILLUS_MAG, VILLUS_VIEW } from './look'
+import { READING, stepSeconds } from './reading'
 import { colorsOf, isEarly, onRoute, type Ending } from './routes'
-import { adaptEffect, type JourneyCueSpec, type JourneyFlowSpec, type JourneyStep, type JourneyVesselsSpec, type JourneyVillusSpec } from './specs'
+import { adaptEffect, type JourneyCueSpec, type JourneyFlowSpec, type JourneyVesselsSpec, type JourneyVillusSpec } from './specs'
 
 /**
  * The meal journey generator: a food and a week in, a Journey (a Tour with stop markers) out,
@@ -32,8 +33,6 @@ import { adaptEffect, type JourneyCueSpec, type JourneyFlowSpec, type JourneySte
 
 /** Total length of a meal journey at 1x (spec: 15 to 25 s, "a 20-second journey"). */
 export const MEAL_SECONDS = 24
-/** Extra relative weight per caption word, so longer sentences get more of the time. */
-const WORD_WEIGHT = 0.03
 
 /** A step before the journey's words and timing are added; `weight` is its relative share of the time. */
 type Draft = Omit<TourStep, 'title' | 'caption' | 'duration'> & { weight?: number }
@@ -362,18 +361,19 @@ export function composeMealJourney({ food, week: rawWeek, caption, glance, endin
       // the ending is the last step's sentence (BUILD_PLAN 5.6), in full and held: it has no glance
       const ending = i === planned.length - 1 && k === p.drafts.length - 1
       const text = ending ? endingText : p.sentence
-      // time goes by what is read while playing: the glance (or the title alone), the ending in full
-      const read = ending ? text.en : (p.glance?.en ?? '')
-      const weight = (d.weight ?? 1) * (STOP_RECIPES[p.id].weight / p.drafts.reduce((a, x) => a + (x.weight ?? 1), 0)) + WORD_WEIGHT * wordCount(read)
+      // each step's own time is its picture (the recipe's share, in settle times) plus reading what
+      // shows while playing: the glance (or the title alone), the ending in full (reading.ts)
+      const share = ((d.weight ?? 1) * STOP_RECIPES[p.id].weight) / p.drafts.reduce((a, x) => a + (x.weight ?? 1), 0)
+      const weight = stepSeconds(ending ? text : p.glance, READING.settle * share)
       return { stop: p.id, first: k === 0, draft: d, text, glance: ending ? undefined : p.glance, ending, weight }
     }),
   )
 
-  // time: each step's weight, scaled to MEAL_SECONDS; rounding goes to the last step
+  // time: each step's own time, scaled to MEAL_SECONDS (the spec's 15 to 25 s); rounding goes to the last step
   const total = drafts.reduce((a, d) => a + d.weight, 0)
   const markers: Journey['stops'] = []
   const lastStop = planned.length - 1
-  const steps: JourneyStep[] = drafts.map(({ stop, first, draft, text, glance: line, ending: isEnding, weight }, i) => {
+  const steps: TourStep[] = drafts.map(({ stop, first, draft, text, glance: line, ending: isEnding, weight }, i) => {
     if (first) markers.push({ id: stop, step: i })
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const { weight: _w, ...step } = draft
