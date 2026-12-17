@@ -111,3 +111,26 @@ Entries follow the format of `docs/DECISIONS.md`. Owner of all entries: D.
 - Alternatives: a second store (state the plan forbids); raycasting from the DOM (needs the camera
   outside the canvas).
 - Medical claims: none.
+
+## D-010 · The drag follows with damp, its "give" is in the stretch
+- Date: 2026-12-17 · Owner: D · Status: accepted
+- Decision: the held substance follows the finger with `damp(DAMPING.follow)` and settles home with
+  `DAMPING.settle` (F's craft kit), never overshooting. The physical feel comes from the lift above
+  the finger, a small stretch along its velocity, the swell and pull toward the villus when over
+  it, and the slip into the mother's blood on release.
+- Why: the first version used a spring with a little overshoot; it diverged on long frames (fixed
+  with substeps) and contradicted the design system's calm curves. Damping is exact at any frame
+  rate.
+- State added: none.
+- Alternatives: the substepped spring (more bounce, against the craft kit).
+- Medical claims: none.
+
+## D-011 · A journey close-up freezes at any frame
+- Date: 2026-12-17 · Owner: D · Status: accepted
+- Decision: in `gate:villus` every motion of the scene, including the tissue's sway and shimmer,
+  runs on the tour clock; the interactive gate runs in real time.
+- Why: craft bar, "every journey can be paused at any frame"; checked by comparing two paused
+  frames pixel for pixel.
+- State added: none.
+- Alternatives: keep the living sway on real time (the scene would drift while paused).
+- Medical claims: none.
