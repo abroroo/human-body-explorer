@@ -3,7 +3,9 @@ import { useApp } from '../../core/store'
 import { applyDesignTokens } from '../../design/css'
 import { unlockAudio } from '../../feedback'
 import { useProfile } from '../../shared/profile'
-import { GATE_TOUR_ID, openPlacentaGate } from '../index'
+import type { SubstanceId } from '../../shared/types'
+import { registerTour } from '../../tours'
+import { GATE_TOUR_ID, openPlacentaGate, villusCamera } from '../index'
 import { PlacentaGateOverlay } from '../PlacentaGateOverlay'
 import { useGate } from '../store'
 import { gateView } from '../view'
@@ -22,7 +24,7 @@ export function mountGateForQa() {
   if (!useProfile.getState().hydrated) useProfile.getState().hydrate(null)
   window.addEventListener('pointerdown', unlockAudio, { once: true })
   // the same module instances as the app (dev-server URLs can carry HMR timestamps)
-  Object.assign(window, { __gate: { store: useGate, view: gateView } })
+  Object.assign(window, { __gate: { store: useGate, view: gateView, journeyStop: playJourneyStop } })
   let el = document.getElementById('gate-qa')
   if (!el) {
     el = document.createElement('div')
@@ -44,4 +46,28 @@ export function mountGateForQa() {
     render()
   }
   openPlacentaGate()
+}
+
+/**
+ * Plays a stand-in for a journey's placenta stop (C builds the real one): the gate:villus effect
+ * with a meal's substances, on the tour clock, framed like the gut villus.
+ */
+export function playJourneyStop(substances: SubstanceId[], week = 24) {
+  registerTour({
+    id: 'qa-placenta-stop',
+    title: { en: 'Placenta', ru: 'Плацента' },
+    summary: { en: '', ru: '' },
+    icon: '',
+    steps: [
+      {
+        title: { en: 'Placenta', ru: 'Плацента' },
+        caption: { en: '', ru: '' },
+        duration: 3,
+        camera: villusCamera(week),
+        micro: 'placenta',
+        effects: [{ type: 'gate:villus', substances, mag: '×300' }],
+      },
+    ],
+  })
+  useApp.getState().startTour('qa-placenta-stop')
 }
