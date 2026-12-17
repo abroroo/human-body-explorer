@@ -809,6 +809,28 @@ integration branch is never rewritten). The lead's own plan and foundation chang
 onto the integration branch. A pull request from the integration branch into `main` is not part of
 this process; the owner decides that separately.
 
+**Status, 2026-12-18: all six first pull requests are merged** (merge commits on the integration
+branch):
+
+| Workstream | Merge commits |
+| --- | --- |
+| E content | `c60eeea` (#1), `bda29ac` (#2), `b89364f` (#4), `5df5362` (#7), `01a9ff1` (#8) |
+| F feel | `957104b` (#3) |
+| C journeys | `95ee57d` (#5), `6786137` (#9), `3877896` (#12) |
+| B anatomy | `8692acf` (#10) |
+| D gate | `4a55ced` (#6) |
+| A shell | `d56c1f7` (#11) |
+
+**What remains before integration QA**, in this order:
+
+1. Follow-up pull requests: `inside-nine/a-shell-2`, `inside-nine/b-anatomy-2`, a C re-framing
+   round, `inside-nine/d-gate-2` (`inside-nine/c-journeys-3`, #12, is merged). Among them they close
+   the pause gaps of `docs/DECISIONS.md` L-023, a hard gate before any user testing.
+2. The end-to-end pass on 390 × 844 and desktop, in English and Russian (step 3 below).
+3. The full screenshot set, once (step 4).
+4. `npm run perf` on a real GPU (step 4).
+5. The review rounds (step 7), until reviewers find nothing a world-class team would fix.
+
 **Integration (lead), after the merges:**
 
 1. Apply the cross-boundary requests from the pull requests, one atomic commit each; collect
