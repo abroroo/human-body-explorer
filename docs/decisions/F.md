@@ -99,7 +99,8 @@
   `navigator.userActivation.hasBeenActive` (Chrome blocks it and logs a warning); a no-op where
   `navigator.vibrate` is missing (iOS Safari).
 - Why: the Web API cannot set strength, and Android drives the motor at its default, so restraint
-  has to come from timing. The values follow Android's own click and tick effects.
+  has to come from timing. Below about 10 ms some older motors do not move at all, which is
+  acceptable for the lightest tick (`detent`, 7 ms).
 - State added: none in the app; the last run of each paced pattern is kept (transient).
 - Alternatives: the iOS 18 `<input switch>` trick for haptics on iPhone (undocumented, fragile).
 - Medical claims: none.

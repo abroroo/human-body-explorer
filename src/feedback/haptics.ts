@@ -1,6 +1,6 @@
 /**
  * Haptics through the Vibration API: a few short, gentle patterns. A clean no-op where the API is
- * missing (iOS Safari, desktop Safari, Firefox on desktop), before the user has touched the page
+ * missing (Safari on iPhone and Mac), before the user has touched the page
  * (Chrome blocks it and logs a warning), when feedback is off, and while the page is hidden.
  * A pattern that stands for a fact about the baby (the heartbeat) waits for the week the content
  * gives for it and keeps a slow pace (gates.ts). The only memory is when each pattern last ran,
@@ -11,8 +11,7 @@
  * default strength. So restraint lives in the timing: single pulses of 7 to 16 ms (a tick, not a
  * buzz; below about 10 ms some older motors do not spin up at all, which is acceptable for the
  * lightest cues), never more than two pulses, never longer than 150 ms in all. Haptics confirm,
- * they never alarm. Not yet tuned on a phone: the values follow Android's own click and tick
- * effects (about 10 to 20 ms).
+ * they never alarm. Not yet tuned on a phone.
  */
 import { useProfile } from '../shared/profile'
 import type { HapticId } from '../shared/types'

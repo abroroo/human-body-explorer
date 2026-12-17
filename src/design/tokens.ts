@@ -1,9 +1,11 @@
 /**
  * Design tokens: the one source of colour, type, space, radius, elevation and motion values for the
  * DOM (as CSS variables, see css.ts) and for the 3D scene (as numbers and hex strings). Every value
- * here was chosen against the craft bar (docs/BUILD_PLAN.md section 6) and is checked by
- * design.test.ts: text colours meet WCAG AA on every surface they are allowed on, the curves are
- * calm (no jump at the start, no overshoot), exits are faster than entrances.
+ * here was chosen against the craft bar (docs/BUILD_PLAN.md section 6) and is checked by tests:
+ * text colours meet WCAG AA on every surface they are allowed on and type lands on whole pixels
+ * (tokens.test.ts); the curves are calm, with no jump at the start and no overshoot, and exits are
+ * faster than entrances (design.test.ts). See them live in Showcase.tsx; review with
+ * CRAFT_REVIEW.md.
  *
  * Owner: workstream F (Feel). Token names are a contract: F may tune values and add names, but
  * renaming or removing one is a reported change. Other workstreams never hardcode a colour,
