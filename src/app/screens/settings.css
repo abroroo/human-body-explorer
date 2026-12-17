@@ -4,8 +4,8 @@
   display: flex;
   flex-direction: column;
   background: color-mix(in srgb, var(--color-bg) 86%, transparent);
-  -webkit-backdrop-filter: blur(var(--blur-panel, 24px)) saturate(1.1);
-  backdrop-filter: blur(var(--blur-panel, 24px)) saturate(1.1);
+  -webkit-backdrop-filter: var(--backdrop-panel, blur(24px) saturate(1.1));
+  backdrop-filter: var(--backdrop-panel, blur(24px) saturate(1.1));
   animation: app-fade-in var(--dur-base) var(--ease-enter) both;
 }
 .app-settings-top {

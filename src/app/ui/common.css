@@ -35,8 +35,8 @@
   font-size: var(--type-caption-size);
   letter-spacing: 0.08em;
   background: var(--color-panel);
-  -webkit-backdrop-filter: blur(var(--blur-panel, 16px));
-  backdrop-filter: blur(var(--blur-panel, 16px));
+  -webkit-backdrop-filter: var(--backdrop-panel, blur(16px));
+  backdrop-filter: var(--backdrop-panel, blur(16px));
 }
 
 /* ---------- the plate ---------- */

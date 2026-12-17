@@ -22,8 +22,8 @@
   padding: 0 var(--space-md);
   font-size: var(--type-caption-size);
   background: var(--color-panel);
-  -webkit-backdrop-filter: blur(var(--blur-panel, 16px));
-  backdrop-filter: blur(var(--blur-panel, 16px));
+  -webkit-backdrop-filter: var(--backdrop-panel, blur(16px));
+  backdrop-filter: var(--backdrop-panel, blur(16px));
   position: relative;
 }
 /* the visible pill is 36 px; its touch area is the full 44 */
@@ -54,8 +54,8 @@
   border-radius: var(--radius-lg);
   background: var(--color-panel);
   border: 1px solid var(--color-line);
-  -webkit-backdrop-filter: blur(var(--blur-panel, 20px)) saturate(1.2);
-  backdrop-filter: blur(var(--blur-panel, 20px)) saturate(1.2);
+  -webkit-backdrop-filter: var(--backdrop-panel, blur(20px) saturate(1.2));
+  backdrop-filter: var(--backdrop-panel, blur(20px) saturate(1.2));
 }
 .app-dock-item {
   display: flex;

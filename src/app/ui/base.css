@@ -111,8 +111,8 @@
   background: var(--color-panel);
   border: 1px solid var(--color-line);
   border-radius: var(--radius-lg);
-  -webkit-backdrop-filter: blur(var(--blur-panel, 20px)) saturate(1.2);
-  backdrop-filter: blur(var(--blur-panel, 20px)) saturate(1.2);
+  -webkit-backdrop-filter: var(--backdrop-panel, blur(20px) saturate(1.2));
+  backdrop-filter: var(--backdrop-panel, blur(20px) saturate(1.2));
   box-shadow: 0 18px 48px color-mix(in srgb, var(--color-bg) 60%, transparent);
 }
 
@@ -202,8 +202,8 @@
   border: 1px solid var(--color-line);
   border-radius: var(--radius-pill);
   background: var(--color-panel);
-  -webkit-backdrop-filter: blur(var(--blur-panel, 16px));
-  backdrop-filter: blur(var(--blur-panel, 16px));
+  -webkit-backdrop-filter: var(--backdrop-panel, blur(16px));
+  backdrop-filter: var(--backdrop-panel, blur(16px));
   color: var(--color-text);
   cursor: pointer;
   transition:
