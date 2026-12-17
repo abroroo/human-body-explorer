@@ -85,10 +85,10 @@ export const WEEKS: Record<KeyWeek, WeekContent> = {
         'folate',
         'spinalCord',
         fact(
-          "The baby's nervous system is forming now. Folate {fromFood} helps, and a folic acid tablet is advised until week 12.",
-          'Сейчас формируется нервная система малыша. Фолаты {fromFood} в этом помогают, а до 12-й недели советуют ещё и таблетки фолиевой кислоты.',
+          "The baby's nervous system is forming now. Folate {fromFood} helps, and a folic acid tablet is advised at least until week 12.",
+          'Сейчас формируется нервная система малыша. Фолаты {fromFood} в этом помогают, а таблетки фолиевой кислоты советуют принимать как минимум до 12-й недели.',
           [SRC.nhsWeek6, SRC.nhsVitamins],
-          'NHS says this of folic acid tablets (help form the nervous system, lower the chance of neural tube defects); saying it of food folate is a simplification. Check timing: the neural tube closes early in this band (weeks 4 to 10).',
+          'Regional difference: NHS advises folic acid for the first 12 weeks (longer does no harm); US advice is to continue through pregnancy (not checked: acog.org answered 402). "At least until week 12" holds for both. Also: NHS says this of folic acid tablets, so saying it of food folate is a simplification, and the neural tube closes early in this band (weeks 4 to 10).',
         ),
       ),
       use(
