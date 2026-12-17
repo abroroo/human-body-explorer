@@ -60,17 +60,19 @@ Entries follow the format of `docs/DECISIONS.md`. Owner of every entry: A.
 - Alternatives: clear the store only (leaves an empty database); the default `idb-keyval` store.
 - Medical claims: none.
 
-## A-005 · Pausing week content hides the baby, not the body
-- Date: 2026-12-17 · Owner: A · Status: proposed (see change request CR-1 in the pull request)
-- Decision: while `paused`, home shows "Week content is paused" with a way to turn it back on, and
-  hides the week number, the baby target, the new dots, the plate (every meal journey ends on the
-  baby) and the body questions whose scenes show the baby. The body questions about the mother's own
-  body stay.
-- Why: the spec's pause exists for pregnancy loss; the baby must not keep appearing.
-- State added: none (`paused` exists).
-- Alternatives: hide the pregnancy parts in the scene too. That needs `scenePreset` to know `paused`
-  (its signature is `(flow, week)`), or the scene week to ignore the due date while paused. Both are
-  in shared code, so they are a change request.
+## A-005 · Pausing week content shows a calm home without the pregnancy
+- Date: 2026-12-18 · Owner: A · Status: accepted
+- Decision: while `paused` (the shared scene mode is 'body'), every preset frames the whole body at
+  rest and never looks for the baby or the uterus. Home becomes a screen of its own: the wordmark,
+  settings, what is paused and what that means, a quiet way back, and "Something feels wrong?". It
+  has no week, no baby target, no plate, no body questions (each question's scene shows the uterus
+  causing the symptom), no week drag and no new dots. Pausing ends a tour that is playing. While
+  paused, one derived rule (`visibleRedFlags`) decides which red flags show; by default every flag
+  stays, since a safety flag is never hidden (the owner decides about "baby moving less").
+- Why: the spec's pause exists for pregnancy loss; nothing about the pregnancy may keep appearing.
+- State added: none (`paused` exists; the scene mode is the lead's derived value).
+- Alternatives: hiding only the baby questions (an earlier draft): every other question still
+  showed the womb.
 - Medical claims: none.
 
 ## A-006 · "When to call" is held and calm; questions about the baby show it first

@@ -9,6 +9,7 @@ import {
   newDots,
   parseTypedDate,
   realSize,
+  visibleRedFlags,
   weekHeader,
 } from './derive'
 
@@ -83,5 +84,17 @@ describe('the typed due date', () => {
   it('writes dates in the app language', () => {
     expect(formatDate('2027-05-06', 'en-GB')).toBe('6 May 2027')
     expect(formatDate('2027-05-06', 'ru-RU')).toMatch(/^6 мая 2027/)
+  })
+})
+
+describe('red flags while paused', () => {
+  const flags = [{ id: 'bleeding' }, { id: 'reducedMovements' }]
+  it('shows every flag by default, paused or not', () => {
+    expect(visibleRedFlags(flags, false)).toEqual(flags)
+    expect(visibleRedFlags(flags, true)).toEqual(flags)
+  })
+  it('hides only what the one rule lists, and only while paused', () => {
+    expect(visibleRedFlags(flags, true, ['reducedMovements'])).toEqual([{ id: 'bleeding' }])
+    expect(visibleRedFlags(flags, false, ['reducedMovements'])).toEqual(flags)
   })
 })

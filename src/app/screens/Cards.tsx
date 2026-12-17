@@ -5,7 +5,7 @@ import { useProfile } from '../../shared/profile'
 import { useSceneWeek } from '../../shared/selectors'
 import { FOOD_IDS, type BodyRegion, type WeekContent } from '../../shared/types'
 import { keyWeekFor } from '../../shared/week'
-import { completedWeeks, realSize, type NewDots } from '../derive'
+import { completedWeeks, realSize, visibleRedFlags, type NewDots } from '../derive'
 import { actions, preloadGate, weekSeenKey } from '../flow'
 import { APP_UI, REGION_NAME, t } from '../i18n'
 import { isAboutBaby, questionsFor, regionsWithQuestions } from '../regions'
@@ -206,13 +206,14 @@ export function BodyCard({ region, dots }: { region: BodyRegion | null; dots: Ne
  */
 export function SafetyCard() {
   const lang = useApp((s) => s.lang)
+  const paused = useProfile((s) => s.paused)
   return (
     <Sheet label={t(APP_UI.safetyTitle, lang)} onClose={actions.closeCard} className="app-sheet--safety">
       <h2 className="app-title app-urgent" tabIndex={-1} data-autofocus>
         {t(SAFETY.urgentMessage, lang)}
       </h2>
       <ul className="app-flags">
-        {SAFETY.redFlags.map((f) => (
+        {visibleRedFlags(SAFETY.redFlags, paused).map((f) => (
           <li key={f.id} className="app-body">
             {t(f.label, lang)}
           </li>
