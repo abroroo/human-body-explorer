@@ -28,6 +28,7 @@ import {
   QUESTION_IDS,
   SUBSTANCE_IDS,
 } from './types'
+import type { SkeletalAnchors } from './types'
 
 const v = (p: [number, number, number]) => new THREE.Vector3(...p)
 
@@ -170,5 +171,15 @@ describe('state model across workstreams', () => {
     g.pick('iron')
     g.drop(false)
     expect(useGate.getState().state).toEqual({ kind: 'idle' })
+  })
+})
+
+describe('skeletal anchors (B)', () => {
+  it('match the shared shape', async () => {
+    const { skeletalAnchors } = await import('../pregnancy/layout')
+    const anchors: SkeletalAnchors = skeletalAnchors(24)
+    for (const p of Object.values(anchors)) expect(p).toHaveLength(3)
+    const layout = pregnancyLayout(24)
+    if (layout.skeletal) expect(layout.skeletal).toEqual(anchors)
   })
 })

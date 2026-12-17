@@ -425,6 +425,27 @@ export interface PregnancyLayout {
     /** a point inside each part, for particles and close-ups */
     parts: Record<BabyPart, Vec3>
   }
+  /**
+   * Points on the mother's diaphragm, spine and pelvis at this week, for camera targets and labels
+   * (body questions). Optional: B fills it from `skeletalAnchors(week)` in src/pregnancy/layout;
+   * until then read that function.
+   */
+  skeletal?: SkeletalAnchors
+}
+
+/** Points on the diaphragm, spine and pelvis at a week, in pregnant space (the shape B proposed in #10). */
+export interface SkeletalAnchors {
+  /** front of the left dome, risen with the week */
+  diaphragm: Vec3
+  /** the diaphragm's top (right dome), risen with the week */
+  diaphragmTop: Vec3
+  /** front of the lumbar spine (the low back), and its top and bottom ends */
+  spine: Vec3
+  spineTop: Vec3
+  spineBottom: Vec3
+  /** front of the left iliac crest; centre of the pelvic inlet */
+  pelvis: Vec3
+  pelvicInlet: Vec3
 }
 
 // =============================================================================================
