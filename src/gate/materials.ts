@@ -17,15 +17,16 @@ export const GATE_PALETTE = {
   rim: c(COLOR.gateSoft),
   /** the layer in section: the gate itself */
   band: mix(COLOR.gate, COLOR.gateSoft, 0.3),
-  /** inner wall: the baby's side, dim and warm */
-  core: mix(COLOR.baby, COLOR.bg, 0.72),
-  coreRim: mix(COLOR.baby, COLOR.babySoft, 0.3),
+  /** inner wall: the baby's side, dim, warm and quiet, so what arrives there stands out */
+  core: mix(COLOR.baby, COLOR.gateSoft, 0.35).lerp(c(COLOR.bg), 0.72),
+  coreRim: mix(COLOR.babySoft, COLOR.baby, 0.35),
   nuclei: mix(COLOR.gate, COLOR.bg, 0.35),
   fringe: mix(COLOR.gate, COLOR.gateSoft, 0.6),
   neighbour: mix(COLOR.gate, COLOR.bg, 0.6),
-  // the baby's blood: warm, but redder than the baby's own glow so orange iron still reads in it
-  fetalIn: mix(COLOR.baby, COLOR.bloodPoor, 0.62).getStyle(),
-  fetalOut: mix(COLOR.baby, COLOR.bloodRich, 0.45).getStyle(),
+  // the baby's blood: warm, deeper and redder than the baby's own glow, so arriving substances
+  // (orange iron, yellow glucose) stand out against it
+  fetalIn: mix(COLOR.bloodPoor, COLOR.baby, 0.3).lerp(c(COLOR.bg), 0.15).getStyle(),
+  fetalOut: mix(COLOR.bloodRich, COLOR.baby, 0.4).lerp(c(COLOR.babySoft), 0.08).getStyle(),
   maternalRich: COLOR.bloodRich,
   maternalPoor: COLOR.bloodPoor,
   halo: mix(COLOR.gate, COLOR.bg, 0.2),

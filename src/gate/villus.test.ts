@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { describe, expect, it } from 'vitest'
-import { buildVillus, clampToMaternal, heightsByArcLength, profileAt, VILLUS } from './villus'
+import { buildVillus, clampToMaternal, cutAt, faceNormal, heightsByArcLength, profileAt, VILLUS } from './villus'
 
 const COLORS = { fetalIn: '#a0522d', fetalOut: '#e8743b', maternalRich: '#ff4436', maternalPoor: '#8e2449' }
 const villus = buildVillus({ low: true, colors: COLORS })
@@ -56,5 +56,14 @@ describe('villus geometry', () => {
   it("pushes a drop point out of the villus into the mother's blood", () => {
     const p = clampToMaternal(villus.profile, new THREE.Vector3(0.05, 0, 0.02))
     expect(Math.hypot(p.x, p.z)).toBeGreaterThan(profileAt(villus.profile, p.y + VILLUS.CENTER).r)
+  })
+
+  it('closes the cut to a half section at the tip, so the two cut faces meet flat, with no crease', () => {
+    expect(cutAt(0.5)).toBeCloseTo(VILLUS.CUT)
+    const tip = cutAt(VILLUS.H - 0.02)
+    expect(tip).toBeCloseTo(Math.PI / 2, 2)
+    const right = faceNormal(tip, new THREE.Vector3())
+    const left = faceNormal(Math.PI * 2 - tip, new THREE.Vector3())
+    expect(right.distanceTo(left)).toBeLessThan(1e-3)
   })
 })

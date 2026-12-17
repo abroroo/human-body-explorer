@@ -58,9 +58,9 @@ export function PlacentaVillus({ mode }: { mode: VillusMode }) {
     const v = buildVillus({ low, colors: GATE_PALETTE })
     const mats = {
       outer: tissueMat({ color: GATE_PALETTE.membrane, rimColor: GATE_PALETTE.rim, rim: 0.85, glow: 0.12, vertexColors: true, mottle: 0.16 }),
-      inner: tissueMat({ color: GATE_PALETTE.core, rimColor: GATE_PALETTE.coreRim, rim: 0.45, glow: 0.22, vertexColors: true, mottle: 0.18 }),
+      inner: tissueMat({ color: GATE_PALETTE.core, rimColor: GATE_PALETTE.coreRim, rim: 0.3, glow: 0.08, vertexColors: true, mottle: 0.26 }),
       band: tissueMat({ color: GATE_PALETTE.band, rimColor: GATE_PALETTE.rim, rim: 0.15, glow: 0.62, vertexColors: true, mottle: 0.22, shimmer: true, roughness: 0.8 }),
-      vessels: tissueMat({ color: new THREE.Color(1, 1, 1), rimColor: GATE_PALETTE.coreRim, rim: 0.5, glow: 0.3, vertexColors: true, mottle: 0.08 }),
+      vessels: tissueMat({ color: new THREE.Color(1, 1, 1), rimColor: GATE_PALETTE.coreRim, rim: 0.35, glow: 0.12, vertexColors: true, mottle: 0.1 }),
       nuclei: tissueMat({ color: GATE_PALETTE.nuclei, rim: 0.1, glow: 0.05, mottle: 0 }),
       fringe: tissueMat({ color: GATE_PALETTE.fringe, rimColor: GATE_PALETTE.rim, rim: 0.4, glow: 0.35, mottle: 0 }),
       neighbours: tissueMat({ color: GATE_PALETTE.neighbour, rimColor: GATE_PALETTE.rim, rim: 0.55, glow: 0.05, translucent: true, opacity: 0.22, mottle: 0.12 }),
@@ -113,8 +113,8 @@ export function PlacentaVillus({ mode }: { mode: VillusMode }) {
     halo.setColorAt(1, COL.copy(GATE_PALETTE.maternalHaze).multiplyScalar(0.16))
     halo.setMatrixAt(2, M4.compose(V.set(0.62, 0.1, -0.35), Q.identity(), S.set(1.5, 3.4, 1)))
     halo.setColorAt(2, COL.copy(GATE_PALETTE.maternalHaze).multiplyScalar(0.16))
-    halo.setMatrixAt(3, M4.compose(V.set(0, 0.0, -0.12), Q.identity(), S.set(1.0, 2.2, 1)))
-    halo.setColorAt(3, COL.copy(GATE_PALETTE.warmth).multiplyScalar(0.2))
+    halo.setMatrixAt(3, M4.compose(V.set(0, 0.0, -0.12), Q.identity(), S.set(0.9, 2.0, 1)))
+    halo.setColorAt(3, COL.copy(GATE_PALETTE.warmth).multiplyScalar(0.07))
     halo.frustumCulled = false
     halo.renderOrder = -1
 

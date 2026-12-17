@@ -33,8 +33,9 @@ export const VILLUS = {
 
 const { H, R, T, CUT, CENTER, BOTTOM } = VILLUS
 const HD = H - 0.34 // where the dome starts
-const PHI0 = CUT
-const PHI1 = Math.PI * 2 - CUT
+/** the cut along the body (the maternal streams keep clear of it) */
+const BODY0 = CUT
+const BODY1 = Math.PI * 2 - CUT
 
 export const smoothstep = (a: number, b: number, x: number) => {
   const t = Math.min(1, Math.max(0, (x - a) / (b - a)))
@@ -49,6 +50,14 @@ export function seeded(seed: number) {
     return s / 4294967296
   }
 }
+
+/**
+ * Half-angle of the cutaway at height h: CUT along the body, opening to a half section (pi/2) over
+ * the dome, so the two cut faces meet flat at the tip instead of in a crease.
+ */
+export const cutAt = (h: number) => CUT + (Math.PI / 2 - CUT) * smoothstep(HD - 0.14, H - 0.02, h)
+const phi0 = (h: number) => cutAt(h)
+const phi1 = (h: number) => Math.PI * 2 - cutAt(h)
 
 const bodyR = (h: number) => R * (1 + 0.045 * Math.sin(3.7 * h + 0.4) + 0.025 * Math.sin(8.3 * h + 2)) * (1 - 0.17 * smoothstep(0.15, -0.65, h))
 const RD = bodyR(HD)
@@ -109,8 +118,9 @@ function shell(profile: ProfilePoint[], segs: number, depth: number, inward: boo
   const cols = segs + 1
   for (const p of profile) {
     const f = stemFade(p.h)
+    const a = phi0(p.h), b = phi1(p.h)
     for (let j = 0; j <= segs; j++) {
-      const phi = PHI0 + ((PHI1 - PHI0) * j) / segs
+      const phi = a + ((b - a) * j) / segs
       surfacePoint(p, phi, depth, v)
       pos.push(v.x, v.y, v.z)
       col.push(f, f, f)
@@ -134,11 +144,12 @@ function shell(profile: ProfilePoint[], segs: number, depth: number, inward: boo
 function cutFaces(profile: ProfilePoint[]) {
   const pos: number[] = [], col: number[] = [], nor: number[] = [], idx: number[] = []
   const v = new THREE.Vector3(), n = new THREE.Vector3()
-  for (const phi of [PHI0, PHI1]) {
-    faceNormal(phi, n)
+  for (const right of [true, false]) {
     const base = pos.length / 3
     for (const p of profile) {
       const f = stemFade(p.h)
+      const phi = right ? phi0(p.h) : phi1(p.h)
+      faceNormal(phi, n)
       for (const k of [0, 1]) {
         // k 0 = inner edge (the baby's side), 1 = outer edge (the mother's side)
         surfacePoint(p, phi, k ? 0 : T, v)
@@ -150,7 +161,7 @@ function cutFaces(profile: ProfilePoint[]) {
     }
     for (let i = 0; i < profile.length - 1; i++) {
       const a = base + i * 2, b = a + 1, c = a + 2, d = a + 3
-      if (phi === PHI0) idx.push(a, b, c, b, d, c)
+      if (right) idx.push(a, b, c, b, d, c)
       else idx.push(a, c, b, b, c, d)
     }
   }
@@ -249,19 +260,20 @@ export function buildVillus(opts: { low: boolean; colors: VillusColors }): Villu
   const nuclei: THREE.Matrix4[] = []
   const nOuter = low ? 40 : 80
   for (let i = 0; i < nOuter; i++) {
-    const phi = PHI0 + 0.12 + rand() * (PHI1 - PHI0 - 0.24)
     const p = profileAt(profile, -0.1 + rand() * (H - 0.18))
+    const phi = phi0(p.h) + 0.12 + rand() * (phi1(p.h) - phi0(p.h) - 0.24)
     surfacePoint(p, phi, 0.012, v)
     outwardNormal(p, phi, n)
     q.setFromUnitVectors(up, n)
     nuclei.push(new THREE.Matrix4().compose(v.clone(), q.clone(), s.set(0.014, 0.006, 0.014).clone()))
   }
-  for (const phi of [PHI0, PHI1]) {
-    faceNormal(phi, n)
-    q.setFromUnitVectors(up, n)
+  for (const right of [true, false]) {
     const count = low ? 9 : 16
     for (let i = 0; i < count; i++) {
       const p = profileAt(profile, 0.0 + ((i + 0.3 + rand() * 0.4) / count) * (H - 0.1))
+      const phi = right ? phi0(p.h) : phi1(p.h)
+      faceNormal(phi, n)
+      q.setFromUnitVectors(up, n)
       surfacePoint(p, phi, T * (0.35 + rand() * 0.3), v)
       v.addScaledVector(n, 0.002)
       nuclei.push(new THREE.Matrix4().compose(v.clone(), q.clone(), s.set(0.009 + rand() * 0.003, 0.003, 0.007 + rand() * 0.003).clone()))
@@ -271,12 +283,13 @@ export function buildVillus(opts: { low: boolean; colors: VillusColors }): Villu
   // --- microvilli fringe along the outer edge of each cut face (the mother's side) -------------
   const fringe: THREE.Matrix4[] = []
   const nFringe = low ? 70 : 150
-  for (const phi of [PHI0, PHI1]) {
+  for (const right of [true, false]) {
     for (let i = 0; i < nFringe; i++) {
       const p = profileAt(profile, -0.05 + ((i + rand() * 0.8) / nFringe) * (H + 0.04))
       if (p.r < 0.01) continue
-      outwardNormal(p, phi + (phi < Math.PI ? 0.03 : -0.03), n)
-      surfacePoint(p, phi + (phi < Math.PI ? 0.03 : -0.03), -0.008, v)
+      const phi = right ? phi0(p.h) + 0.03 : phi1(p.h) - 0.03
+      outwardNormal(p, phi, n)
+      surfacePoint(p, phi, -0.008, v)
       q.setFromUnitVectors(up, n)
       const len = 0.006 + rand() * 0.007
       fringe.push(new THREE.Matrix4().compose(v.clone(), q.clone(), s.set(0.0032, len, 0.0032).clone()))
@@ -284,32 +297,49 @@ export function buildVillus(opts: { low: boolean; colors: VillusColors }): Villu
   }
 
   // --- the baby's capillaries ------------------------------------------------------------------
-  const PHI_A = PHI1 - 0.42 // artery on the left (as seen from the camera)
-  const PHI_V = PHI0 + 0.42 // vein on the right
-  const TOP = HD + 0.02
-  const ctrl = (phi: number, hs: number[], inset: number) => hs.map((h) => innerPoint(profile, phi, h, inset))
-  const step = low ? 0.04 : 0.024
-  const artery = Path3.spline(ctrl(PHI_A, [BOTTOM + 0.05, -0.2, 0.3, 0.8, TOP], 0.055), [0.03, 0.022], step)
-  const vein = Path3.spline(ctrl(PHI_V, [TOP, 0.8, 0.3, -0.2, BOTTOM + 0.05], 0.055), [0.024, 0.034], step)
+  // Two thin stem vessels deep in the core, and hairpin capillary loops that reach out to the cell
+  // layer on both sides and swell against it (where the layer between the two bloods is thinnest).
+  const PHI_A = Math.PI + 0.3 // artery: just left of the back's middle, as seen from the camera
+  const PHI_V = Math.PI - 0.3 // vein: just right of it
+  const DEEP = 0.1
+  const TOP = HD - 0.02
+  const step = low ? 0.04 : 0.022
+  // the stems wander a little, as vessels do
+  const stem = (phi: number, hs: number[]) => hs.map((h, k) => innerPoint(profile, phi + 0.09 * Math.sin(k * 2.1 + phi * 3), h, DEEP + 0.02 * Math.cos(k * 1.7)))
+  const artery = Path3.spline(stem(PHI_A, [BOTTOM + 0.05, -0.2, 0.15, 0.45, 0.75, 1.0, TOP]), [0.017, 0.012], step)
+  const vein = Path3.spline(stem(PHI_V, [TOP, 1.0, 0.75, 0.45, 0.15, -0.2, BOTTOM + 0.05]), [0.013, 0.019], step)
   const tipLoop = Path3.spline(
-    [artery.end, innerPoint(profile, PHI_A - 0.5, HD + 0.16, 0.05), innerPoint(profile, Math.PI, HD + 0.22, 0.04), innerPoint(profile, PHI_V + 0.5, HD + 0.16, 0.05), vein.start],
-    0.018,
+    [artery.end, innerPoint(profile, PHI_A + 0.55, HD + 0.12, 0.035), innerPoint(profile, Math.PI, HD + 0.24, 0.03), innerPoint(profile, PHI_V - 0.55, HD + 0.12, 0.035), vein.start],
+    0.013,
     step,
   )
-  const arcH = low ? [0.25, 0.65, 1.0] : [0.12, 0.38, 0.64, 0.9, 1.12]
-  const arcs = arcH.map((h, i) => {
-    const pts: THREE.Vector3[] = []
-    for (let k = 0; k <= 8; k++) {
-      // from the artery round the back (phi = pi) to the vein
-      const ph = PHI_A + ((PHI_V - PHI_A) * k) / 8
-      const hh = h + 0.04 * Math.sin(k * 1.9 + i) - (0.06 * k) / 8
-      // loops swell toward the back wall, where the layer between the two bloods is thinnest
-      const inset = k === 0 || k === 8 ? 0.055 : 0.04 + 0.012 * Math.sin(k * 2.3 + i * 1.7)
-      pts.push(k === 0 ? artery.at(artery.nearestU(innerPoint(profile, PHI_A, h, 0.055)), new THREE.Vector3()) : k === 8 ? vein.at(vein.nearestU(innerPoint(profile, PHI_V, hh, 0.055)), new THREE.Vector3()) : innerPoint(profile, ph, hh, inset))
-    }
-    // dilated in the middle (terminal villi have wide, sinus-like capillaries)
-    const p = Path3.spline(pts, 0.014, step)
-    const radii = Array.from({ length: p.n }, (_, j) => 0.015 + 0.006 * Math.sin((j / Math.max(1, p.n - 1)) * Math.PI))
+  const wallL = BODY1 - 0.42 // just behind the left cut face
+  const wallR = BODY0 + 0.42
+  // uneven heights and lengths, so the loops read as living capillaries, not a ladder
+  const loopH = low ? [0.22, 0.5, 0.74, 1.02] : [0.14, 0.27, 0.43, 0.55, 0.71, 0.84, 0.98, 1.1]
+  const loopLeft = loopH.map((_, i) => (i % 2 === 0) !== (i % 4 === 3))
+  const loops = loopH.map((h, i) => {
+    const left = loopLeft[i]
+    const w = left ? wallL : wallR
+    const sgn = left ? 1 : -1
+    const reach = 0.1 + rand() * 0.09 // how far it runs up along the layer
+    const sway = (rand() - 0.5) * 0.18
+    const a0 = artery.nearestU(innerPoint(profile, PHI_A, h, DEEP))
+    const pts = [
+      artery.at(a0, new THREE.Vector3()),
+      innerPoint(profile, (w + (left ? PHI_A : PHI_V)) / 2 + sway, h - 0.02, 0.07),
+      innerPoint(profile, w - sgn * 0.1, h + 0.005, 0.03),
+      innerPoint(profile, w + sgn * 0.04, h + reach * 0.45, 0.018),
+      innerPoint(profile, w - sgn * 0.02, h + reach, 0.024),
+      innerPoint(profile, (w + (left ? PHI_A : PHI_V)) / 2 - sway, h + reach + 0.02, 0.075),
+      vein.at(vein.nearestU(innerPoint(profile, PHI_V, h + reach * 0.8, DEEP)), new THREE.Vector3()),
+    ]
+    const p = Path3.spline(pts, 0.01, step)
+    // swollen where it lies against the layer (terminal villi have wide, sinus-like capillaries)
+    const radii = Array.from({ length: p.n }, (_, j) => {
+      const u = j / Math.max(1, p.n - 1)
+      return 0.0085 + 0.0075 * Math.sin(Math.PI * Math.min(1, Math.max(0, (u - 0.2) / 0.6))) ** 2
+    })
     return new Path3(p.pts, radii)
   })
 
@@ -326,12 +356,11 @@ export function buildVillus(opts: { low: boolean; colors: VillusColors }): Villu
     return g
   }
   const cIn = new THREE.Color(colors.fetalIn), cOut = new THREE.Color(colors.fetalOut)
-  const cMid = cIn.clone().lerp(cOut, 0.5)
   const tubes = [
-    tubeWith(artery, low ? 8 : 12, cIn, cIn.clone().lerp(cOut, 0.2)),
-    tubeWith(vein, low ? 8 : 12, cOut, cOut),
-    tubeWith(tipLoop, low ? 6 : 10, cIn.clone().lerp(cOut, 0.2), cOut),
-    ...arcs.map((a) => tubeWith(a, low ? 6 : 10, cMid, cOut)),
+    tubeWith(artery, low ? 8 : 10, cIn, cIn),
+    tubeWith(vein, low ? 8 : 10, cOut, cOut),
+    tubeWith(tipLoop, low ? 6 : 8, cIn, cOut),
+    ...loops.map((a) => tubeWith(a, low ? 6 : 8, cIn, cOut)),
   ]
   const vessels = mergeGeometries(tubes)!
   tubes.forEach((t) => t.dispose())
@@ -339,8 +368,8 @@ export function buildVillus(opts: { low: boolean; colors: VillusColors }): Villu
   // --- the baby's blood: artery -> loops -> vein --------------------------------------------
   const fetalFlow: FlowSeg[] = []
   const IN = colors.fetalIn, OUT = colors.fetalOut
-  const arcVenU = arcs.map((a) => vein.nearestU(a.end))
-  const venIdx = arcVenU.map((u) => {
+  const loopVenU = loops.map((a) => vein.nearestU(a.end))
+  const venIdx = loopVenU.map((u) => {
     fetalFlow.push({ path: vein.slice(u, 1), color: OUT, spread: 0.45 })
     return fetalFlow.length - 1
   })
@@ -348,20 +377,20 @@ export function buildVillus(opts: { low: boolean; colors: VillusColors }): Villu
   fetalFlow.push({ path: vein, color: OUT, spread: 0.45 })
   const tipIdx = fetalFlow.length
   fetalFlow.push({ path: tipLoop, color: [IN, OUT], next: [venFull], spread: 0.35, speed: 0.7 })
-  const arcIdx = arcs.map((a, i) => {
+  const loopIdx = loops.map((a, i) => {
     fetalFlow.push({ path: a, color: [IN, OUT], next: [venIdx[i]], spread: 0.4, speed: 0.7 })
     return fetalFlow.length - 1
   })
-  const artCuts = [0, ...arcs.map((a) => artery.nearestU(a.start)), 1]
+  const artCuts = [0, ...loops.map((a) => artery.nearestU(a.start)), 1]
   const artIdx: number[] = []
   for (let i = 0; i < artCuts.length - 1; i++) {
     artIdx.push(fetalFlow.length)
     fetalFlow.push({ path: artery.slice(artCuts[i], Math.max(artCuts[i] + 0.01, artCuts[i + 1])), color: IN, spread: 0.45 })
   }
   artIdx.forEach((idx, i) => {
-    if (i < arcIdx.length) {
-      fetalFlow[idx].next = [arcIdx[i], artIdx[i + 1]]
-      fetalFlow[idx].weights = [0.35, 0.65]
+    if (i < loopIdx.length) {
+      fetalFlow[idx].next = [loopIdx[i], artIdx[i + 1]]
+      fetalFlow[idx].weights = [0.4, 0.6]
     } else fetalFlow[idx].next = [tipIdx]
   })
 
@@ -371,7 +400,7 @@ export function buildVillus(opts: { low: boolean; colors: VillusColors }): Villu
   for (let i = 0; i < nStreams; i++) {
     const side = i % 2 ? 1 : -1
     // angles outside the cut, from the side of the opening round to the back
-    const phi = side > 0 ? PHI0 + 0.12 + rand() * (Math.PI - PHI0 - 0.2) : PHI1 - 0.12 - rand() * (PHI1 - Math.PI - 0.2)
+    const phi = side > 0 ? BODY0 + 0.12 + rand() * (Math.PI - BODY0 - 0.2) : BODY1 - 0.12 - rand() * (BODY1 - Math.PI - 0.2)
     const gap = 0.07 + rand() * 0.42
     const twist = (rand() - 0.5) * 0.5
     const at = (h: number, ph: number, g: number) => {
@@ -401,32 +430,31 @@ export function buildVillus(opts: { low: boolean; colors: VillusColors }): Villu
   const perSide = low ? 10 : 14
   const heights = heightsByArcLength(profile, 0.22, H - 0.1, perSide)
   for (const side of [-1, 1] as const) {
-    const phi = side < 0 ? PHI1 : PHI0
-    const face = faceNormal(phi, new THREE.Vector3())
     for (const h of heights) {
+      const phi = side < 0 ? phi1(h) : phi0(h)
+      const face = faceNormal(phi, new THREE.Vector3())
       const p = profileAt(profile, h)
       const normal = outwardNormal(p, phi, new THREE.Vector3())
       const lift = face.clone().multiplyScalar(0.016)
       const out = surfacePoint(p, phi, -0.022, new THREE.Vector3()).add(lift)
       const inn = surfacePoint(p, phi, T + 0.024, new THREE.Vector3()).add(lift)
       const mid = surfacePoint(p, phi, T / 2, new THREE.Vector3()).addScaledVector(face, 0.006)
-      // inside: to the nearest vessel, then with the baby's blood to the base of the villus
+      // inside: into the nearest capillary loop on its side, then with the baby's blood away
       let inside: Path3
-      if (h > HD + 0.12) {
+      const near = new THREE.Vector3()
+      if (h > HD + 0.04) {
         const u0 = tipLoop.nearestU(inn)
-        const at = tipLoop.at(u0, new THREE.Vector3())
-        inside = Path3.concat([Path3.fromPoints([inn, at], 0.01), tipLoop.slice(u0, 1), vein])
-      } else if (side > 0) {
-        const u0 = vein.nearestU(inn)
-        inside = Path3.concat([Path3.fromPoints([inn, vein.at(u0, new THREE.Vector3())], 0.01), vein.slice(u0, 1)])
+        inside = Path3.concat([Path3.fromPoints([inn, tipLoop.at(u0, near)], 0.01), tipLoop.slice(u0, 1), vein])
       } else {
-        const u0 = artery.nearestU(inn)
-        const k = arcs.findIndex((a) => artery.nearestU(a.start) >= u0)
-        const route =
-          k >= 0
-            ? [artery.slice(u0, artery.nearestU(arcs[k].start)), arcs[k], vein.slice(arcVenU[k], 1)]
-            : [artery.slice(u0, 1), tipLoop, vein]
-        inside = Path3.concat([Path3.fromPoints([inn, artery.at(u0, new THREE.Vector3())], 0.01), ...route])
+        let best = -1, bestD = Infinity, bestU = 0
+        loops.forEach((loop, k) => {
+          if (loopLeft[k] !== side < 0) return
+          const u = loop.nearestU(inn)
+          const d = loop.at(u, near).distanceTo(inn)
+          if (d < bestD) (best = k), (bestD = d), (bestU = u)
+        })
+        const loop = loops[best]
+        inside = Path3.concat([Path3.fromPoints([inn, loop.at(bestU, near)], 0.01), loop.slice(bestU, 1), vein.slice(loopVenU[best], 1)])
       }
       sites.push({ side, h, out, inn, mid, normal, face, inside })
     }
@@ -457,7 +485,7 @@ export function buildVillus(opts: { low: boolean; colors: VillusColors }): Villu
   const anchors = {
     gateMaternal: new THREE.Vector3(-(bodyR(0.95) + 0.2), 0.95 - CENTER, 0.12),
     gateLayer: labelSite.mid.clone(),
-    gateFetal: arcs[Math.min(arcs.length - 1, Math.floor(arcs.length / 2))].at(0.5, new THREE.Vector3()),
+    gateFetal: loops[Math.min(loops.length - 1, Math.floor(loops.length / 2))].at(0.5, new THREE.Vector3()),
   }
 
   const disposables = [outer, inner, band, vessels, neighbourGeo]
