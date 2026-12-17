@@ -42,6 +42,31 @@ float fbm4(vec3 p) {
   return sum;
 }`
 
+/** Rodrigues rotation of v about unit axis k by angle a (radians). */
+export const GLSL_ROTATE = /* glsl */ `
+vec3 rotateAxis(vec3 v, vec3 k, float a) {
+  float c = cos(a), s = sin(a);
+  return v * c + cross(k, v) * s + k * dot(k, v) * (1.0 - c);
+}`
+
+/** Distance from p to the segment a-b. */
+export const GLSL_SEGMENT = /* glsl */ `
+float segmentDistance(vec3 p, vec3 a, vec3 b) {
+  vec3 pa = p - a, ba = b - a;
+  float h = clamp(dot(pa, ba) / max(dot(ba, ba), 1e-10), 0.0, 1.0);
+  return length(pa - ba * h);
+}`
+
+/**
+ * Soft living tissue without a lighting pass of its own: light that seems to come through the
+ * surface. `fres` is the fresnel rim (GLSL_FRESNEL), `thin` how thin the tissue is there (0..1).
+ * Returns emissive light to add: a warm rim plus a glow that thin parts let through.
+ */
+export const GLSL_SUBSURFACE = /* glsl */ `
+vec3 subsurfaceGlow(vec3 tint, float fres, float thin, float rim, float through) {
+  return tint * (rim * fres * fres + through * (0.35 + 0.65 * thin) * (0.4 + 0.6 * fres));
+}`
+
 /** Where a patch injects code into MeshStandardMaterial / MeshPhysicalMaterial shaders. */
 export interface MaterialPatch {
   /** unique per patch variant: three.js compiles one program per key */
@@ -49,14 +74,20 @@ export interface MaterialPatch {
   uniforms?: Record<string, THREE.IUniform>
   /** declarations before the vertex main() (uniforms, varyings, chunks) */
   vertexHead?: string
+  /** after `#include <beginnormal_vertex>`: edit `objectNormal` (runs before vertexBegin) */
+  vertexNormal?: string
   /** after `#include <begin_vertex>`: edit `transformed` (object space) */
   vertexBegin?: string
+  /** after `#include <project_vertex>`: `mvPosition` and `gl_Position` are set */
+  vertexEnd?: string
   /** declarations before the fragment main() */
   fragmentHead?: string
   /** after `#include <color_fragment>`: edit `diffuseColor` */
   fragmentColor?: string
   /** after `#include <emissivemap_fragment>`: add to `totalEmissiveRadiance` */
   fragmentEmissive?: string
+  /** after `#include <opaque_fragment>`: edit the final `gl_FragColor` (lit, before tone mapping) */
+  fragmentOutput?: string
 }
 
 /** Applies a patch through onBeforeCompile. One patch per material; returns the material. */
@@ -65,12 +96,15 @@ export function patchMaterial<M extends THREE.Material>(material: M, patch: Mate
     Object.assign(shader.uniforms, patch.uniforms ?? {})
     shader.vertexShader = injectShader(shader.vertexShader, [
       ['#include <common>', patch.vertexHead],
+      ['#include <beginnormal_vertex>', patch.vertexNormal],
       ['#include <begin_vertex>', patch.vertexBegin],
+      ['#include <project_vertex>', patch.vertexEnd],
     ])
     shader.fragmentShader = injectShader(shader.fragmentShader, [
       ['#include <common>', patch.fragmentHead],
       ['#include <color_fragment>', patch.fragmentColor],
       ['#include <emissivemap_fragment>', patch.fragmentEmissive],
+      ['#include <opaque_fragment>', patch.fragmentOutput],
     ])
   }
   material.customProgramCacheKey = () => patch.key
