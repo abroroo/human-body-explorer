@@ -20,11 +20,55 @@ const CUT = 1.05 // half-angle of the front cutaway (radians, around +z)
 const CELL_D = 0.09 // cell height (radial)
 const A = 1.85 // angle of the arteriole (≈106°), the venule mirrors it
 const V = Math.PI * 2 - A
+const TOP = 1.28 // where the capillary net meets the loop over the tip
+const ARC_H = [0.3, 0.5, 0.7, 0.9, 1.1] // heights of the capillary arcs
 
 const O = new THREE.Vector3(...VILLUS_AT)
 /** local cylindrical coords -> world point */
 const pt = (r: number, phi: number, h: number) => new THREE.Vector3(r * Math.sin(phi), h, r * Math.cos(phi)).add(O)
 const radiusAt = (h: number) => (h <= H - R ? R * (1 + 0.12 * Math.exp(-h / 0.08)) : Math.sqrt(Math.max(0, R * R - (h - (H - R)) ** 2)))
+/**
+ * The villus' shape, exported so overlays drawn over this scene (the journeys' coloured particles)
+ * line up with it: read these instead of copying them.
+ */
+export const VILLUS_SHAPE = { H, R, CUT, CELL_D, A, V, TOP, ARC_H } as const
+export { pt as villusPoint, radiusAt as villusRadiusAt }
+
+/** The vessels this scene draws, in world space. */
+export interface VillusVessels {
+  /** up one side, from the base to the net */
+  arteriole: Path3
+  /** down the other side, from the net to the base */
+  venule: Path3
+  /** the loop over the tip, arteriole to venule */
+  tipLoop: Path3
+  /** capillary arcs across the back, at ARC_H, arteriole to venule */
+  arcs: Path3[]
+  /** central lymph vessel, from its blind top down to the base */
+  lacteal: Path3
+}
+
+let vessels: VillusVessels | null = null
+
+/** Built once and shared (paths are never mutated); the scene below draws exactly these. */
+export function villusVessels(): VillusVessels {
+  if (vessels) return vessels
+  const arteriole = Path3.spline([pt(0.12, A, 0), pt(0.15, A, 0.4), pt(0.17, A, 0.9), pt(0.17, A, TOP)], [0.022, 0.016], 0.01)
+  const venule = Path3.spline([pt(0.17, V, TOP), pt(0.17, V, 0.9), pt(0.15, V, 0.4), pt(0.12, V, 0)], [0.016, 0.024], 0.01)
+  const tipLoop = Path3.spline([pt(0.17, A, TOP), pt(0.16, A + 0.45, 1.43), pt(0.12, Math.PI, 1.5), pt(0.16, V - 0.45, 1.43), pt(0.17, V, TOP)], 0.011, 0.01)
+  const arcs = ARC_H.map((h, i) => {
+    const ctrl: THREE.Vector3[] = []
+    for (let k = 0; k <= 6; k++) {
+      const phi = A + ((V - A) * k) / 6
+      ctrl.push(pt(k === 0 || k === 6 ? 0.17 : 0.205 + 0.01 * Math.sin(k * 1.7 + i), phi, h + 0.035 * Math.sin(k * 2.1 + i) - (0.05 * k) / 6))
+    }
+    return Path3.spline(ctrl, 0.008, 0.01)
+  })
+  const lacteal = Path3.spline([pt(0, 0, 1.22), pt(0.01, 0.5, 0.8), pt(0, 0, 0.35), pt(0, 0, 0)], 0.05, 0.01)
+  vessels = { arteriole, venule, tipLoop, arcs, lacteal }
+  return vessels
+}
+
 const inCut = (phi: number) => {
   const a = Math.atan2(Math.sin(phi), Math.cos(phi))
   return Math.abs(a) < CUT
@@ -126,20 +170,9 @@ export function Villus({ absorb }: { absorb: ('blood' | 'fat')[] }) {
     const coreProfile = villusProfile(H - 0.1, R - 0.1, 1.15)
     const core = new THREE.LatheGeometry(coreProfile, 40, CUT, Math.PI * 2 - 2 * CUT).translate(O.x, O.y, O.z)
 
-    // --- blood vessels ----------------------------------------------------------------------
-    const TOP = 1.28
-    const arteriole = Path3.spline([pt(0.12, A, 0), pt(0.15, A, 0.4), pt(0.17, A, 0.9), pt(0.17, A, TOP)], [0.022, 0.016], 0.01)
-    const venule = Path3.spline([pt(0.17, V, TOP), pt(0.17, V, 0.9), pt(0.15, V, 0.4), pt(0.12, V, 0)], [0.016, 0.024], 0.01)
-    const tipLoop = Path3.spline([pt(0.17, A, TOP), pt(0.16, A + 0.45, 1.43), pt(0.12, Math.PI, 1.5), pt(0.16, V - 0.45, 1.43), pt(0.17, V, TOP)], 0.011, 0.01)
-    const arcH = [0.3, 0.5, 0.7, 0.9, 1.1]
-    const arcs = arcH.map((h, i) => {
-      const ctrl: THREE.Vector3[] = []
-      for (let k = 0; k <= 6; k++) {
-        const phi = A + ((V - A) * k) / 6
-        ctrl.push(pt(k === 0 || k === 6 ? 0.17 : 0.205 + 0.01 * Math.sin(k * 1.7 + i), phi, h + 0.035 * Math.sin(k * 2.1 + i) - (0.05 * k) / 6))
-      }
-      return Path3.spline(ctrl, 0.008, 0.01)
-    })
+    // --- blood vessels (and the lacteal) ----------------------------------------------------
+    const { arteriole, venule, tipLoop, arcs, lacteal } = villusVessels()
+    const arcH = ARC_H
     // a few cross-links make the loops read as a net
     const links: Path3[] = []
     for (let i = 0; i < arcs.length - 1; i++)
@@ -155,7 +188,6 @@ export function Villus({ absorb }: { absorb: ('blood' | 'fat')[] }) {
     }
 
     // --- central lacteal (blind-ended at the top) -------------------------------------------
-    const lacteal = Path3.spline([pt(0, 0, 1.22), pt(0.01, 0.5, 0.8), pt(0, 0, 0.35), pt(0, 0, 0)], 0.05, 0.01)
     const lactealGeo = tubeGeometry(lacteal, 14, 1, true)
 
     // --- base and neighbouring villi for context ---------------------------------------------
