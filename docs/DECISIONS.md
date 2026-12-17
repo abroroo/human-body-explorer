@@ -1,0 +1,178 @@
+# Inside Nine — decisions
+
+Why the product and the code are the way they are. One entry per decision that goes beyond the spec
+or the build plan: anything added, removed or chosen between real alternatives.
+
+The lead's decisions are below. Each workstream logs its own in `docs/decisions/<letter>.md`
+(created with its first entry, owned by that workstream, ids `A-001`, `B-001`, …), so parallel work
+never edits the same file. The lead links them here at integration.
+
+## Entry format
+
+```
+## L-000 · Short title
+- Date: yyyy-mm-dd · Owner: lead | A … F · Status: accepted | proposed | superseded by X-000
+- Decision: what we do, in one or two sentences.
+- Why: the principle it serves or the problem it removes; for additions beyond the spec, why it
+  earns its place.
+- State added: none, or the state with its owner (it must also be in BUILD_PLAN.md section 4).
+- Alternatives: what else was considered and why not.
+- Medical claims: none, or the E facts it relies on.
+```
+
+## Index of workstream logs
+
+A `docs/decisions/A.md` · B `docs/decisions/B.md` · C `docs/decisions/C.md` ·
+D `docs/decisions/D.md` · E `docs/decisions/E.md` · F `docs/decisions/F.md` (each appears with its
+first entry).
+
+## Lead decisions
+
+## L-001 · Journeys, questions and the gate are tours on the existing engine
+- Date: 2026-12-17 · Owner: lead · Status: accepted
+- Decision: every timed or close-up scene is a `Tour` (a `Journey`), registered with `registerTour`
+  and played by the existing `TourRuntime`; there is no second player.
+- Why: one machine for progress, pause, steps and camera; the existing tours 1 to 4 drop straight in.
+- State added: none (the engine's `tour` state already exists).
+- Alternatives: a journey player of its own (duplicates the engine's clock, steps and camera rules).
+- Medical claims: none.
+
+## L-002 · One app flow, with tours layered on top
+- Date: 2026-12-17 · Owner: lead · Status: accepted
+- Decision: the app's only flow is the `Flow` union (`onboarding{plate|week}`, `home{card}`,
+  `settings`, `explore`). A tour plays on top of any flow state and the user returns to it. What is
+  on screen is derived (`appView`).
+- Why: the owner's state rule: one small typed state per flow, no booleans that together mean a mode,
+  no parallel machine for journeys.
+- State added: `useApp.flow` (A).
+- Alternatives: a `screen` string plus a `preset` and flags (my first draft): three facts that could
+  disagree.
+- Medical claims: none.
+
+## L-003 · Store the minimum, derive the rest
+- Date: 2026-12-17 · Owner: lead · Status: accepted
+- Decision: the scene week is derived from `scrubWeek`, the due date and `today`; the scene preset
+  from the flow and the week; the view and the load status from their sources. `today` is an
+  explicit input so every derivation stays pure and testable.
+- Why: one source of truth per fact; the week can never drift from the due date.
+- State added: `scrubWeek`, `today` (A).
+- Alternatives: a stored `week` kept in step with the due date (a mirror); reading the system clock
+  inside derivations (impure, untestable).
+- Medical claims: none.
+
+## L-004 · Mirrors removed from the existing engine
+- Date: 2026-12-17 · Owner: lead · Status: accepted
+- Decision: `fx.clock.playing/speed` and `cam.follow` are gone; readers derive them from the store
+  and the active step. `fx.clock.duration` stays for now as a listed single-writer cache, to be
+  removed at integration.
+- Why: no duplicated or mirrored state; both changes were a few lines and behaviour is unchanged
+  (checked in the browser).
+- State added: none (state removed).
+- Alternatives: keep and document them; collapse `duration` now (seven frozen effects to touch;
+  deferred).
+- Medical claims: none.
+
+## L-005 · Organ displacement is one smooth field
+- Date: 2026-12-17 · Owner: lead (contract), B (implementation) · Status: accepted
+- Decision: one deformation field per week moves the organ meshes, the particles and the bolus
+  together (`fx.deform`, `deformPoint`), zero along the great vessels.
+- Why: food and blood must stay inside the stomach and gut as the uterus pushes them aside;
+  per-organ offsets alone would leave particles behind.
+- State added: none (`fx.deform` is a cache of a pure function of the week).
+- Alternatives: rebuilding every path per week (slow, touches frozen flows); journeys at
+  non-pregnant positions (the uterus would overlap the gut).
+- Medical claims: none (displacement is illustrative, not measured).
+
+## L-006 · A sixth workstream, F (feel); foundations land now
+- Date: 2026-12-17 · Owner: lead · Status: proposed to the team lead (fold F into A if six
+  engineers is too many: the files move with it)
+- Decision: design tokens, motion, sound and haptics become workstream F; shader utilities belong
+  to B. Working basics and the names land in the foundation now (`src/design`, `src/feedback`,
+  `src/shaders`).
+- Why: the flagship bar needs one owner of the craft language; A already carries the shell,
+  storage and PWA. Landing names now lets every workstream build on them from day one.
+- State added: none.
+- Alternatives: everything in A (overloaded); each workstream its own tokens (drift).
+- Medical claims: none.
+
+## L-007 · Procedural sound, one feedback preference
+- Date: 2026-12-17 · Owner: lead (contract), F (sound) · Status: accepted
+- Decision: cues are synthesised with Web Audio, silent until the first user gesture, while hidden,
+  or when `feedback` is off; the same preference covers vibration. On by default.
+- Why: no audio files to license or download; one control instead of two; the gesture rule means the
+  app never makes a sound uninvited.
+- State added: `ProfileData.feedback` (persisted). The audio context's own state is not mirrored.
+- Alternatives: separate sound and haptics switches (more state, little value); sound off by default
+  (owner asked for off-until-gesture, then on).
+- Medical claims: none.
+
+## L-008 · Quality tier that only goes down
+- Date: 2026-12-17 · Owner: lead (contract), A (frame monitor) · Status: accepted
+- Decision: `quality: 'high' | 'low'`, lowered after sustained slow frames, never raised again in a
+  session.
+- Why: the 60 fps rule on older phones; one-way change avoids flicker between tiers.
+- State added: `useApp.quality` (A).
+- Alternatives: continuous adaptive resolution (more moving parts, visible pumping).
+- Medical claims: none.
+
+## L-009 · Data-driven ids
+- Date: 2026-12-17 · Owner: lead · Status: accepted
+- Decision: foods, weeks, substances, stops, questions, regions, parts, cues and haptics are `const`
+  lists; their unions and `Record`s derive from them. Behaviour comes from tables
+  (`SUBSTANCE_INFO`, `GATE_MECHANISM`, stage and stop tables), never from branches on ids.
+- Why: adding a food or a key week is data plus content, and the compiler lists every place that
+  needs an entry.
+- State added: none.
+- Alternatives: free strings validated at run time (errors move from compile time to the user).
+- Medical claims: `absorbedVia` and `GATE_MECHANISM` restate textbook physiology and the spec's
+  table; E's sources may refine them.
+
+## L-010 · The 7 extra foods and the 5 body questions
+- Date: 2026-12-17 · Owner: lead · Status: proposed to the owner
+- Decision: spinach, beef, oats, milk, orange, broccoli and bread join the spec's five; questions are
+  heartburn, short of breath, back pain, peeing often and kicks.
+- Why: together they cover the seven tracked nutrients, glucose and caffeine, and every body region
+  the spec names (chest, belly, back, bladder).
+- State added: none.
+- Alternatives: cheese (raises the listeria story, which belongs in the gate), swelling (needs legs
+  the model does not have).
+- Medical claims: none until E writes them.
+
+## L-011 · Guideline numbers where countries differ
+- Date: 2026-12-17 · Owner: lead · Status: proposed to the owner (launch regions are an open
+  question in the spec)
+- Decision: until regions are chosen, use the value ACOG and NHS share (for example 200 mg of
+  caffeine a day) and cite both; E lists every such case.
+- Why: one honest number, from two of the four allowed sources, and the more cautious one.
+- State added: none now; `ProfileData.region` exists for later.
+- Alternatives: WHO's values; showing no numbers at all.
+- Medical claims: the caffeine limit (E sources it).
+
+## L-012 · No analytics and no notifications in the first build
+- Date: 2026-12-17 · Owner: lead · Status: accepted
+- Decision: nothing is counted and nothing is pushed.
+- Why: privacy is part of the pitch; both need a server the product does not have.
+- State added: none.
+- Alternatives: anonymous counts (spec allows them later, with a server).
+- Medical claims: none.
+
+## L-013 · System fonts only
+- Date: 2026-12-17 · Owner: lead · Status: accepted
+- Decision: the type uses the platform's system font stack; no font is downloaded.
+- Why: no third-party request, nothing extra on 4G, native rendering in both scripts (Latin and
+  Cyrillic).
+- State added: none.
+- Alternatives: a self-hosted display face (a later craft decision for F, if it earns its weight).
+- Medical claims: none.
+
+## L-014 · New work lands as atomic commits on top of the first foundation commit
+- Date: 2026-12-17 · Owner: lead · Status: accepted
+- Decision: the first foundation push (`0c053ed`, one large commit) stays in history; everything
+  after it is atomic. No history rewrite.
+- Why: the owner's atomic-commit rule applies from now on, but an agent worktree had already
+  branched from `0c053ed`; rewriting published history under it would cost more than one large
+  commit. The new commits are a fast-forward for that worktree (`git merge --ff-only`).
+- State added: none.
+- Alternatives: split `0c053ed` and force-push (only safe before anyone branched; offered to the
+  team lead if that worktree can be recreated).
+- Medical claims: none.
