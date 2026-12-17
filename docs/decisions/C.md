@@ -242,7 +242,8 @@ Format: `docs/DECISIONS.md`. Code: `src/journeys/`.
   - Cord: a sphere holding the whole cord, the placenta's middle and the umbilicus, seen from the
     front and from the side of the placenta's face, so the baby does not stand in front of it.
   - Baby: B's `fetusBounds(week)`, at `radius / sin(min(fovY, fovX) / 2)` from its middle (B's
-    rule), seen from the face's side drawn toward the mother's front and a little from above.
+    rule), seen from the face's side (weight 1), drawn toward the mother's front (0.6) and a
+    little from above (0.3): a profile of the face early, the curled back late.
   - Ending: a sphere holding the part it names, the baby's heart and the umbilicus (the blood's way
     and where the particles come in), at least two thirds of the baby's, seen from the front and
     the part's side; for the fallback ending most of the baby.

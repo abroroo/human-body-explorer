@@ -314,10 +314,10 @@ export const STOP_RECIPES: Record<JourneyStopId, StopRecipe> = {
       const L = c.layout
       const size = clamp(L.fetus.length * 0.007, 0.003, 0.012)
       // B's bounds hold the whole curled baby. Seen from its face's side and a little from above,
-      // drawn toward the mother's front: the face alone can point at her back (early) or her ribs
-      // (late), where the placenta or her organs would stand between
+      // drawn somewhat toward the mother's front: the face alone can point at her back (early) or
+      // her ribs (late), where the placenta or her organs would stand between
       const B = fetusBounds(c.week)
-      const whole = frameSphere({ center: B.center, radius: B.radius }, blend([FRONT, 1], [B.face, 0.8], [UP, 0.3]))
+      const whole = frameSphere({ center: B.center, radius: B.radius }, blend([B.face, 1], [FRONT, 0.6], [UP, 0.3]))
       // the ending closes on the part the baby is building, with the blood's way to it in frame
       // (the umbilicus, the baby's heart, the part), seen from the front and the part's side
       const part = L.fetus.parts[c.ending.babyPart]
