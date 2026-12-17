@@ -1,6 +1,6 @@
-import type { BabyPart, BodyQuestion, BodyRegion, Fact, FoodId, JourneyStopId, SourceRef, SubstanceId } from '../shared/types'
+import type { BabyPart, BodyQuestion, BodyRegion, Fact, FoodId, JourneyStopId, SourceRef, SubstanceId, WeekContent } from '../shared/types'
 import { QUESTION_IDS } from '../shared/types'
-import { keyWeekFor } from '../shared/week'
+import { DEFAULT_WEEK, keyWeekFor } from '../shared/week'
 import { FOODS } from './foods'
 import { GATE_FACTS } from './gate'
 import { QUESTIONS } from './questions'
@@ -10,39 +10,65 @@ import { WEEKS } from './weeks'
 
 /**
  * Pure lookups over the content tables. No state: the same arguments always give the same answer.
+ *
+ * They never throw. Ids are typed, but a value can still arrive from outside the type system (an
+ * old saved key, a deep link), so each lookup checks it:
+ * - a week that is not a finite number (NaN, Infinity) counts as DEFAULT_WEEK, the week the scene
+ *   shows before the user sets one; a finite week outside 4 to 40 uses the nearest key week;
+ * - an unknown stop or scene-fact id gives `undefined` / `null` (nothing to show);
+ * - an unknown food ends on the week's fallback ending, which holds for any food.
  */
 
 /** Before this week a stop shows its `early` caption, if it has one (the placenta is still taking over). */
 export const EARLY_PLACENTA_WEEK = 12
 
-/** The caption of a meal-journey stop at a week: the early variant before week 12, else the usual one. */
-export function stopCaption(id: JourneyStopId, week: number): Fact {
+const has = <K extends PropertyKey>(table: Record<K, unknown>, id: PropertyKey): id is K => Object.hasOwn(table, id)
+
+/** The week a lookup works with: DEFAULT_WEEK when `week` is not a finite number. */
+const usableWeek = (week: number) => (Number.isFinite(week) ? week : DEFAULT_WEEK)
+
+/** Content for any scene week (the key week whose band covers it). */
+export const weekContent = (week: number): WeekContent => WEEKS[keyWeekFor(usableWeek(week))]
+
+/**
+ * The caption of a meal-journey stop at a week: the early variant before week 12, else the usual
+ * one. Undefined for an unknown stop id.
+ */
+export function stopCaption(id: JourneyStopId, week: number): Fact | undefined {
+  if (!has(JOURNEY_STOPS, id)) return undefined
   const stop = JOURNEY_STOPS[id]
-  return week < EARLY_PLACENTA_WEEK && stop.early ? stop.early : stop.caption
+  return usableWeek(week) < EARLY_PLACENTA_WEEK && stop.early ? stop.early : stop.caption
 }
 
 /**
  * How a meal journey ends at a week (BUILD_PLAN 5.6): the first substance of the food's journey,
  * in journey order, that this week's content puts to use; else the week's fallback ending on the
- * week's own baby part. The text still holds the {fromFood} token: fill it with fillL10n.
+ * week's own baby part (also for an unknown food). The text still holds the {fromFood} token:
+ * fill it with fillL10n.
  */
 export function journeyEnding(foodId: FoodId, week: number): { fact: Fact; babyPart: BabyPart; substance?: SubstanceId } {
-  const content = WEEKS[keyWeekFor(week)]
-  for (const substance of FOODS[foodId].journey) {
+  const content = weekContent(week)
+  const journey = has(FOODS, foodId) ? FOODS[foodId].journey : []
+  for (const substance of journey) {
     const use = content.uses.find((u) => u.substance === substance)
     if (use) return { fact: use.fact, babyPart: use.part, substance }
   }
   return { fact: content.fallbackEnding, babyPart: content.babyPart }
 }
 
-/** The body questions asked from one region of the body, in QUESTION_IDS order. */
+/** The body questions asked from one region of the body, in QUESTION_IDS order (none for an unknown region). */
 export const questionsForRegion = (region: BodyRegion): BodyQuestion[] =>
   QUESTION_IDS.map((id) => QUESTIONS[id]).filter((q) => q.region === region)
 
-/** A "beyond the spec" fact if the scene week has reached it, else null. */
+/**
+ * A "beyond the spec" fact if the scene week has reached it, else null. Null for an unknown id,
+ * and for a week-gated fact when the week is not a finite number.
+ */
 export function sceneFactAt(id: SceneFactId, week: number): SceneFact | null {
+  if (!has(SCENE_FACTS, id)) return null
   const entry = SCENE_FACTS[id]
-  return entry.fromWeek === undefined || week >= entry.fromWeek ? entry : null
+  if (entry.fromWeek === undefined) return entry
+  return Number.isFinite(week) && week >= entry.fromWeek ? entry : null
 }
 
 /** One claim the clinical reviewer still has to look at. */
