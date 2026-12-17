@@ -36,7 +36,12 @@ export const SUBSTANCE_INFO: Record<SubstanceId, SubstanceInfo> = {
   oxygen: { color: '#9fdcff', absorbedVia: 'lungs', name: { en: 'Oxygen', ru: 'Кислород' } },
 }
 
-/** Gate behaviour per MVP substance, straight from the spec's placenta-gate table. */
+/**
+ * Gate behaviour per MVP substance, straight from the spec's placenta-gate table. The row records
+ * how a substance crosses; the picture the gate draws may be narrower, in D's `GATE_TUNING`
+ * (src/gate/behaviour.ts), to what E has sourced. Iron is one: it crosses actively, and is drawn as
+ * carrier proteins passing it across, with no level bars (DECISIONS.md L-020).
+ */
 export const GATE_MECHANISM: Record<GateSubstanceId, GateMechanism> = {
   glucose: 'facilitated',
   aminoAcids: 'active',
