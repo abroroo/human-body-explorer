@@ -185,6 +185,7 @@ component; anything else needs the lead's approval through your pull request.
 | Derived value | Pure function of | Where |
 | --- | --- | --- |
 | scene week | `scrubWeek ?? week(dueDate, today) ?? DEFAULT_WEEK` | `sceneWeek()` in `shared/week.ts`; read through `getSceneWeek()` / `useSceneWeek()` in `shared/selectors.ts` |
+| what the body shows (`SceneView`: `{ mode: 'pregnancy', week }` or `{ mode: 'body' }`) | `paused`, scene week | `sceneView()`, `getScene()` / `useScene()`, `getSceneMode()` / `useSceneMode()` in `shared/selectors.ts`; enforced in `partVisual`, `activePreset` and the labels (`scene/visual.ts`, `scene/Labels.tsx`) |
 | the user's own week and day | `dueDate`, `today` | `userAge()`, `gestationalAge()` |
 | what is on screen | `flow`, `tour.id`, the tour registry | `appView()` / `getAppView()` / `useAppView()` → `AppView` union |
 | the chosen food, the question, the journey's week | the active tour (`Journey.foodId`, `questionId`, `week`, encoded in its id) | `TOUR_BY_ID[tour.id]` |
@@ -257,6 +258,21 @@ frames (`FRAME.slowMs`, `src/design/tokens.ts`); never back up within a session.
 
 **Profile**: `hydrate` at boot → `setDueDate` or `setGuest` → `completeOnboarding`; `setPaused`,
 `setFeedback`, `markSeen` at any time; `reset` on delete everything.
+
+**Pause** (spec, Risks: “pause or stop” halts all week content, including after a loss). `paused`
+is the only stored fact; what the body shows is derived from it (`SceneView`), so nothing has to
+be restored on resume.
+
+- `setPaused(true)` → scene mode `body`. The pregnancy itself (`PREGNANCY_ONLY_PART_IDS`: uterus,
+  placenta, cord, fetus, uterine arteries) disappears in every view, whatever a step or preset asks
+  (`partVisual`); presets lose those parts (`activePreset`) and so do labels. The mother's own
+  diaphragm, spine and pelvis stay, at their resting place. Organs return to their places and the
+  hull to a non-pregnant woman's outline (B, through `live.ts` and the hull). No pregnancy tour
+  starts (A offers none; C's and D's start functions refuse), and one that is playing ends (A).
+- `setPaused(false)` → scene mode `pregnancy` at the scene week of that day (it kept moving
+  underneath, because it is derived from the due date and `today`).
+- Guests and first-run users are never paused (`reset` clears it); the legacy explorer keeps its
+  own non-pregnant body through `flow.kind === 'explore'`.
 
 **`GateState`** (D): `idle → dragging(s)` on pick; `dragging → crossing(s)` on a drop on the
 villus, `→ idle` on a drop elsewhere; `crossing → dragging(s2)` on the next pick; any → `idle` when
@@ -477,7 +493,7 @@ main.tsx
 | `pregnancyLayout(week)`; `deformPoint`, `makeDeformer` | `src/pregnancy/layout`, `src/pregnancy/deform` | C, D, A; C |
 | `scenePreset(flow, week)` | `src/app/presets` | `scene/visual.ts` |
 | `activePreset`, `organVisual`, `partVisual` | `src/scene/visual` | B, A |
-| `getSceneWeek`, `useSceneWeek`, `appView`, `useAppView`, `getLoadStatus`, `useLoadStatus`, `userAge` | `src/shared/selectors` | everyone |
+| `getSceneWeek`, `useSceneWeek`, `getScene`, `useScene`, `getSceneMode`, `useSceneMode`, `appView`, `useAppView`, `getLoadStatus`, `useLoadStatus`, `userAge` | `src/shared/selectors` | everyone |
 | content (`FOODS` … `SAFETY`, `weekContent`) | `src/content` | A, C, D |
 | `registerTour`, `unregisterTour`, `isTourDone`, `TOUR_BY_ID` | `src/tours` | C, D, A |
 | `registerFlow`, `flow` | `src/tours/flows` | C |

@@ -266,3 +266,24 @@ first entry).
 - Alternatives: keep the bars for iron, marked `needsReview` (the bars are visual and carry no
   review note; a drawing would teach the unsourced claim anyway).
 - Medical claims: fetal versus maternal iron levels (E to source; until then not shown).
+
+## L-021 · While week content is paused, the scene shows the body without the pregnancy
+- Date: 2026-12-18 · Owner: lead (contract); A, B, C, D (their parts) · Status: accepted
+- Decision: a derived `SceneView` (`{ mode: 'pregnancy', week }` or `{ mode: 'body' }`) comes from
+  `ProfileData.paused` and the scene week (`getScene()`, `getSceneMode()`). In body mode the
+  pregnancy itself (uterus, placenta, cord, fetus, uterine arteries) is hidden in every view by the
+  lead-owned funnels everyone already passes through: `partVisual`, `activePreset` (which also
+  hands A the mode as an optional third argument of `scenePreset`) and the labels. The mother's
+  diaphragm, spine and pelvis stay. B returns organs and hull to a non-pregnant body; no pregnancy
+  tour starts.
+- Why: the pause exists for people who need the pregnancy to stop, including after a loss; a
+  paused user must never see a pregnant body or a baby. Enforcing it where every consumer already
+  looks means a consumer cannot forget it, and deriving it from `paused` adds no stored state and
+  nothing to restore on resume.
+- State added: none (`SceneView` is derived).
+- Alternatives: (a) a scene week of "no pregnancy" while paused: the week is a number every
+  renderer clamps to 4 to 40, so a forgotten check would silently draw week 4 instead of failing;
+  and a week cannot say "the mother's spine stays". (b) A stored scene flag set by the shell: a
+  second source of truth that could disagree with `paused`.
+- Medical claims: none.
+
