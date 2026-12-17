@@ -53,7 +53,7 @@ export const JOURNEY_STOPS: Record<JourneyStopId, StopContent> = {
       'Крошечные ворсинки тонкой кишки всасывают вещества {fromFood}. Почти все они уходят в кровь, а жиры — в лимфу.',
       [SRC.mlpCeliac, SRC.niddkDigestion],
     ),
-    glance: { en: 'Villi absorb the food; fats enter the lymph.', ru: 'Ворсинки всасывают вещества, а жиры уходят в лимфу.' },
+    glance: { en: "Villi absorb what's digested; fats enter the lymph.", ru: 'Ворсинки всасывают вещества, а жиры уходят в лимфу.' },
   },
   portal: {
     id: 'portal',
