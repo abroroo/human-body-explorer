@@ -1,0 +1,79 @@
+# Workstream E (content): decisions
+
+## E-001 · Every cited page is in one catalogue with how it was checked
+- Date: 2026-12-17 · Owner: E · Status: accepted
+- Decision: content cites pages only through `SRC` (`src/content/sources.ts`), and each URL is marked
+  `opened` (fetched and read) or `searchExcerpt` (the site refused automated fetching, so the wording
+  was seen only in a search excerpt of that page). A test fails if a claim citing a non-opened page
+  has `needsReview: false`.
+- Why: medical accuracy (plan section 1, rule 7). NIH ODS fact sheets (403) and acog.org (402) refuse
+  automated fetching, so their claims cannot honestly count as checked.
+- State added: none.
+- Alternatives: citing those pages as checked (untrue); dropping ACOG (the owner asked for ACOG and
+  NHS both on shared guideline numbers).
+- Medical claims: all of them.
+
+## E-002 · A review note travels with every claim under review
+- Date: 2026-12-17 · Owner: E · Status: proposed (needs a field in `src/shared/types.ts`)
+- Decision: claims carry an optional `reviewNote` (E-local type extension in `claims.ts`);
+  `needsReview` is true exactly when a note is present. `reviewItems()` lists them for the clinical
+  reviewer.
+- Why: the reviewer needs the reason next to the claim, and the list must not drift from the data.
+- State added: none.
+- Alternatives: a separate map of notes keyed by path (drifts when content moves); comments in code
+  (not testable, not listable).
+- Medical claims: none.
+
+## E-003 · Length from the NHS, weight from ACOG, and 0 for an unknown weight
+- Date: 2026-12-17 · Owner: E · Status: proposed (schema)
+- Decision: `size.lengthCm` comes from the NHS week pages (opened); `weightG` from ACOG's infographic
+  (search excerpt only). No allowed source gives a week-8 weight, so it is `0`, which means unknown
+  and must not be shown.
+- Why: no invented numbers. The schema has one `source` and a required number, so both limits are
+  noted in `reviewNote` and raised as schema requests (`weightG: number | null`, `sources[]`).
+- State added: none.
+- Alternatives: a commonly quoted week-8 weight (unsourced); ACOG lengths as well (not opened, and
+  ACOG measures crown to rump past week 20 while the NHS measures head to heel).
+- Medical claims: baby size at each key week.
+
+## E-004 · Every week puts each nourishing substance to use; only coffee falls back
+- Date: 2026-12-17 · Owner: E · Status: accepted
+- Decision: each key week lists a use for every substance a food's journey carries except caffeine,
+  so meal journeys end on something the baby builds that week. The fallback ending stays true for
+  caffeine ("what crossed the placenta now reaches the baby"). `journeyEnding()` implements the rule
+  of plan 5.6 as a pure lookup.
+- Why: the link from food to this week's development is the product's point; a test guards it.
+- State added: none.
+- Alternatives: a use for caffeine (the baby builds nothing with it).
+- Medical claims: the week `uses`.
+
+## E-005 · Four more red flags from the NHS
+- Date: 2026-12-17 · Owner: E · Status: accepted
+- Decision: besides the spec's four, the safety sheet lists severe headache or vision changes, sudden
+  swelling, fluid leaking and sudden breathlessness, which the NHS says need checking straight away.
+  The message and all eight labels fit in 40 words.
+- Why: they are the pre-eclampsia and labour signs a pregnant reader most needs to act on.
+- State added: none.
+- Alternatives: the spec's four only.
+- Medical claims: NHS "Pregnancy symptoms you need to get help for".
+
+## E-006 · A table of facts for the "Beyond the spec" scenes
+- Date: 2026-12-17 · Owner: E · Status: accepted
+- Decision: `SCENE_FACTS` holds the facts plan section 8 asks E for (villi look-alike, heartbeat
+  from weeks 6 to 7, hearing from 19 to 21, startle from 26, blood volume up 40 to 50 %, head down
+  by 32), with `fromWeek` or `amount` where a scene gates or animates by them; `sceneFactAt()` looks
+  one up for a week.
+- Why: the scenes can be built without anyone else writing a medical claim.
+- State added: none.
+- Alternatives: adding them to `WeekContent` (they are not tied to one key week).
+- Medical claims: the six entries; the blood-volume figure is under review.
+
+## E-007 · Amounts only where an allowed source gives them
+- Date: 2026-12-17 · Owner: E · Status: accepted
+- Decision: oats list no amounts (no ODS row for plain oats), and bread shows no folate (it depends
+  on national flour fortification). Their journeys still show glucose and iron, which MedlinePlus,
+  NIDDK and the NHS support qualitatively.
+- Why: no invented numbers; Russian readers' bread is not fortified as US bread is.
+- State added: none.
+- Alternatives: USDA values (not an allowed source).
+- Medical claims: food components.
