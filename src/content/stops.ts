@@ -37,10 +37,10 @@ export const JOURNEY_STOPS: Record<JourneyStopId, StopContent> = {
   },
   villi: {
     id: 'villi',
-    title: { en: 'Gut villi', ru: 'Ворсинки кишки' },
+    title: { en: 'Gut villi', ru: 'Кишечные ворсинки' },
     caption: fact(
       'Tiny villi lining the small intestine absorb what was digested {fromFood}. Most goes into the blood; fats go into the lymph.',
-      'Крошечные ворсинки тонкой кишки всасывают то, что переварилось {fromFood}. Почти всё уходит в кровь, а жиры — в лимфу.',
+      'Крошечные ворсинки тонкой кишки всасывают вещества {fromFood}. Почти все они уходят в кровь, а жиры — в лимфу.',
       [SRC.mlpCeliac, SRC.niddkDigestion],
     ),
   },
@@ -49,7 +49,7 @@ export const JOURNEY_STOPS: Record<JourneyStopId, StopContent> = {
     title: { en: 'Portal vein', ru: 'Воротная вена' },
     caption: fact(
       'Blood from the gut carries what you absorbed {fromFood} to the liver first. Fats skip this route and travel in the lymph.',
-      'Кровь от кишечника сначала несёт всё, что всосалось {fromFood}, в печень. Жиры идут в обход, по лимфе.',
+      'Кровь от кишечника сначала несёт вещества {fromFood} в печень. Жиры идут в обход, по лимфе.',
       [SRC.niddkDigestion],
     ),
   },
@@ -91,7 +91,7 @@ export const JOURNEY_STOPS: Record<JourneyStopId, StopContent> = {
     title: { en: 'Placenta', ru: 'Плацента' },
     caption: fact(
       "Your blood washes around the placenta's tiny villi. Much of what came {fromFood} crosses to the baby, but the two bloods never mix.",
-      'Ваша кровь омывает крошечные ворсинки плаценты. Многое из того, что пришло {fromFood}, переходит к малышу, но кровь мамы и малыша не смешивается.',
+      'Ваша кровь омывает крошечные ворсинки плаценты. Многое из того, что пришло {fromFood}, переходит к малышу, но ваша кровь и кровь малыша не смешиваются.',
       [SRC.nhsWeek14, SRC.nhsWeek8],
       'NHS confirms the bloods come into close contact but do not mix, and calls the placenta\'s growths "little branches". "Villi" is textbook anatomy no opened allowed page names.',
     ),

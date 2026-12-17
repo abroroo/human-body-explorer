@@ -144,7 +144,7 @@ export const FOODS: Record<FoodId, Food> = {
     journey: ['iron', 'aminoAcids'],
     note: fact(
       'Cook beef thoroughly. Raw, undercooked or cured meat carries a small risk of toxoplasmosis, an infection best avoided in pregnancy.',
-      'Хорошо прожаривайте говядину. Сырое, недожаренное или вяленое мясо несёт небольшой риск токсоплазмоза, а этой инфекции в беременность лучше избегать.',
+      'Готовьте говядину до полной готовности. Сырое, недоготовленное или вяленое мясо несёт небольшой риск токсоплазмоза, а этой инфекции во время беременности лучше избегать.',
       [SRC.nhsFoodsToAvoid],
       'Regional nuance: the NHS accepts whole steaks cooked well on the outside; US advice uses internal temperatures. "Thoroughly" is the cautious common ground.',
     ),

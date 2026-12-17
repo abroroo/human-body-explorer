@@ -20,7 +20,7 @@ const use = (substance: SubstanceId, part: BabyPart, text: Fact): NutrientUse =>
 // Uses that hold at every key week; week entries below reuse them or give a week-specific line.
 const IRON_BLOOD = fact(
   'Iron {fromFood} helps make red blood cells, for you and for the baby.',
-  'Железо {fromFood} помогает образовывать эритроциты и вам, и малышу.',
+  'Железо {fromFood} нужно для образования эритроцитов — и у вас, и у малыша.',
   [SRC.nhsVitamins],
 )
 const AMINO_CELLS = fact(
@@ -255,7 +255,7 @@ export const WEEKS: Record<KeyWeek, WeekContent> = {
         'blood',
         fact(
           "Bone marrow is starting to make the baby's blood cells. Iron {fromFood} helps make red blood cells.",
-          'Костный мозг малыша начинает вырабатывать клетки крови. Железо {fromFood} помогает образовывать эритроциты.',
+          'Костный мозг малыша начинает вырабатывать клетки крови. Железо {fromFood} нужно для образования эритроцитов.',
           [SRC.mlpFetalDevelopment, SRC.nhsVitamins],
         ),
       ),

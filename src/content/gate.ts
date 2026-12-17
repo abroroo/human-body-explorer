@@ -68,7 +68,7 @@ export const GATE_FACTS: Record<GateSubstanceId, GateFact> = {
     crosses: 'yes',
     caption: fact(
       'Alcohol passes freely to the baby, whose liver cannot process it yet. No amount is known to be safe, so the safest choice is not to drink.',
-      'Алкоголь свободно проходит к малышу, а его печень ещё не может его перерабатывать. Безопасной дозы не известно, поэтому лучше не пить совсем.',
+      'Алкоголь свободно проходит к малышу, а его печень ещё не может его перерабатывать. Безопасная доза алкоголя не установлена, поэтому лучше не пить совсем.',
       [SRC.nhsAlcohol, SRC.niaaaFasd],
     ),
   },
