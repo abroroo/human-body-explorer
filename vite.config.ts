@@ -1,15 +1,41 @@
 import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
-import { COLOR } from './src/design/tokens'
+import { silhouetteSvg } from './src/app/ui/silhouette'
+import { COLOR, DURATION } from './src/design/tokens'
 
 const NAME = 'Inside Nine'
 const DESCRIPTION = 'Follow a meal to the baby, week by week. A calm guide to what happens inside, private on your phone.'
 
-/** index.html takes its colours from the design tokens, so the first paint matches the app. */
+/**
+ * index.html takes its colours from the design tokens, and its first paint is the shell's loading
+ * state (the softly lit silhouette and a quiet progress line), drawn before any script runs; React
+ * replaces it with the same picture.
+ */
+const firstPaint = () =>
+  `<div class="app-first-static"><div class="app-first-body">${silhouetteSvg({ key: COLOR.keyLight, rim: COLOR.rimLight, bg: COLOR.bg })}</div><div class="app-first-line"><span></span></div></div>`
+const firstPaintCss = () =>
+  [
+    `#root>.app-first-static{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 7vh);height:46vh;aspect-ratio:2/3;transform:translateX(-50%)}`,
+    `#root>.app-first-static .app-first-body,#root>.app-first-static svg{display:block;width:100%;height:100%}`,
+    `#root>.app-first-static .app-first-line{position:absolute;left:50%;bottom:-2px;width:96px;height:2px;margin-left:-48px;overflow:hidden;border-radius:999px;background:${COLOR.line}}`,
+    `#root>.app-first-static .app-first-line span{position:absolute;top:0;bottom:0;width:30%;background:${COLOR.accent};opacity:.75;animation:fp-drift ${DURATION.scene * 1.5}s linear infinite}`,
+    `@keyframes fp-drift{from{left:-30%}to{left:100%}}`,
+    `@media (prefers-reduced-motion:reduce){#root>.app-first-static .app-first-line span{animation:none;left:35%}}`,
+  ].join('')
 const tokenHtml = (): Plugin => ({
   name: 'inside-nine-token-html',
-  transformIndexHtml: (html) => html.replaceAll('%COLOR_BG%', COLOR.bg).replaceAll('%COLOR_BABY%', COLOR.baby).replaceAll('%APP_DESCRIPTION%', DESCRIPTION),
+  // before Vite's own processing, which drops the CSS comment the first-paint rules replace
+  transformIndexHtml: {
+    order: 'pre',
+    handler: (html: string) =>
+      html
+        .replaceAll('%COLOR_BG%', COLOR.bg)
+        .replaceAll('%COLOR_BABY%', COLOR.baby)
+        .replaceAll('%APP_DESCRIPTION%', DESCRIPTION)
+        .replace('/* %FIRST_PAINT_CSS% */', firstPaintCss())
+        .replace('<div id="root"></div>', `<div id="root">${firstPaint()}</div>`),
+  },
 })
 
 export default defineConfig({

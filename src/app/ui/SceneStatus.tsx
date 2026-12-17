@@ -3,7 +3,10 @@ import { onCameraJump } from '../../core/camera'
 import { UI } from '../../core/i18n'
 import { useApp } from '../../core/store'
 import { useLoadStatus } from '../../shared/selectors'
+import { COLOR, DURATION } from '../../design/tokens'
 import { APP_UI, t } from '../i18n'
+import { Presence } from './Presence'
+import { silhouetteSvg } from './silhouette'
 import './status.css'
 
 /** Whether this browser can draw the scene at all (checked once). */
@@ -16,9 +19,13 @@ export const hasWebGL = (() => {
   }
 })()
 
+/** The silhouette gives way to the real body slowly, a scene fade. */
+const EXIT_SLOW_MS = Math.round(DURATION.gentle * 1000)
+
 /**
- * The scene's own states, over the canvas: a soft glow with honest progress while the body streams
- * in (the screens are already usable), a calm error with a way forward, and the no-WebGL message.
+ * The scene's own states, over the canvas: the silhouette with a quiet progress line while the body
+ * streams in (the screens are already usable), a calm error with a way forward, and the no-WebGL
+ * message.
  */
 export function SceneStatus() {
   const lang = useApp((s) => s.lang)
@@ -44,18 +51,36 @@ export function SceneStatus() {
     )
   }
 
-  if (status.kind === 'ready') return null
-  // bytes received is the honest measure when the host compresses the file and sends no length
-  const amount =
-    status.total > 0 && status.received <= status.total
-      ? `${Math.round((status.received / status.total) * 100)} %`
-      : `${(status.received / 1e6).toFixed(1)} MB`
   return (
-    <div className="app-status app-status--loading" role="status">
-      <span className="app-status-glow" aria-hidden="true" />
-      <p className="app-caption app-muted">
-        {t(APP_UI.preparing, lang)} <span className="app-num">{amount}</span>
-      </p>
+    <Presence show={status.kind === 'loading'} exitMs={EXIT_SLOW_MS}>
+      <FirstPaint received={status.kind === 'loading' ? status.received : 0} total={status.kind === 'loading' ? status.total : 0} label={t(APP_UI.preparing, lang)} />
+    </Presence>
+  )
+}
+
+const SILHOUETTE = silhouetteSvg({ key: COLOR.keyLight, rim: COLOR.rimLight, bg: COLOR.bg }, 'sp')
+
+/**
+ * While the body streams in: the softly lit silhouette of the first paint (index.html draws the
+ * same before any script runs) and a quiet progress line under it, filling when the size is known,
+ * drifting when it is not. The screens are usable meanwhile.
+ */
+function FirstPaint({ received, total, label }: { received: number; total: number; label: string }) {
+  const known = total > 0 && received <= total
+  const pct = known ? Math.round((received / total) * 100) : undefined
+  return (
+    <div className="app-first-paint">
+      <div className="app-first-body" dangerouslySetInnerHTML={{ __html: SILHOUETTE }} />
+      <div
+        className={`app-first-line ${known ? '' : 'is-drifting'}`}
+        role="progressbar"
+        aria-label={label}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={pct}
+      >
+        <span style={known ? { transform: `scaleX(${(received / total).toFixed(3)})` } : undefined} />
+      </div>
     </div>
   )
 }
