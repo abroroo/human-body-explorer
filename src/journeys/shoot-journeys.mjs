@@ -62,18 +62,21 @@ for (const item of items) {
   )
   for (let i = 0; i < info.steps.length; i++) {
     if (only && !only.includes(i)) continue
-    await page.evaluate(
-      ([i, at]) => {
-        const s = window.__app.getState()
-        s.setStep(i)
-        s.setPlaying(false)
-        setTimeout(() => {
-          window.__fx.clock.t = window.__fx.clock.duration * at
-        }, 30)
-      },
-      [i, at],
-    )
+    // play the step very slowly while the camera and the scene's fades settle (fades that follow
+    // the tour clock would freeze half-way if paused at once), then pause at AT of the step
+    await page.evaluate((i) => {
+      const s = window.__app.getState()
+      s.setSpeed(0.02)
+      s.setStep(i)
+      s.setPlaying(true)
+    }, i)
     await page.waitForTimeout(settle)
+    await page.evaluate((at) => {
+      const s = window.__app.getState()
+      s.setPlaying(false)
+      window.__fx.clock.t = window.__fx.clock.duration * at
+    }, at)
+    await page.waitForTimeout(400)
     // a meal step is named by its stop, a question step by its role (beat, whenToCall)
     const stop = info.stops.filter((s) => s.step <= i).pop()?.id ?? info.steps[i]
     const name = `${kind}-${id}-w${week}-${String(i).padStart(2, '0')}-${stop}${env.SUFFIX ?? ''}.jpg`
