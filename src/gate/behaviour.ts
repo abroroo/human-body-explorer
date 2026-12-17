@@ -34,8 +34,14 @@ export interface Transport {
   crossTime: number
   /** sideways wandering while crossing, as a share of the layer thickness */
   wander: number
-  /** share of particles that turn back halfway (diffusion goes both ways) */
+  /** share of particles from the mother's side that turn back halfway through the layer */
   turnBack: number
+  /**
+   * share of particles on the baby's side that diffuse back out to the mother's side. Diffusion goes
+   * both ways: 'free' and 'diffusion' use the same share as turnBack, so the net picture is "crosses
+   * freely, the baby's level follows the mother's", never "the placenta filters some out".
+   */
+  backflow: number
   /** share of particles reaching the layer that get through */
   getsThrough: number
   /** pace on the baby's side relative to the baby's blood (1 = carried off with it) */
@@ -60,12 +66,12 @@ export const LEVEL_SPAN = 8
 export const MODES: Record<GateMechanism, Transport> = {
   facilitated: {
     sites: 'transporters', siteCount: 10, approach: 'drift', passage: 'carried',
-    cadence: 0.85, batch: 1, maxWait: 2.6, crossTime: 0.55, wander: 0, turnBack: 0, getsThrough: 1,
+    cadence: 0.85, batch: 1, maxWait: 2.6, crossTime: 0.55, wander: 0, turnBack: 0, backflow: 0, getsThrough: 1,
     fetalPace: 1, fetalStay: 0, supply: 7, size: 1,
   },
   active: {
     sites: 'pumps', siteCount: 4, approach: 'drift', passage: 'pumped',
-    cadence: 1.35, batch: 3, maxWait: 2.8, crossTime: 0.24, wander: 0, turnBack: 0, getsThrough: 1,
+    cadence: 1.35, batch: 3, maxWait: 2.8, crossTime: 0.24, wander: 0, turnBack: 0, backflow: 0, getsThrough: 1,
     fetalPace: 0.55, fetalStay: 0, supply: 5, size: 1,
     // "pumped uphill: the baby's level ends higher than the mother's"
     levels: { mother: [1, 0.92, 0.82, 0.74, 0.68], baby: [0, 0.38, 0.66, 0.84, 0.92] },
@@ -73,34 +79,34 @@ export const MODES: Record<GateMechanism, Transport> = {
   // each passing particle is caught or carried on: few queue, the picking-out shows
   selective: {
     sites: 'dedicated', siteCount: 3, approach: 'pluck', passage: 'carried',
-    cadence: 0.36, batch: 1, maxWait: 1.1, crossTime: 0.6, wander: 0, turnBack: 0, getsThrough: 1,
+    cadence: 0.36, batch: 1, maxWait: 1.1, crossTime: 0.6, wander: 0, turnBack: 0, backflow: 0, getsThrough: 1,
     fetalPace: 1, fetalStay: 0, supply: 5, size: 1.05,
   },
   diffusion: {
     sites: 'anywhere', siteCount: 0, approach: 'drift', passage: 'wander',
-    cadence: 0, batch: 1, maxWait: 0, crossTime: 0.4, wander: 0.5, turnBack: 0.1, getsThrough: 1,
+    cadence: 0, batch: 1, maxWait: 0, crossTime: 0.4, wander: 0.5, turnBack: 0.1, backflow: 0.1, getsThrough: 1,
     fetalPace: 1, fetalStay: 0, supply: 9, size: 0.8,
   },
   free: {
     sites: 'anywhere', siteCount: 0, approach: 'drift', passage: 'wander',
-    cadence: 0, batch: 1, maxWait: 0, crossTime: 0.95, wander: 0.9, turnBack: 0.28, getsThrough: 1,
+    cadence: 0, batch: 1, maxWait: 0, crossTime: 1.4, wander: 1, turnBack: 0.1, backflow: 0.1, getsThrough: 1,
     fetalPace: 1, fetalStay: 0, supply: 7, size: 0.9,
     // "crosses freely": the baby's level climbs to close to the mother's
     levels: { mother: [1, 1, 1, 1, 1], baby: [0, 0.5, 0.75, 0.86, 0.9] },
   },
   late: {
     sites: 'transporters', siteCount: 6, approach: 'drift', passage: 'vesicle',
-    cadence: 2.4, batch: 1, maxWait: 3, crossTime: 2.2, wander: 0, turnBack: 0, getsThrough: 1,
+    cadence: 2.4, batch: 1, maxWait: 3, crossTime: 2.2, wander: 0, turnBack: 0, backflow: 0, getsThrough: 1,
     fetalPace: 1, fetalStay: 0, supply: 2, size: 1.3,
   },
   blocked: {
     sites: 'anywhere', siteCount: 0, approach: 'drift', passage: 'bounce',
-    cadence: 0, batch: 1, maxWait: 0, crossTime: 0.5, wander: 0, turnBack: 0, getsThrough: 0,
+    cadence: 0, batch: 1, maxWait: 0, crossTime: 0.5, wander: 0, turnBack: 0, backflow: 0, getsThrough: 0,
     fetalPace: 1, fetalStay: 0, supply: 5, size: 1.6,
   },
   rare: {
     sites: 'anywhere', siteCount: 0, approach: 'drift', passage: 'bounce',
-    cadence: 0, batch: 1, maxWait: 0, crossTime: 0.5, wander: 0, turnBack: 0, getsThrough: 0.05,
+    cadence: 0, batch: 1, maxWait: 0, crossTime: 0.5, wander: 0, turnBack: 0, backflow: 0, getsThrough: 0.05,
     fetalPace: 1, fetalStay: 0, supply: 5, size: 1.3,
   },
 }
@@ -130,7 +136,7 @@ export const GATE_TUNING: Record<GateSubstanceId, Partial<Transport>> = {
  */
 export const NEUTRAL: Transport = {
   sites: 'anywhere', siteCount: 0, approach: 'drift', passage: 'carried',
-  cadence: 0, batch: 1, maxWait: 0, crossTime: 0.7, wander: 0, turnBack: 0, getsThrough: 1,
+  cadence: 0, batch: 1, maxWait: 0, crossTime: 0.7, wander: 0, turnBack: 0, backflow: 0, getsThrough: 1,
   fetalPace: 1, fetalStay: 0, supply: 4, size: 1,
 }
 

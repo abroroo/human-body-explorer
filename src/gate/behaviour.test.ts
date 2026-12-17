@@ -43,6 +43,14 @@ describe('substance behaviour table', () => {
     for (const id of GATE_SUBSTANCES) expect(behaviourOf(id).transport.getsThrough).toBe(1)
   })
 
+  it('only two-way diffusion sends particles back from the baby side, in the same share it turns them back', () => {
+    for (const m of MECHANISMS) {
+      const t = MODES[m]
+      if (t.passage === 'wander') expect(t.backflow).toBe(t.turnBack)
+      else expect(t.backflow).toBe(0)
+    }
+  })
+
   describe('matches the spec table row by row', () => {
     it('glucose: a steady stream carried by transporters', () => {
       const t = behaviourOf('glucose').transport
@@ -81,12 +89,15 @@ describe('substance behaviour table', () => {
       expect(t.levels).toBeUndefined()
     })
 
-    it('caffeine and alcohol: cross freely anywhere, the baby climbing close to the mother', () => {
+    it('caffeine and alcohol: cross freely anywhere, both ways alike, the baby climbing close to the mother', () => {
       for (const id of ['caffeine', 'alcohol'] as const) {
         const t = behaviourOf(id).transport
         expect(t.sites).toBe('anywhere')
         expect(t.passage).toBe('wander')
         expect(t.wander).toBeGreaterThan(0)
+        // as many go back from the baby's side as turn back on the mother's: never "filtered out"
+        expect(t.backflow).toBe(t.turnBack)
+        expect(t.turnBack).toBeLessThanOrEqual(0.12)
         const m = last(t.levels!.mother), b = last(t.levels!.baby)
         expect(b).toBeLessThanOrEqual(m)
         expect(m - b).toBeLessThan(0.15)

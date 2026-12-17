@@ -11,7 +11,7 @@ import type { CrossingSite } from './villus'
  *
  * Allocation-free per frame: typed arrays sized once, module-level scratch vectors.
  */
-export const PHASE = { free: 0, bloom: 1, approach: 2, queue: 3, cross: 4, inside: 5, leave: 6, pass: 7 } as const
+export const PHASE = { free: 0, bloom: 1, approach: 2, queue: 3, cross: 4, inside: 5, leave: 6, pass: 7, back: 8 } as const
 
 /** speed of the mother's blood carrying a substance to the layer (units/s) */
 const APPROACH_SPEED = 0.8
@@ -20,6 +20,8 @@ export const FETAL_SPEED = 0.3
 const PASS_TIME = 2.6
 /** seconds a particle takes into the capillary before its own pace on the baby's side applies */
 const INTO_VESSEL = 0.45
+/** about how long a particle that diffuses back stays on the baby's side first (s) */
+const BACK_AFTER = 0.9
 /** spacing of a queue of particles waiting at a transporter */
 const QUEUE_SPACE = 0.034
 const LEAVE_TIME = 1.4
@@ -79,6 +81,8 @@ export class GateSim {
   readonly seed: Float32Array
   readonly through: Uint8Array
   readonly turn: Uint8Array
+  /** diffuses back out from the baby's side (two-way diffusion) */
+  readonly goesBack: Uint8Array
   readonly queueK: Float32Array
   readonly p0: Float32Array
   readonly c1: Float32Array
@@ -108,6 +112,8 @@ export class GateSim {
   private rand: () => number
   /** test hook: called when a particle starts through the layer */
   onCross: ((i: number, site: number, t: number) => void) | null = null
+  /** test hook: called when a particle starts back out from the baby's side */
+  onBack: ((i: number, site: number, t: number) => void) | null = null
 
   constructor(geo: SimGeometry, capacity: number, rand: () => number = Math.random) {
     this.geo = geo
@@ -124,6 +130,7 @@ export class GateSim {
     this.seed = new Float32Array(n)
     this.through = new Uint8Array(n)
     this.turn = new Uint8Array(n)
+    this.goesBack = new Uint8Array(n)
     this.queueK = new Float32Array(n)
     this.p0 = new Float32Array(n * 3)
     this.c1 = new Float32Array(n * 3)
@@ -197,10 +204,11 @@ export class GateSim {
       if (opts.cloud) this.spawnBloom(i, k, opts.cloud, j / Math.max(1, n - 1))
       else this.spawnFromBlood(i, k, -this.rand() * 2.2)
     }
-    const onCross = this.onCross
-    this.onCross = null
+    const onCross = this.onCross, onBack = this.onBack
+    this.onCross = this.onBack = null
     for (let w = opts.prewarm ?? 0; w > 0; w -= 1 / 30) this.step(1 / 30)
     this.onCross = onCross
+    this.onBack = onBack
   }
 
   /** advance by dt seconds (already scaled by the caller for pause / reduced motion) */
@@ -354,6 +362,7 @@ export class GateSim {
     this.site[i] = s
     this.through[i] = r() < tr.getsThrough ? 1 : 0
     this.turn[i] = tr.passage === 'wander' && r() < tr.turnBack ? 1 : 0
+    this.goesBack[i] = !this.turn[i] && r() < tr.backflow ? 1 : 0
     const st = this.geo.sites[s]
     // a first estimate of the target to size the trip, then the booked place in the queue
     A.set(this.p0[o], this.p0[o + 1], this.p0[o + 2])
@@ -455,9 +464,23 @@ export class GateSim {
     }
     const ph2 = this.phase[i]
     if (ph2 === PHASE.inside) {
-      const u = this.insideU(i, now - this.t0[i], tr)
-      const stayOver = tr.fetalStay > 0 && now - this.t0[i] > tr.fetalStay + FADE_OUT
-      if (u >= 1 || stayOver) this.phase[i] = PHASE.free
+      const tIn = now - this.t0[i]
+      const u = this.insideU(i, tIn, tr)
+      const stayOver = tr.fetalStay > 0 && tIn > tr.fetalStay + FADE_OUT
+      if (this.goesBack[i] && tIn > BACK_AFTER * (0.6 + this.seed[i])) {
+        // two-way diffusion: from where it is now, back across the layer to the mother's side
+        this.p0[o] = this.pos[o]
+        this.p0[o + 1] = this.pos[o + 1]
+        this.p0[o + 2] = this.pos[o + 2]
+        this.phase[i] = PHASE.back
+        this.t0[i] = now
+        this.dur[i] = tr.crossTime * (0.75 + this.seed[i] * 0.6)
+        if (this.onBack) this.onBack(i, this.site[i], now)
+      } else if (u >= 1 || stayOver) this.phase[i] = PHASE.free
+    } else if (ph2 === PHASE.back && now - this.t0[i] >= this.dur[i]) {
+      this.phase[i] = PHASE.leave
+      put(this.p0, o, this.geo.sites[this.site[i]].out)
+      this.t0[i] = now
     } else if (ph2 === PHASE.leave && now - this.t0[i] >= LEAVE_TIME) this.phase[i] = PHASE.free
     else if (ph2 === PHASE.pass && now - this.t0[i] >= this.dur[i]) this.phase[i] = PHASE.free
   }
@@ -546,6 +569,13 @@ export class GateSim {
           A.x += 0.004 * Math.sin(now * 1.3 + seed * 20)
           A.y += 0.004 * Math.sin(now * 1.1 + seed * 11)
         } else if (u > 0.9) size *= Math.max(0, (1 - u) / 0.1)
+      } else if (ph === PHASE.back) {
+        const f = Math.min(1, (now - this.t0[i]) / Math.max(0.01, this.dur[i]))
+        A.set(this.p0[o], this.p0[o + 1], this.p0[o + 2]).lerp(st.out, f)
+        if (tr.wander > 0) {
+          TAN.crossVectors(st.face, st.normal).normalize()
+          A.addScaledVector(TAN, 0.055 * tr.wander * Math.sin(seed * 31 + f * 9) * Math.sin(Math.PI * f))
+        }
       } else if (ph === PHASE.pass) {
         const f = Math.min(1, Math.max(0, (now - this.t0[i]) / this.dur[i]))
         bez(this.p0, this.c1, this.c2, this.p3, o, f, A)

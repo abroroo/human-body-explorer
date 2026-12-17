@@ -85,6 +85,24 @@ describe('gate simulation', () => {
     expect(Array.from(sim.siteKind).every((k) => k === -1)).toBe(true)
   })
 
+  it('free diffusion goes both ways: some turn back on the way in, as many diffuse back out', () => {
+    const sim = new GateSim(geo, 150, seeded(11))
+    sim.configure([behaviourOf('alcohol')])
+    let backs = 0, crossings = 0, turns = 0
+    sim.onBack = () => backs++
+    sim.onCross = (i) => {
+      crossings++
+      if (sim.turn[i]) turns++
+    }
+    sim.start({ cloud: null, loop: true, firstWave: 40 })
+    for (let t = 0; t < 20; t += 1 / 60) sim.step(1 / 60)
+    expect(backs).toBeGreaterThan(0)
+    expect(turns).toBeGreaterThan(0)
+    // the two shares are alike, and most of what arrives crosses: "freely"
+    expect(Math.abs(backs - turns)).toBeLessThan(Math.max(6, 0.6 * turns))
+    expect(turns / crossings).toBeLessThan(0.2)
+  })
+
   it('caffeine lingers on the baby side longer than alcohol', () => {
     const c = run([behaviourOf('caffeine')], 14).maxInside
     const a = run([behaviourOf('alcohol')], 14).maxInside
