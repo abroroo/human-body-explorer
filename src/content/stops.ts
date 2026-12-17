@@ -75,8 +75,8 @@ export const JOURNEY_STOPS: Record<JourneyStopId, StopContent> = {
     id: 'uterineArtery',
     title: { en: 'Uterine artery', ru: 'Маточная артерия' },
     caption: fact(
-      'Branches of your arteries reach the womb. The uterine arteries carry your blood to the placenta.',
-      'Ветви артерий подходят к матке. Маточные артерии несут вашу кровь к плаценте.',
+      "The uterine arteries carry your blood to the womb. The placenta, attached to the womb's wall, fills with this blood.",
+      'Маточные артерии несут вашу кровь к матке. Плацента, прикреплённая к её стенке, наполняется этой кровью.',
       [SRC.mlpUterineArtery, SRC.nhsWeek14],
     ),
     early: fact(

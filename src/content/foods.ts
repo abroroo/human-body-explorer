@@ -174,8 +174,8 @@ export const FOODS: Record<FoodId, Food> = {
     ],
     journey: ['calcium', 'iodine'],
     note: fact(
-      'Choose pasteurised milk. Unpasteurised milk can carry listeria, an infection that can cause miscarriage or make a newborn very unwell.',
-      'Выбирайте пастеризованное молоко. В непастеризованном могут быть листерии, а листериоз может привести к выкидышу или тяжёлой болезни новорождённого.',
+      'Choose pasteurised milk. Unpasteurised milk can carry listeria bacteria. The infection, listeriosis, can cause miscarriage or stillbirth, or make a newborn very unwell.',
+      'Выбирайте пастеризованное молоко. В непастеризованном могут быть бактерии листерии. Вызываемая ими инфекция, листериоз, может привести к выкидышу или мертворождению либо к тяжёлой болезни новорождённого.',
       [SRC.nhsFoodsToAvoid],
     ),
   },

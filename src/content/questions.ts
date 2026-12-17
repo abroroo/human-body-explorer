@@ -16,8 +16,8 @@ export const QUESTIONS: Record<QuestionId, BodyQuestion> = {
     beats: [
       {
         text: {
-          en: 'Pregnancy hormones relax the muscle between your stomach and food pipe, so acid can rise and burn.',
-          ru: 'Гормоны беременности расслабляют мышцу между желудком и пищеводом, и кислота может подниматься и обжигать.',
+          en: 'The muscle between your stomach and food pipe can relax in pregnancy, letting acid come back up. Hormone changes play a part too.',
+          ru: 'Во время беременности мышца между желудком и пищеводом может расслабляться, и кислота поднимается вверх. Свою роль играют и гормональные изменения.',
         },
         targets: ['stomach', 'esophagus'],
       },
@@ -97,8 +97,8 @@ export const QUESTIONS: Record<QuestionId, BodyQuestion> = {
       },
     ],
     whenToCall: fact(
-      'Call your midwife or doctor urgently if it comes with fever, bleeding or pain when peeing, or could be labour. Numb legs, bottom or genitals: call an ambulance.',
-      'Срочно свяжитесь с врачом или акушеркой, если боль сопровождается температурой, кровотечением, болью при мочеиспускании или похожа на начало родов. Если онемели ноги, ягодицы или половые органы, вызывайте скорую.',
+      'Call your midwife or doctor urgently with fever, bleeding, pain when peeing, side pain under the ribs, or possible early labour. Numb legs, bottom or genitals: call an ambulance.',
+      'Срочно свяжитесь с врачом или акушеркой при температуре, кровотечении, боли при мочеиспускании, боли в боку под рёбрами или признаках преждевременных родов. Онемели ноги, ягодицы или половые органы: вызывайте скорую.',
       [SRC.nhsBackPain],
     ),
     sources: [SRC.nhsBackPain, SRC.nhsWeek28],
