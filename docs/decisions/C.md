@@ -234,6 +234,28 @@ Format: `docs/DECISIONS.md`. Code: `src/journeys/`.
   camera's flight).
 - Medical claims: none of C's own.
 
+## C-019 · The pregnancy half framed on B's anatomy
+- Date: 2026-12-18 · Owner: C · Status: accepted
+- Decision:
+  - Uterine artery: a sphere holding the whole uterus, both arteries, the aortic bifurcation and
+    where the legs' arteries go on, seen from the mother's front (`[0.3, 0.12, 1]`).
+  - Cord: a sphere holding the whole cord, the placenta's middle and the umbilicus, seen from the
+    front and from the side of the placenta's face, so the baby does not stand in front of it.
+  - Baby: B's `fetusBounds(week)`, at `radius / sin(min(fovY, fovX) / 2)` from its middle (B's
+    rule), seen from the face's side drawn toward the mother's front and a little from above.
+  - Ending: a sphere holding the part it names, the baby's heart and the umbilicus (the blood's way
+    and where the particles come in), at least two thirds of the baby's, seen from the front and
+    the part's side; for the fallback ending most of the baby.
+  - Cord and baby steps ghost the mother's organs (0.05) and hide her spine and pelvis.
+  - Placental villus: D's `villusCamera(week)`; the gut villus keeps the same view (agreed with D,
+    who owns the shared framing; a test keeps them equal).
+- Why: review on B's real anatomy: the baby close-ups filled the frame with a blob at weeks 8 and
+  40 and lost the part and the particles; the late cord was tiny behind the baby; the early
+  uterine-artery frame put the small, low uterus at the bottom edge under its labels.
+- Not toward the face alone: B's face direction points at the mother's back early and up toward
+  her ribs late, where the placenta or her organs would stand between camera and baby.
+- State added: none.
+
 ## Route simplifications (for the clinical and anatomy reviews)
 
 - The lymph vessels (intestinal trunks, cisterna chyli, thoracic duct, its arch into the left

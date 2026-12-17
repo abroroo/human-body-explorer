@@ -69,6 +69,12 @@ export function aorticBifurcation(): [number, number] {
   return bifurcationMemo
 }
 
+/** the point where the aorta parts into the two common iliac arteries */
+export function aorticBifurcationPoint(): Vec3 {
+  const p = line('aortaToRightIliac').at(aorticBifurcation()[0], new THREE.Vector3())
+  return [p.x, p.y, p.z]
+}
+
 /**
  * Branches of the abdominal aorta above the pelvis (centerline, share of the passing particles that
  * turn off). Drawn fainter and ending in their organs, so the uterine arteries read as one branch

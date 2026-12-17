@@ -1,7 +1,8 @@
 import { line } from '../core/centerlines'
-import { placentaVillusAt } from '../gate'
+import type { Vec3 } from '../core/types'
+import { villusCamera } from '../gate'
 import { leftHeart } from '../systems/circulatory/routes'
-import { pregnancyLayout } from '../pregnancy/layout'
+import { fetusBounds, pregnancyLayout } from '../pregnancy/layout'
 import { SUBSTANCE_INFO } from '../shared/substances'
 import { fillL10n } from '../shared/text'
 import { JOURNEY_STOP_IDS, type Fact, type Food, type Journey, type JourneyStopId, type L10n, type PregnancyLayout, type StopContent, type SubstanceId } from '../shared/types'
@@ -10,8 +11,8 @@ import absorptionTour from '../tours/data/02-absorption'
 import portalTour from '../tours/data/03-portal'
 import circulationTour from '../tours/data/04-circulation'
 import type { EffectSpec, TourStep } from '../tours/types'
-import { AORTA_BRANCHES, ensureFlow } from './flows'
-import { boxAround, boxOf, displaced, FLIGHT_SMOOTH, frameBox, organBox, samplePath, unionBoxes } from './framing'
+import { aorticBifurcationPoint, ensureFlow } from './flows'
+import { blend, boxOf, cross, displaced, FLIGHT_SMOOTH, frameBox, frameSphere, organBox, samplePath, sphereOf, unionBoxes } from './framing'
 import { JOURNEY_UI } from './i18n'
 import { FLOW, journeyWeek, mealJourneyId, type BabyTarget } from './ids'
 import { AWAY_FROM_BABY, BLOOD_RICH, HEART_LOOK, LYMPH_COLOR, LYMPH_LABEL, LYMPH_LABEL_AT, PREGNANCY_CONTEXT, VILLUS_CENTRE, VILLUS_MAG, VILLUS_VIEW } from './look'
@@ -122,6 +123,9 @@ function lymphRoad(subs: SubstanceId[], named = true): EffectSpec[] {
 const portalRoad = (subs: SubstanceId[]) => substanceFlow(FLOW.portal, subs, { perSubstance: 110, size: 0.017, speed: 0.4 })
 
 const clamp = (x: number, a: number, b: number) => Math.min(b, Math.max(a, x))
+/** the viewer's side of the mother (her front, a little from her left and above) and straight up */
+const FRONT: Vec3 = [0.3, 0.12, 1]
+const UP: Vec3 = [0, 1, 0]
 
 // --- one recipe per stop ---------------------------------------------------------------------------
 
@@ -232,9 +236,12 @@ export const STOP_RECIPES: Record<JourneyStopId, StopRecipe> = {
     glancePriority: 6,
     steps: (c) => {
       const L = c.layout
-      // both arteries and the placenta, with the aorta's other branches above them in view
-      const branchOrigins = AORTA_BRANCHES.map((b) => samplePath(line(b.line), 1)[0])
-      const box = boxOf([...samplePath(L.uterineArteries[0]), ...samplePath(L.uterineArteries[1]), L.placenta.center, ...branchOrigins])
+      // the whole uterus with both arteries, from where the aorta parts to where the legs' arteries
+      // go on (most of the blood): the uterine arteries read as one branch among several
+      const { center: uc, radii } = L.uterus
+      const uterus: Vec3[] = [0, 1, 2].flatMap((a) => [-1, 1].map((sg) => uc.map((v, i) => v + (i === a ? sg * radii[i] : 0)) as Vec3))
+      const legs = ['aortaToRightIliac', 'aortaToLeftIliac'].map((n) => samplePath(line(n), 1)[1])
+      const view = sphereOf([...uterus, ...samplePath(L.uterineArteries[0]), ...samplePath(L.uterineArteries[1]), aorticBifurcationPoint(), ...legs])
       const lumen = (L.uterineArteries[0].radiusAt(0.5) + L.uterineArteries[1].radiusAt(0.5)) / 2
       const size = clamp(lumen * 0.55, 0.006, 0.018)
       // before about week 12 the placenta's blood supply is still forming: a trickle, not a stream
@@ -242,7 +249,7 @@ export const STOP_RECIPES: Record<JourneyStopId, StopRecipe> = {
       const speed = c.early ? 0.5 : 0.85
       return [
         {
-          camera: frameBox(box, [0.45, 0.12, 1], 0.72),
+          camera: frameSphere(view, FRONT, 0.92),
           systems: ['circulatory'],
           show: ['kidneys'],
           hide: ['heart', 'spleen', 'pulmonaryArteries', 'pulmonaryVeins', 'portalVein', 'mesentericVeins', 'splenicVein', 'hepaticVeins', ...PREGNANCY_CONTEXT],
@@ -266,7 +273,8 @@ export const STOP_RECIPES: Record<JourneyStopId, StopRecipe> = {
     glancePriority: 10,
     steps: (c) => [
       {
-        camera: { target: placentaVillusAt(c.week), ...VILLUS_VIEW, smooth: FLIGHT_SMOOTH },
+        // D owns the shared villus framing: the placental villus from its centre, like the gut villus
+        camera: { ...villusCamera(c.week), smooth: FLIGHT_SMOOTH },
         micro: 'placenta',
         effects: [{ type: 'gate:villus', substances: c.substances, mag: VILLUS_MAG }],
       },
@@ -278,16 +286,19 @@ export const STOP_RECIPES: Record<JourneyStopId, StopRecipe> = {
     glancePriority: 4,
     steps: (c) => {
       const L = c.layout
-      // the whole cord, from the placenta's disc to the baby's belly
-      const box = unionBoxes([boxOf([...samplePath(L.cord), L.fetus.umbilicus]), boxAround(L.placenta.center, [L.placenta.radius, L.placenta.radius, L.placenta.radius])])
+      // the cord across the frame from the placenta's disc to the baby's belly, seen from the front
+      // and from the side of the placenta's face, so the baby does not stand in front of it
+      let side = cross(L.placenta.normal, [0, 1, 0])
+      if (side[0] * FRONT[0] + side[2] * FRONT[2] < 0) side = [-side[0], -side[1], -side[2]]
+      const view = sphereOf([...samplePath(L.cord), L.placenta.center, L.fetus.umbilicus])
       const size = clamp(L.cord.radiusAt(0.5) * 0.5, 0.004, 0.016)
       return [
         {
-          camera: frameBox(box, [0.3, 0.1, 1], 0.8),
-          systems: [],
+          camera: frameSphere(view, blend([FRONT, 1], [side, 0.8], [UP, 0.3]), 0.95),
           hide: ['uterineArteries', ...PREGNANCY_CONTEXT],
           focus: ['cord', 'placenta'],
-          xray: { uterus: 0.15, fetus: 0.5 },
+          xray: { uterus: 0.12, placenta: 0.45, fetus: 0.25 },
+          ghost: 0.05,
           body: 0.12,
           labels: ['cord', 'placenta'],
           effects: [substanceFlow(FLOW.cord(c.week), c.substances, { perSubstance: 60, size, speed: 0.45, deform: false })],
@@ -302,18 +313,30 @@ export const STOP_RECIPES: Record<JourneyStopId, StopRecipe> = {
     steps: (c) => {
       const L = c.layout
       const size = clamp(L.fetus.length * 0.007, 0.003, 0.012)
-      const half = L.fetus.length * 0.5
-      const whole = frameBox(boxAround(L.fetus.center, [half, half, half]), [0.25, 0.1, 1], 0.85)
-      // the ending pushes in on the part the baby is building, where the named substance arrives
-      const close = { ...whole, target: L.fetus.parts[c.ending.babyPart], distance: Number(Math.max(0.45, (whole.distance ?? 1) * 0.6).toFixed(3)) }
+      // B's bounds hold the whole curled baby. Seen from its face's side and a little from above,
+      // drawn toward the mother's front: the face alone can point at her back (early) or her ribs
+      // (late), where the placenta or her organs would stand between
+      const B = fetusBounds(c.week)
+      const whole = frameSphere({ center: B.center, radius: B.radius }, blend([FRONT, 1], [B.face, 0.8], [UP, 0.3]))
+      // the ending closes on the part the baby is building, with the blood's way to it in frame
+      // (the umbilicus, the baby's heart, the part), seen from the front and the part's side
+      const part = L.fetus.parts[c.ending.babyPart]
+      const way = sphereOf([L.fetus.umbilicus, L.fetus.parts.heart, part], B.radius * 0.2)
+      const toPart: Vec3 = [part[0] - B.center[0], part[1] - B.center[1], part[2] - B.center[2]]
+      // from the front and the part's own side, so the part faces the camera
+      const closeDir = blend([FRONT, 1], [toPart, 0.8], [B.face, 0.5], [UP, 0.15])
+      const close = c.ending.substance
+        ? frameSphere({ center: way.center, radius: Math.max(B.radius * 0.65, way.radius) }, closeDir)
+        : // the fallback ending names no substance: the particles spread through the whole baby
+          frameSphere({ center: B.center, radius: B.radius * 0.85 }, closeDir, 0.92)
       const target: BabyTarget = c.ending.substance ? c.ending.babyPart : 'body'
       const arriving = c.ending.substance ? [c.ending.substance] : c.substances
       const inside: Draft = {
         camera: whole,
-        systems: [],
+        ghost: 0.05,
         hide: ['uterineArteries', ...PREGNANCY_CONTEXT],
         focus: ['fetus'],
-        xray: { uterus: 0.1, placenta: 0.35, cord: 0.6 },
+        xray: { uterus: 0.1, placenta: 0.2, cord: 0.6 },
         body: 0.08,
         labels: [],
         effects: [],
