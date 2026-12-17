@@ -6,9 +6,16 @@
   max-height: min(64vh, 560px);
   display: flex;
   flex-direction: column;
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-xl);
   overflow: hidden;
   touch-action: pan-y;
+}
+/* a sheet is the solid raised surface: it separates from the scene by its colour */
+.app-sheet.app-panel {
+  background: var(--color-bg-raised);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: var(--elev-modal);
 }
 
 /* the head row: the grab handle (swipe down to close) and the close button, above the content */

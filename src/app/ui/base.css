@@ -52,7 +52,7 @@
   font-size: var(--type-display-size);
   line-height: var(--type-display-line);
   font-weight: var(--type-display-weight);
-  letter-spacing: -0.02em;
+  letter-spacing: var(--type-display-tracking);
   font-variant-numeric: tabular-nums;
 }
 .app-title {
@@ -60,7 +60,7 @@
   font-size: var(--type-title-size);
   line-height: var(--type-title-line);
   font-weight: var(--type-title-weight);
-  letter-spacing: -0.01em;
+  letter-spacing: var(--type-title-tracking);
   text-wrap: balance;
 }
 .app-lead {
@@ -111,9 +111,9 @@
   background: var(--color-panel);
   border: 1px solid var(--color-line);
   border-radius: var(--radius-lg);
-  -webkit-backdrop-filter: var(--backdrop-panel, blur(20px) saturate(1.2));
-  backdrop-filter: var(--backdrop-panel, blur(20px) saturate(1.2));
-  box-shadow: 0 18px 48px color-mix(in srgb, var(--color-bg) 60%, transparent);
+  -webkit-backdrop-filter: var(--backdrop-panel);
+  backdrop-filter: var(--backdrop-panel);
+  box-shadow: var(--elev-floating);
 }
 
 /* keeps text over the 3D scene readable (WCAG AA) */
@@ -129,12 +129,12 @@
 .app-scrim-top::before {
   top: 0;
   height: calc(100% + var(--space-xxl));
-  background: linear-gradient(to bottom, color-mix(in srgb, var(--color-bg) 88%, transparent) 40%, transparent);
+  background: linear-gradient(to bottom, var(--color-scrim) 40%, transparent);
 }
 .app-scrim-bottom::before {
   bottom: 0;
   height: calc(100% + var(--space-huge));
-  background: linear-gradient(to top, color-mix(in srgb, var(--color-bg) 94%, transparent) 55%, transparent);
+  background: linear-gradient(to top, var(--color-scrim) 55%, transparent);
 }
 
 /* ---------- controls ---------- */
@@ -149,7 +149,7 @@
   padding: 0 var(--space-lg);
   border: 1px solid var(--color-line);
   border-radius: var(--radius-pill);
-  background: color-mix(in srgb, var(--color-text) 7%, transparent);
+  background: var(--color-fill);
   color: var(--color-text);
   font: inherit;
   font-weight: var(--type-title-weight);
@@ -165,13 +165,14 @@
 }
 @media (hover: hover) {
   .app-btn:hover {
-    background: color-mix(in srgb, var(--color-text) 12%, transparent);
+    background: var(--color-fill-strong);
   }
 }
 .app-btn--primary {
   border-color: transparent;
   background: var(--color-accent);
-  color: var(--color-bg);
+  color: var(--color-on-accent);
+  box-shadow: var(--elev-raised);
 }
 @media (hover: hover) {
   .app-btn--primary:hover {
@@ -202,8 +203,8 @@
   border: 1px solid var(--color-line);
   border-radius: var(--radius-pill);
   background: var(--color-panel);
-  -webkit-backdrop-filter: var(--backdrop-panel, blur(16px));
-  backdrop-filter: var(--backdrop-panel, blur(16px));
+  -webkit-backdrop-filter: var(--backdrop-panel);
+  backdrop-filter: var(--backdrop-panel);
   color: var(--color-text);
   cursor: pointer;
   transition:
@@ -218,7 +219,7 @@
   height: 20px;
 }
 .app-shell :focus-visible {
-  outline: 2px solid var(--color-accent-cool);
+  outline: 2px solid var(--color-focus);
   outline-offset: 2px;
 }
 .app-shell button:disabled {
@@ -234,6 +235,7 @@
   height: 6px;
   border-radius: 50%;
   background: var(--color-accent);
+  box-shadow: 0 0 0 3px var(--color-accent-soft);
 }
 
 /* ---------- motion ---------- */
@@ -267,7 +269,7 @@
   animation: app-enter-up var(--dur-base) var(--ease-enter) both;
 }
 .app-presence[data-state='closing'] > * {
-  animation: app-fade-out var(--dur-base-exit, calc(var(--dur-base) * 0.7)) var(--ease-exit) both;
+  animation: app-fade-out var(--dur-base-exit) var(--ease-exit) both;
   pointer-events: none !important;
 }
 
@@ -324,9 +326,9 @@
 /* the way out of the placenta gate (D draws the tray) */
 .app-gate-close {
   position: absolute;
+  z-index: var(--layer-chrome);
   top: calc(env(safe-area-inset-top) + var(--space-md));
   left: calc(env(safe-area-inset-left) + var(--space-lg));
-  z-index: 2;
 }
 
 /* an app update is ready (PWA, registerType: prompt) */
@@ -341,11 +343,5 @@
   padding: var(--space-xs) var(--space-xs) var(--space-xs) var(--space-lg);
   border-radius: var(--radius-pill);
   white-space: nowrap;
-  z-index: 3;
-}
-
-/* low quality: no backdrop blur anywhere (F's --blur-panel does the same once its tokens land) */
-.app-shell[data-quality='low'] * {
-  -webkit-backdrop-filter: none !important;
-  backdrop-filter: none !important;
+  z-index: var(--layer-toast);
 }

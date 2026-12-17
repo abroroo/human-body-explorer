@@ -25,7 +25,7 @@ button:disabled { opacity: 0.4; cursor: default; }
 /* ---------- sidebar ---------- */
 .sidebar {
   position: absolute; top: 12px; left: 12px; bottom: 12px; width: 290px;
-  background: var(--panel); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  background: var(--panel); backdrop-filter: var(--backdrop-panel); -webkit-backdrop-filter: var(--backdrop-panel);
   border: 1px solid var(--line); border-radius: var(--radius);
   display: flex; flex-direction: column; overflow: hidden auto; z-index: 5;
   transition: transform 0.35s ease;
@@ -35,7 +35,7 @@ button:disabled { opacity: 0.4; cursor: default; }
 .side-toggle {
   position: absolute; z-index: 6; top: 22px; left: calc(290px + 18px); width: 30px; height: 40px;
   border-radius: 8px; border: 1px solid var(--line); background: var(--panel); color: inherit; font-size: 17px;
-  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); transition: left 0.35s ease; cursor: pointer;
+  backdrop-filter: var(--backdrop-panel); -webkit-backdrop-filter: var(--backdrop-panel); transition: left 0.35s ease; cursor: pointer;
 }
 .side-toggle.off { left: 12px; }
 .sidebar header { padding: 18px 18px 12px; border-bottom: 1px solid var(--line); }
@@ -88,7 +88,7 @@ button:disabled { opacity: 0.4; cursor: default; }
 /* ---------- info panel ---------- */
 .info-panel {
   position: absolute; top: 12px; right: 12px; width: 330px; max-height: calc(100% - 24px); overflow: auto;
-  background: var(--panel); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  background: var(--panel); backdrop-filter: var(--backdrop-panel); -webkit-backdrop-filter: var(--backdrop-panel);
   border: 1px solid var(--line); border-radius: var(--radius); padding: 18px 20px; z-index: 6;
   animation: slidein 0.3s ease;
 }
@@ -128,7 +128,7 @@ button:disabled { opacity: 0.4; cursor: default; }
 .tour-bar {
   position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%);
   width: min(860px, calc(100% - 330px)); margin-left: 151px;
-  background: var(--panel); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  background: var(--panel); backdrop-filter: var(--backdrop-panel); -webkit-backdrop-filter: var(--backdrop-panel);
   border: 1px solid var(--line); border-radius: var(--radius); z-index: 6; overflow: hidden;
 }
 .timeline { display: flex; border-bottom: 1px solid var(--line); }

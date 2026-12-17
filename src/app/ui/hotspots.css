@@ -44,7 +44,7 @@
   border: 1.5px solid color-mix(in srgb, var(--color-baby-soft) 80%, transparent);
   background: radial-gradient(circle, color-mix(in srgb, var(--color-baby) 55%, transparent), transparent 70%);
   box-shadow: 0 0 28px color-mix(in srgb, var(--color-baby) 60%, transparent);
-  animation: app-breathe calc(var(--dur-scene) * 2.5) var(--ease-in-out) infinite alternate;
+  animation: app-breathe var(--dur-breath) var(--ease-in-out) infinite alternate;
 }
 .app-hotspot--baby:active .app-hotspot-glow {
   animation-play-state: paused;

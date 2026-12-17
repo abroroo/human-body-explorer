@@ -20,8 +20,8 @@
   height: 180px;
   border-radius: 50%;
   background: radial-gradient(closest-side, color-mix(in srgb, var(--color-baby) 30%, transparent), transparent);
-  filter: blur(6px);
-  animation: app-glow calc(var(--dur-scene) * 2) var(--ease-in-out) infinite alternate;
+  filter: blur(var(--blur-scrim));
+  animation: app-glow var(--dur-breath) var(--ease-in-out) infinite alternate;
 }
 @keyframes app-glow {
   from {
