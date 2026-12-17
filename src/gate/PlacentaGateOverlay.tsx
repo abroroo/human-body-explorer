@@ -25,8 +25,10 @@ import { gateView, overVillus, resetGateView } from './view'
  * mouse alike). It lifts above the finger, follows it (DAMPING.follow), stretches a little along
  * its motion, swells and is drawn in over the villus, and settles back home (DAMPING.settle) if let
  * go elsewhere. A tap without a drag only shows
- * where to drag to. Keyboard and screen readers: Enter or Space on a substance sends it to the
- * villus (it flies there), and the result is announced.
+ * where to drag to. Keyboard and assistive tech reach an invisible send button stacked over each
+ * substance (pointer-events: none, so it never takes a sighted tap or drag): activating it, with
+ * Enter, Space or a screen reader's double-tap, sends the substance flying to the villus, and the
+ * result is announced.
  *
  * Only useGate is shared state. The drag itself (pointer, spring, ghost) is transient and lives
  * here, in refs, animated outside React.
@@ -170,9 +172,13 @@ export function PlacentaGateOverlay() {
   }
 
   // --- pointer: the drag -------------------------------------------------------------------------
-  const onPointerDown = (e: ReactPointerEvent<HTMLButtonElement>, id: GateSubstanceId) => {
+  const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>, id: GateSubstanceId) => {
     if (drag.current || ghost.current.mode === 'fly' || (e.pointerType === 'mouse' && e.button !== 0)) return
-    e.currentTarget.setPointerCapture(e.pointerId)
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId)
+    } catch {
+      /* not capturable (a synthetic event): the drag still works while the pointer stays on it */
+    }
     drag.current = {
       id,
       pointerId: e.pointerId,
@@ -195,7 +201,7 @@ export function PlacentaGateOverlay() {
     return true
   }
 
-  const onPointerMove = (e: ReactPointerEvent<HTMLButtonElement>) => {
+  const onPointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
     const d = drag.current
     if (!d || e.pointerId !== d.pointerId) return
     if (!d.dragging) {
@@ -211,7 +217,7 @@ export function PlacentaGateOverlay() {
     setOverState(overVillus(g.tx, g.ty))
   }
 
-  const endDrag = (e: ReactPointerEvent<HTMLButtonElement> | null, cancelled: boolean) => {
+  const endDrag = (e: ReactPointerEvent<HTMLDivElement> | null, cancelled: boolean) => {
     const d = drag.current
     if (!d || (e && e.pointerId !== d.pointerId)) return
     drag.current = null
@@ -244,14 +250,19 @@ export function PlacentaGateOverlay() {
     window.setTimeout(() => setHopping((h) => (h === id ? null : h)), 700)
   }
 
-  // --- keyboard and screen readers: send it to the villus ----------------------------------------
-  const onClick = (e: ReactMouseEvent<HTMLButtonElement>, id: GateSubstanceId) => {
-    // pointer presses are handled above; a click with detail 0 comes from Enter, Space or assistive tech
-    if (e.detail !== 0 || drag.current || ghost.current.mode === 'fly') return
+  // --- keyboard and assistive tech: send it to the villus ------------------------------------------
+  /**
+   * Activation of a substance's send button: Enter or Space, a screen reader's double-tap
+   * (VoiceOver, TalkBack), switch control. The button takes no pointer input (pointer-events: none),
+   * so a sighted tap or drag always reaches the visible substance beneath it instead.
+   */
+  const send = (e: ReactMouseEvent<HTMLButtonElement>, id: GateSubstanceId) => {
+    if (drag.current || ghost.current.mode === 'fly') return
+    const chip = e.currentTarget.nextElementSibling as HTMLElement | null
     const t = gateView.target
-    if (!t.ok || !useGate.getState().pick(id)) return
+    if (!chip || !t.ok || !useGate.getState().pick(id)) return
     feedback('pick', 'select')
-    showGhostAt(id, e.currentTarget)
+    showGhostAt(id, chip)
     const g = ghost.current
     Object.assign(g, { mode: 'fly', fx: g.x, fy: g.y, ft: performance.now(), fd: reducedRef.current ? motionDuration('scene', true) : DURATION.scene * 0.5 })
     settleBeside(g.x, t.cy - t.ry * 0.2)
@@ -413,30 +424,42 @@ export function PlacentaGateOverlay() {
 
         <div className="gate-tray" role="group" aria-label={tr(GATE_UI.tray, lang)}>
           {GATE_SUBSTANCES.map((id, i) => (
-            <button
+            <div
               key={id}
-              type="button"
-              className={`gate-chip ${held === id ? 'is-held' : ''} ${crossing === id ? 'is-active' : ''} ${hopping === id ? 'is-hop' : ''}`}
+              className="gate-slot"
               style={{ '--gate-c': SUBSTANCE_INFO[id].color, animationDelay: `${staggerDelay(i, GATE_SUBSTANCES.length).toFixed(3)}s` } as CSSProperties}
-              aria-describedby="gate-kbd-hint"
-              data-substance={id}
-              onPointerDown={(e) => onPointerDown(e, id)}
-              onPointerMove={onPointerMove}
-              onPointerUp={(e) => endDrag(e, false)}
-              onPointerCancel={(e) => endDrag(e, true)}
-              onLostPointerCapture={(e) => endDrag(e, true)}
-              onClick={(e) => onClick(e, id)}
-              onContextMenu={(e) => e.preventDefault()}
             >
-              <span className="gate-orb" aria-hidden="true">
-                <span />
-              </span>
-              <span className="gate-chip-name">{unbreakable(t(SUBSTANCE_INFO[id].name))}</span>
-            </button>
+              {/* what the keyboard and assistive tech reach: it sends the substance to the villus */}
+              <button
+                type="button"
+                className="gate-send"
+                aria-label={tr(SUBSTANCE_INFO[id].name, lang)}
+                aria-describedby="gate-send-hint"
+                data-send={id}
+                onClick={(e) => send(e, id)}
+              />
+              {/* what the eye and the finger reach: the substance itself, dragged */}
+              <div
+                className={`gate-chip ${held === id ? 'is-held' : ''} ${crossing === id ? 'is-active' : ''} ${hopping === id ? 'is-hop' : ''}`}
+                aria-hidden="true"
+                data-substance={id}
+                onPointerDown={(e) => onPointerDown(e, id)}
+                onPointerMove={onPointerMove}
+                onPointerUp={(e) => endDrag(e, false)}
+                onPointerCancel={(e) => endDrag(e, true)}
+                onLostPointerCapture={(e) => endDrag(e, true)}
+                onContextMenu={(e) => e.preventDefault()}
+              >
+                <span className="gate-orb">
+                  <span />
+                </span>
+                <span className="gate-chip-name">{unbreakable(t(SUBSTANCE_INFO[id].name))}</span>
+              </div>
+            </div>
           ))}
         </div>
-        <p id="gate-kbd-hint" className="gate-sr">
-          {t(GATE_UI.keyboardHint)}
+        <p id="gate-send-hint" className="gate-sr">
+          {t(GATE_UI.sendHint)}
         </p>
       </section>
 

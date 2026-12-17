@@ -189,6 +189,26 @@
 }
 
 /* --- tray: the six substances, each one draggable ------------------------------------------- */
+.gate-slot {
+  position: relative;
+  display: grid;
+  animation: gate-in var(--dur-base) var(--ease-enter) both;
+}
+/* the send button for keyboard and assistive tech: covers the substance, invisible, and takes no
+   pointer input, so a sighted tap or drag reaches the substance beneath it */
+.gate-send {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: none;
+  opacity: 0;
+  pointer-events: none;
+}
+.gate-send:focus-visible + .gate-chip { outline: 2px solid var(--color-focus); outline-offset: 2px; }
 .gate-tray {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -213,14 +233,12 @@
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
-  animation: gate-in var(--dur-base) var(--ease-enter) both;
   transition:
     transform var(--dur-quick) var(--ease-standard),
     border-color var(--dur-quick) var(--ease-standard),
     background-color var(--dur-quick) var(--ease-standard);
 }
 .gate-chip:active { cursor: grabbing; transform: scale(0.97); }
-.gate-chip:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
 .gate-chip.is-active { border-color: color-mix(in srgb, var(--gate-c) 65%, transparent); }
 .gate-chip-name {
   max-width: 100%;
@@ -302,6 +320,6 @@
 .gate-reduced .gate-orb > span { animation: none; }
 .gate-reduced .gate-panel,
 .gate-reduced .gate-caption-in,
-.gate-reduced .gate-chip { animation-name: gate-fade; }
+.gate-reduced .gate-slot { animation-name: gate-fade; }
 .gate-reduced .gate-chip.is-hop .gate-orb { animation: none; }
 @keyframes gate-fade { from { opacity: 0; } to { opacity: 1; } }

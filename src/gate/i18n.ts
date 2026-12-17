@@ -12,9 +12,10 @@ export const GATE_UI = {
   instruction: { en: 'Drag one onto the villus', ru: 'Перетащите вещество на ворсинку' },
   letGo: { en: 'Let go over the villus', ru: 'Отпустите над ворсинкой' },
   tray: { en: 'Substances', ru: 'Вещества' },
-  keyboardHint: {
-    en: 'Drag it onto the villus, or press Enter to send it there.',
-    ru: 'Перетащите его на ворсинку или нажмите Enter, чтобы отправить его туда.',
+  /** accessible description of each substance's send button (keyboard, screen readers) */
+  sendHint: {
+    en: 'Sends it to the villus, to see how it crosses.',
+    ru: 'Отправляет его к ворсинке, чтобы увидеть, как оно проходит.',
   },
   mother: { en: 'Mother', ru: 'Мама' },
   baby: { en: 'Baby', ru: 'Малыш' },

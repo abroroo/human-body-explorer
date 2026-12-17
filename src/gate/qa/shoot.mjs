@@ -6,8 +6,8 @@
 //   URL=http://localhost:5184/ node src/gate/qa/shoot.mjs docs/screens/d-gate
 //
 // Env: URL, DEVICES ("Pixel 7,iPhone 13"), SUBSTANCES (comma list), LANG_QA (en|ru), REDUCED=1
-// (prefers-reduced-motion), QUALITY=low, KEYBOARD=1 (Enter on the focused substance instead of a
-// drag), CROSS_MS (wait before the crossing shot, default 2600), DPR (default 2), EXTRA=1 (also a
+// (prefers-reduced-motion), QUALITY=low, KEYBOARD=1 (Enter on the substance's send button, the
+// path keyboard and screen-reader users take, instead of a drag), CROSS_MS (wait before the crossing shot, default 2600), DPR (default 2), EXTRA=1 (also a
 // late crossing shot at +5 s). Headless Chromium renders WebGL in software: screenshots are
 // faithful, frame rates are not.
 import fs from 'node:fs'
@@ -62,8 +62,8 @@ for (const name of deviceNames) {
     await shot(`${id}-1-idle`)
 
     if (keyboard) {
-      // keyboard path: focus the substance, press Enter, it flies to the villus
-      await page.locator(`[data-substance="${id}"]`).focus()
+      // keyboard path: focus the substance's send button, press Enter, it flies to the villus
+      await page.locator(`[data-send="${id}"]`).focus()
       await page.keyboard.press('Enter')
       await page.waitForTimeout(260)
       await shot(`${id}-2-flying`)
