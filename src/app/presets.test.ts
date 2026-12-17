@@ -51,6 +51,18 @@ describe('scene presets', () => {
     }
   })
 
+  it('while week content is paused, every flow shows the body at rest and never looks for the baby', () => {
+    for (const f of FLOWS) {
+      const p = scenePreset(f, 30, 'body')!
+      expect(p.id).toBe('body:rest')
+      expect(p.camera!.target).not.toEqual(pregnancyLayout(30).fetus.center)
+      expect(p.focus ?? []).not.toContain('fetus')
+    }
+    // and the pregnancy framings come back with the mode
+    expect(scenePreset({ kind: 'home', card: { kind: 'baby' } }, 30, 'pregnancy')!.camera!.target).toEqual(pregnancyLayout(30).fetus.center)
+    expect(scenePreset({ kind: 'explore' }, 30, 'body')).toBeNull()
+  })
+
   it('red flags never get a scene of their own', () => {
     expect(scenePreset({ kind: 'home', card: { kind: 'safety' } }, 20)).toBe(scenePreset({ kind: 'home', card: { kind: 'none' } }, 20))
   })
