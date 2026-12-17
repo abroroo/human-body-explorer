@@ -186,6 +186,17 @@ export function PlacentaVillus({ mode }: { mode: VillusMode }) {
     lean: 0,
     nudgeAt: -1,
   })
+  // a rebuild for another quality tier (the shell lowers it when frames run slow) must not blank the
+  // scene: the new materials take the fade already reached, and the current gate state is applied
+  // again to the new simulation on the next frame
+  useEffect(() => {
+    const l = live.current
+    const k = ease.enter(Math.min(1, l.fadeIn))
+    for (const m of built.all) m.material.opacity = (m.material.userData.baseOpacity ?? 1) * k
+    l.gate = null
+    l.shown = null
+  }, [built])
+
   const rig = useRef<THREE.Group>(null)
   const root = useRef<THREE.Group>(null)
   const backdrop = useRef<THREE.Group>(null)
