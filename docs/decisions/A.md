@@ -99,21 +99,21 @@ Entries follow the format of `docs/DECISIONS.md`. Owner of every entry: A.
 - Alternatives: no history integration; mirroring the flow in the URL (a second source of truth).
 - Medical claims: none.
 
-## A-008 · The baby's size is a measured line, next to a hand once it is longer than the card
-- Date: 2026-12-17 · Owner: A · Status: accepted
-- Decision: the baby card draws the baby's length as a warm line with a dot at each end, at real size
-  in CSS reference pixels while it fits; beyond that, at true proportion beside an outline of an
-  adult hand (18.5 cm, illustrative). The caption says what was measured ("head to bottom" or "head
-  to heel"). Weight shows only when the content has one.
-- Why: the spec asks for real size and a hand, with no fruit comparisons. A drawn figure would make a
-  claim about the baby's shape, and would risk looking uncanny. A length is exactly what the content
-  states.
+## A-008 · The baby's size is a measured length, beside a hand drawn in its light
+- Date: 2026-12-18 · Owner: A · Status: accepted
+- Decision: the baby card shows E's `size.lengthCm` as a measurement: a dimension line with its
+  end marks and "About 26 cm" above it, at real size in CSS reference pixels while it fits. Once it
+  is longer than the card, it is shown in true proportion beside an adult hand (18.5 cm), drawn as
+  one line in the baby's warm light. The caption says what was measured ("Head to bottom" or "Head
+  to heel"); weight shows only when the content has one.
+- Why: the spec asks for real size, and a hand once the baby is larger than the screen, with no
+  fruit comparisons. A dimension line reads as a length (the first draft, a glowing bar, read as a
+  slider); a drawn figure would make a claim about the baby's shape.
 - State added: none (the measured width is transient UI).
-- The length is always E's `size.lengthCm`, never the drawn fetus, which is stylised. The close-up
-  above the card is framed from B's layout at the scene week: the camera looks at the baby's face
-  (`parts.eyes - center`, turned a little toward the front of the belly), from a distance that
-  grows with the drawn length, so a reworked stage needs no change. The pregnancy parts go nearly
-  clear and the organs fade to a ghost.
+- The close-up above the card is framed from B's layout at the scene week: the camera looks at the
+  baby's face (`parts.eyes - center`, turned a little toward the front of the belly), from a
+  distance that grows with the drawn length, so a reworked stage needs no change. The pregnancy
+  parts go nearly clear and the organs fade to a ghost.
 - Medical claims: E's `size` (length, measure, weight).
 
 ## A-009 · Feedback: one cue per action; "arrive" is C's alone
@@ -169,5 +169,41 @@ Entries follow the format of `docs/DECISIONS.md`. Owner of every entry: A.
   rows `bgRaised`, and layers, focus, exit and stagger timing come from F's tokens. `data-quality`
   sits on `.app-shell`.
 - Why: one owner of the craft language. A's first detents duplicated F's, so they are gone.
+- State added: none.
+- Medical claims: none.
+
+## A-014 · The foods are drawn for the app, not taken from the platform's emoji
+- Date: 2026-12-18 · Owner: A · Status: accepted
+- Decision: the twelve foods are one set of small illustrations (`src/app/ui/FoodArt.tsx`): soft
+  shapes lit from the top left like the scene, a warm rim, a soft shadow on the plate. Every colour
+  is a design token or a particle colour (`SUBSTANCE_INFO`), mixed. A food without a drawing shows
+  a quiet generic dish, never an emoji, so a new food needs no new code path.
+- Why: the plate is the first thing a user touches. Emoji differ on iOS, Android and Windows, some
+  read wrong (a cartoon fish for salmon, kidney beans for lentils, a raw steak for beef) and clash
+  with the palette.
+- State added: none.
+- Medical claims: none.
+
+## A-015 · The body is the menu: home's targets glow on the body
+- Date: 2026-12-18 · Owner: A · Status: accepted
+- Decision: home's three targets are soft, breathing lights on the body itself: the baby (on B's
+  fetus anchor), your body (on the heart, where most questions start) and the plate (on the stomach,
+  where a meal begins). Each is a labelled button with a 56 px touch area, reachable by keyboard and
+  read by screen readers, and its label turns to the left near the right edge. Under the body there
+  is only the 40-week ruler and the quiet way to the red flags; the tab bar is gone.
+- Why: spec principle 4 ("the body is the menu"). The tab bar read as a generic app under a scene.
+- State added: none (positions are the hotspot projection's transient layout).
+- Alternatives: a quieter tab bar (still a tab bar); anchors without labels (too hard to find).
+- Medical claims: none.
+
+## A-016 · The first paint is the softly lit body and a quiet progress line
+- Date: 2026-12-18 · Owner: A · Status: accepted
+- Decision: before any script runs, index.html already shows the soft silhouette of the body and a
+  thin progress line under it, injected at build time from the same drawing the shell uses
+  (`src/app/ui/silhouette.ts`, token colours). Once the scripts run, the plate appears at once
+  beside the same silhouette, the line fills as the model streams (or drifts when the size is
+  unknown), and the real body fades in over it. No percentage, no spinner.
+- Why: the spec's first paint in under a second, with the plate; the dark screen with an orange blur
+  and "100 %" read as a loader.
 - State added: none.
 - Medical claims: none.
