@@ -142,8 +142,8 @@ Entries follow the format of `docs/DECISIONS.md`. Owner of every entry: A.
 ## A-012 · While a stop plays, a glance; the whole sentence on pause, at the end and for screen readers
 - Date: 2026-12-17 · Owner: A · Status: accepted
 - Decision: a meal journey gives a stop about two seconds. While it plays, the bar shows the stop's
-  title and E's glance line when there is one (`stopGlance`, looked up by name, so it lands
-  without a code change), else the title alone. Pausing, or tapping the text, shows the whole
+  title and E's glance line when there is one (`stopGlance`, with the food's own phrase filled in
+  for `{fromFood}`), else the title alone. Pausing, or tapping the text, shows the whole
   sentence, and the ending stays until it is dismissed. A visually hidden live region always reads
   the whole sentence of each step. Question beats are long enough to show in full. A close-up step
   shows its magnification (any effect's `mag`) with "not to scale".

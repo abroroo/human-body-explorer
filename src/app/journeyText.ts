@@ -5,23 +5,18 @@
  * glanceable line; the whole sentence shows when the journey pauses (or the user taps it) and when
  * it ends, and screen readers always get the whole sentence.
  */
-import * as content from '../content'
+import { FOODS, stopGlance } from '../content'
 import type { L10n } from '../core/types'
-import type { Journey, JourneyStopId } from '../shared/types'
+import { fillL10n } from '../shared/text'
+import type { FoodId, Journey, JourneyStopId } from '../shared/types'
 import type { EffectSpec, TourStep } from '../tours/types'
 
-type GlanceLookup = (id: JourneyStopId, week: number) => L10n | { text: L10n } | null | undefined
-
-/**
- * E's glance line for a stop at a week (`stopGlance` in src/content), if E provides one; looked up
- * by name so the shell needs no change when it lands.
- */
-const glanceLookup = (content as unknown as Record<string, unknown>).stopGlance as GlanceLookup | undefined
-
-export function glanceFor(id: JourneyStopId, week: number): L10n | null {
-  const g = glanceLookup?.(id, week)
+/** E's glance line for a stop at a week, with the food's own "from this …" phrase filled in. */
+export function glanceFor(id: JourneyStopId, week: number, foodId?: FoodId): L10n | null {
+  const g = stopGlance(id, week)
   if (!g) return null
-  return 'text' in g ? g.text : g
+  const food = foodId ? (FOODS[foodId] as (typeof FOODS)[FoodId] | undefined) : undefined
+  return food ? fillL10n(g, { fromFood: food.fromFood }) : g
 }
 
 export type JourneyText =
@@ -36,7 +31,7 @@ export function journeyText(j: Journey, stepIndex: number, playing: boolean, don
   if (done || !playing || j.kind !== 'meal' || !j.stops.length) return { kind: 'full', caption: step.caption }
   let stop: JourneyStopId | null = null
   for (const s of j.stops) if (s.step <= stepIndex) stop = s.id
-  return { kind: 'glance', glance: stop ? glanceFor(stop, j.week) : null }
+  return { kind: 'glance', glance: stop ? glanceFor(stop, j.week, j.foodId) : null }
 }
 
 /** A step that shows a microscopic close-up names its magnification (`mag` on any of its effects). */

@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { buildMealJourney, buildQuestionJourney } from '../journeys'
-import { journeyText, stepMagnification } from './journeyText'
+import { wordCount } from '../shared/text'
+import { JOURNEY_STOP_IDS } from '../shared/types'
+import { glanceFor, journeyText, stepMagnification } from './journeyText'
 
 describe('what the journey bar shows', () => {
   const meal = buildMealJourney('salmon', 24)
@@ -8,6 +10,17 @@ describe('what the journey bar shows', () => {
 
   it('a playing meal stop shows a glance (or the title alone), never the whole sentence', () => {
     expect(journeyText(meal, 0, true, false).kind).toBe(meal.stops.length ? 'glance' : 'full')
+  })
+
+  it('fills the food into a glance and keeps it within 8 words', () => {
+    for (const id of JOURNEY_STOP_IDS)
+      for (const w of [8, 24]) {
+        const g = glanceFor(id, w, 'yogurt')
+        if (!g) continue
+        expect(g.en).not.toContain('{fromFood}')
+        expect(g.ru).not.toContain('{fromFood}')
+        expect(wordCount(g.en)).toBeLessThanOrEqual(8)
+      }
   })
 
   it('pausing, the end and every question beat show the whole sentence', () => {
