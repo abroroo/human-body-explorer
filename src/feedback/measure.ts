@@ -15,7 +15,18 @@ export interface CueMeasure {
   audibleMs: number
   /** spectral centroid, Hz (where the energy sits) */
   centroidHz: number
+  /**
+   * Peak, dBFS, as a phone speaker would roughly give it back: the same render through a
+   * 24 dB/octave high-pass at 300 Hz, a rough model of a small speaker's bass roll-off. An
+   * estimate for comparing cues with each other, not a measurement of any phone.
+   */
+  smallSpeakerPeakDb: number
+  /** RMS while audible through the same small-speaker model, dBFS (closer to loudness than the peak) */
+  smallSpeakerRmsDb: number
 }
+
+/** The rough small-speaker model: two cascaded 12 dB/octave high-passes at 300 Hz. */
+export const SMALL_SPEAKER = { cutoffHz: 300, stages: 2 } as const
 
 const SAMPLE_RATE = 48000
 
@@ -46,10 +57,41 @@ function fft(re: Float64Array, im: Float64Array) {
   }
 }
 
-export async function measureCue(id: CueId, opts: CueOptions = {}): Promise<CueMeasure> {
+async function render(id: CueId, opts: CueOptions, smallSpeaker: boolean): Promise<Float32Array> {
   const ctx = new OfflineAudioContext(1, Math.round(SAMPLE_RATE * 0.6), SAMPLE_RATE)
-  scheduleCue(ctx, buildMaster(ctx).input, id, 0, opts)
-  const data = (await ctx.startRendering()).getChannelData(0)
+  let out: AudioNode = ctx.destination
+  if (smallSpeaker)
+    for (let i = 0; i < SMALL_SPEAKER.stages; i++) {
+      const hp = ctx.createBiquadFilter()
+      hp.type = 'highpass'
+      hp.frequency.value = SMALL_SPEAKER.cutoffHz
+      hp.Q.value = Math.SQRT1_2
+      hp.connect(out)
+      out = hp
+    }
+  scheduleCue(ctx, buildMaster(ctx, out).input, id, 0, opts)
+  return (await ctx.startRendering()).getChannelData(0)
+}
+
+const peakOf = (data: Float32Array) => {
+  let peak = 0
+  for (let i = 0; i < data.length; i++) peak = Math.max(peak, Math.abs(data[i]))
+  return 20 * Math.log10(peak || 1e-9)
+}
+
+/** RMS over the audible part (down to -70 dBFS), dBFS. */
+const rmsOf = (data: Float32Array) => {
+  const floor = 10 ** (-70 / 20)
+  let last = 0
+  for (let i = 0; i < data.length; i++) if (Math.abs(data[i]) > floor) last = i
+  let energy = 0
+  for (let i = 0; i <= last; i++) energy += data[i] * data[i]
+  return 10 * Math.log10(energy / (last + 1) || 1e-18)
+}
+
+export async function measureCue(id: CueId, opts: CueOptions = {}): Promise<CueMeasure> {
+  const data = await render(id, opts, false)
+  const small = await render(id, opts, true)
 
   let peak = 0
   let last = 0
@@ -78,5 +120,7 @@ export async function measureCue(id: CueId, opts: CueOptions = {}): Promise<CueM
     rmsDb: 10 * Math.log10(energy / (last + 1) || 1e-18),
     audibleMs: (last / SAMPLE_RATE) * 1000,
     centroidHz: den > 0 ? num / den : 0,
+    smallSpeakerPeakDb: peakOf(small),
+    smallSpeakerRmsDb: rmsOf(small),
   }
 }

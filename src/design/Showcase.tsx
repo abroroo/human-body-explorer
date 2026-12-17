@@ -91,9 +91,10 @@ const S = {
   week: { en: 'Week {n}', ru: '{n}-я неделя' },
   sound: { en: 'Sound', ru: 'Звук' },
   soundNote: {
-    en: 'One tonal family (F major pentatonic), soft attacks, all under 400 ms. Peaks measured offline through the master bus.',
-    ru: 'Одна тональность (фа-мажорная пентатоника), мягкие атаки, всё короче 400 мс. Пики измерены офлайн через мастер-шину.',
+    en: 'One tonal family (F major pentatonic), soft attacks, all under 400 ms. Peaks measured offline through the master bus; “phone” is a rough small-speaker estimate.',
+    ru: 'Одна тональность (фа-мажорная пентатоника), мягкие атаки, всё короче 400 мс. Пики измерены офлайн через мастер-шину; «телефон» — грубая оценка для маленького динамика.',
   },
+  phone: { en: 'phone', ru: 'телефон' },
   journey: { en: 'A journey: nine stops and the end', ru: 'Путь: девять остановок и финал' },
   haptics: { en: 'Haptics', ru: 'Вибрация' },
   hapticsNote: {
@@ -418,6 +419,11 @@ function SoundDemo({ lang, onPlayed }: { lang: Lang; onPlayed: () => void }) {
                   </span>
                 )}
               </span>
+              {m && (
+                <span className="feel-mono">
+                  {say(S.phone, lang)} ≈ {fmt(m.smallSpeakerPeakDb)} dBFS
+                </span>
+              )}
               <span className="feel-cue-text">{CUES[id].character}</span>
             </button>
           )

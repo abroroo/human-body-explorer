@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { CUE_IDS } from '../shared/types'
-import { cueLength, cuePeakBound, CUES, noteHz, ROOT_HZ, SCALE, voiceEnvelope } from './cues'
+import { cueLength, cuePeakBound, CUES, noteHz, ROOT_HZ, SCALE, TIMBRE_FILTER, TIMBRE_HARMONICS, voiceEnvelope } from './cues'
 import { LIMITER, softLimitCurve } from './synth'
 
 const db = (g: number) => 20 * Math.log10(g)
@@ -55,6 +55,22 @@ describe('the cue set', () => {
         for (const hz of v.filter ?? []) expect(hz, id).toBeLessThanOrEqual(3000)
         for (const hz of v.band ?? []) expect(hz, id).toBeLessThanOrEqual(2000)
       }
+  })
+
+  it('the heartbeat carries most of its tone between 150 and 400 Hz, where a phone speaker plays', () => {
+    for (const v of CUES.heartbeat.voices) {
+      expect(v.timbre).toBe('thump')
+      const f0 = noteHz(v.degree)
+      const [open] = v.filter ?? TIMBRE_FILTER.thump
+      const h = TIMBRE_HARMONICS.thump
+      const total = h.reduce((a, b) => a + b, 0)
+      const carried = h.reduce((a, amp, i) => {
+        const hz = f0 * (i + 1)
+        return hz >= 150 && hz <= 400 && hz < open ? a + amp : a
+      }, 0)
+      expect(carried / total).toBeGreaterThanOrEqual(0.35)
+      expect(open).toBeGreaterThanOrEqual(400)
+    }
   })
 
   it('no cue is a beep train: at most two voices share a pitch', () => {

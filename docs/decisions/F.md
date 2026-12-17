@@ -72,7 +72,7 @@
   175 to 590 Hz, one "felt mallet" timbre (a sine with quiet harmonics, low-passed), a low thud for
   the heartbeat and a band-passed breath for `open`, `close` and `cross`. Attacks 3 to 25 ms,
   exponential tails, every cue silent within 400 ms; designed peaks at or below -20 dBFS (measured
-  in Chromium: -21.3 to -30.2 dBFS). Master bus: high-pass 45 Hz, low-pass 5.2 kHz, then a
+  in Chromium: -20.7 to -30.2 dBFS). Master bus: high-pass 45 Hz, low-pass 5.2 kHz, then a
   waveshaper soft limiter (linear below -22 dBFS, never above -18.5 dBFS). One cue per user action:
   a second cue within 80 ms is dropped unless it matters more; at most four sound at once.
 - Why: calm for anxious parents: nothing sharp, nothing that repeats like a beep, no rising
@@ -164,4 +164,22 @@
 - State added: none.
 - Alternatives: a fully opaque panel (loses the sense of the scene behind it); a much higher alpha
   alone (the scene's warm light still tints it).
+- Medical claims: none.
+
+## F-013 · A heartbeat a phone speaker can carry
+- Date: 2026-12-17 · Owner: F · Status: accepted (not listened to by a person)
+- Decision: the heartbeat's thud keeps its low fundamentals (C2 65 Hz, F2 87 Hz) but gains soft
+  overtones up to the 6th harmonic (amplitudes 1, 0.7, 0.55, 0.42, 0.3, 0.2), with a low-pass that
+  opens at 900 Hz and closes to 320 Hz (300 Hz on the second beat); the first beat is a little
+  longer and 1 dB louder (-23 dBFS, 50 ms decay). `measureCue` gains a rough small-speaker estimate
+  (the render through a 24 dB/octave high-pass at 300 Hz).
+- Why: a phone speaker reproduces little below about 300 Hz, so the old heartbeat (overtones cut
+  above 160 to 420 Hz) was about 10 dB quieter on that estimate than the other cues. Now: peak
+  -20.7 dBFS full range (was -21.3), small-speaker peak -25.5 dBFS (was -35.7) and RMS -42.8 dBFS
+  (was -52.4), next to `tap`, `cross` and `detent`; the spectral centroid moves from 118 to 199 Hz,
+  still low and muffled. It stays two soft thuds with a falling pitch, once per call and never
+  within 1.5 s: no beep, no tone a monitor would make.
+- State added: none.
+- Alternatives: a pitched "body" note an octave up (reads as a tone, closer to a beep); a louder
+  heartbeat (breaks the -18 dBFS ceiling on headphones before it helps a phone).
 - Medical claims: none.

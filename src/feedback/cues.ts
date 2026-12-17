@@ -26,7 +26,7 @@ export function noteHz(degree: number, semitones = 0) {
 
 /**
  * felt: the family's voice, a sine with a few quiet harmonics, low-passed, like a felt mallet on a
- * wooden bar. thump: a low, muffled thud for the heartbeat. air: band-passed soft noise, a breath.
+ * wooden bar. thump: a low, muffled thud with soft overtones, for the heartbeat. air: band-passed soft noise, a breath.
  */
 export type Timbre = 'felt' | 'thump' | 'air'
 
@@ -65,14 +65,20 @@ export interface CueRecipe {
 /** Default low-pass of each timbre, [from, to] in Hz. */
 export const TIMBRE_FILTER: Record<Timbre, readonly [number, number]> = {
   felt: [2600, 900],
-  thump: [420, 160],
+  thump: [900, 320],
   air: [8000, 8000],
 }
 
-/** Relative amplitudes of harmonics 1, 2, 3, 4 of the pitched timbres (a PeriodicWave). */
+/**
+ * Relative amplitudes of the harmonics (1st, 2nd, ...) of the pitched timbres (a PeriodicWave).
+ * The thump's fundamentals (65 and 87 Hz) are below what a phone speaker reproduces, so it carries
+ * soft overtones up to its 6th harmonic (about 150 to 520 Hz), and its low-pass opens at 900 Hz
+ * then closes to 320 Hz: a small speaker hears the thud, a headphone still hears it as low and
+ * muffled.
+ */
 export const TIMBRE_HARMONICS: Record<Exclude<Timbre, 'air'>, readonly number[]> = {
   felt: [1, 0.22, 0.06, 0.02],
-  thump: [1, 0.45, 0.18, 0.07],
+  thump: [1, 0.7, 0.55, 0.42, 0.3, 0.2],
 }
 
 /** A decaying voice is silent once it is 60 dB down: 6.9 time constants. */
@@ -135,10 +141,11 @@ export const CUES: Record<CueId, CueRecipe> = {
   },
   heartbeat: {
     priority: 5,
-    character: 'one muffled heartbeat, an illustration: a low thud (C2) and a softer second (F2), no beep',
+    character:
+      'one muffled heartbeat, an illustration: a low thud (C2) and a softer second (F2), with soft overtones a phone speaker can carry; no beep',
     voices: [
-      { timbre: 'thump', at: 0, degree: -12, level: -24, attack: 0.008, decay: 0.04, glide: 5, glideTime: 0.06 },
-      { timbre: 'thump', at: 0.16, degree: -10, level: -28, attack: 0.008, decay: 0.032, glide: 4, glideTime: 0.05, filter: [380, 150] },
+      { timbre: 'thump', at: 0, degree: -12, level: -23, attack: 0.008, decay: 0.05, glide: 5, glideTime: 0.06 },
+      { timbre: 'thump', at: 0.16, degree: -10, level: -27, attack: 0.008, decay: 0.032, glide: 4, glideTime: 0.05, filter: [800, 300] },
     ],
   },
   cross: {
