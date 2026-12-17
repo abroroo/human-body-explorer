@@ -2,6 +2,7 @@ import { useFrame } from '@react-three/fiber'
 import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { fx } from '../core/fx'
+import { useApp } from '../core/store'
 import type { Path3 } from '../core/paths'
 
 /**
@@ -185,7 +186,8 @@ export function ParticleFlow(props: ParticleFlowProps) {
       if (jump > 0.5) for (let k = Math.min(jump, 8); k > 0; k -= 0.05) advance(0.05)
       lastClock.current = fx.clock.t
     }
-    const dt = Math.min(dtRaw, 0.05) * (tourTime ? (fx.clock.playing ? fx.clock.speed : 0) : 1)
+    const { playing, speed: tourSpeed } = useApp.getState().tour
+    const dt = Math.min(dtRaw, 0.05) * (tourTime ? (playing ? tourSpeed : 0) : 1)
     fade.current = Math.min(1, fade.current + dtRaw * 1.2)
     advance(dt)
     const { seg, u, a, b, kind, age } = state

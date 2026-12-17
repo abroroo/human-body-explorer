@@ -19,8 +19,12 @@ export const fx = {
   pulse: {} as Record<string, number>,
   /** moving points the camera can follow, published by effects */
   trackers: {} as Record<string, THREE.Vector3>,
-  /** step-local clock, advanced by the tour runtime */
-  clock: { t: 0, duration: 1, playing: false, speed: 1 },
+  /**
+   * step-local time, advanced by the tour runtime. `duration` caches the active step's duration
+   * (single writer: TourRuntime). Whether the tour plays, and how fast, is read from
+   * useApp.getState().tour, never copied here.
+   */
+  clock: { t: 0, duration: 1 },
   /**
    * Inside Nine: moves a point of the non-pregnant body to where it sits at the scene week (organs
    * pushed aside by the uterus). Set by the pregnancy anatomy (workstream B) whenever the week

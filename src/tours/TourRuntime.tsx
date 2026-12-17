@@ -24,8 +24,6 @@ export function TourRuntime() {
 
   useFrame((_, dt) => {
     const s = useApp.getState()
-    fx.clock.playing = s.tour.playing
-    fx.clock.speed = s.tour.speed
     if (!tour || !step || !s.tour.playing) return
     fx.clock.t += Math.min(dt, 0.1) * s.tour.speed
     if (fx.clock.t >= step.duration) {

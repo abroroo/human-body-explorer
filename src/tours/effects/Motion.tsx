@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { organMeshes } from '../../core/anatomy'
 import { fx } from '../../core/fx'
+import { useApp } from '../../core/store'
 import { tubeGeometry } from '../../core/geometry'
 import { Path3 } from '../../core/paths'
 import { EPIGLOTTIS_HINGE } from '../../systems/digestive/mouth'
@@ -10,7 +11,10 @@ import type { EffectSpec } from '../types'
 import { routeFor, smooth } from './Bolus'
 import type { EffectProps } from './index'
 
-const playingDt = (dt: number) => (fx.clock.playing ? Math.min(dt, 0.05) * fx.clock.speed : 0)
+const playingDt = (dt: number) => {
+  const { playing, speed } = useApp.getState().tour
+  return playing ? Math.min(dt, 0.05) * speed : 0
+}
 
 // ---------------------------------------------------------------------------------------------
 // waves: repeating contraction waves on one organ (stomach churning, segmentation, ureters)
