@@ -5,7 +5,7 @@ import type { L10n } from '../core/types'
  * sentence about how a substance crosses is content (GATE_FACTS, src/content/gate.ts, workstream E).
  */
 export const GATE_UI = {
-  title: { en: 'The placenta gate', ru: 'Плацентарный барьер' },
+  title: { en: 'The placenta gate', ru: 'Плацента: что проходит к малышу' },
   summary: { en: 'What crosses to the baby', ru: 'Что проходит к малышу' },
   close: { en: 'Close', ru: 'Закрыть' },
   notToScale: { en: 'Magnified, not to scale', ru: 'Увеличено, не в масштабе' },
