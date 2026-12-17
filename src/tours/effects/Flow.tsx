@@ -18,6 +18,8 @@ export interface FlowSpec extends EffectSpec {
   emissive?: number
   geometry?: 'sphere' | 'disc' | 'cube'
   prewarm?: boolean
+  /** follow the pregnancy organ displacement (fx.deform); default true, since named flows run in the mother's body */
+  deform?: boolean
 }
 
 /** Generic particle stream along a named flow from tours/flows.ts. */
@@ -43,6 +45,7 @@ export function Flow({ spec }: EffectProps<FlowSpec>) {
       colorFn={def.paint ?? (palette ? (_s, _u, k, out) => out.copy(palette[k]) : undefined)}
       sizeFn={def.scale}
       weightsFn={def.route}
+      deform={spec.deform ?? true}
       fadeIn
     />
   )

@@ -1,6 +1,6 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import App from './App'
+import { AppShell } from './app/AppShell'
 import './styles.css'
 import { useApp } from './core/store'
 import { fx } from './core/fx'
@@ -20,7 +20,7 @@ loadModel().catch(() => {
 bootHot(() =>
   createRoot(document.getElementById('root')!).render(
     <StrictMode>
-      <App />
+      <AppShell />
     </StrictMode>,
   ),
 )

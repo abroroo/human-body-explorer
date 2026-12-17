@@ -1,4 +1,5 @@
 import type { useApp } from '../core/store'
+import type { SystemId } from '../core/types'
 import type { TourStep } from '../tours/types'
 import type { OrganDef } from '../systems/types'
 
@@ -11,22 +12,38 @@ export interface OrganVisual {
   pickable: boolean
 }
 
-/** Single source of truth for how an organ should look right now. */
+/** The visibility fields shared by tour steps and scene presets. */
+type VisibilitySpec = Pick<TourStep, 'micro' | 'systems' | 'show' | 'hide' | 'focus' | 'xray' | 'ghost'>
+
+const HIDDEN: Readonly<OrganVisual> = { visible: false, opacity: 0, highlight: 0, pickable: false }
+
+/** `system` null = not filtered by step.systems (pregnancy parts). */
+function specVisual(id: string, system: SystemId | null, base: number, step: VisibilitySpec): OrganVisual {
+  if (step.micro) return { ...HIDDEN }
+  const inSystems = !step.systems || system === null || step.systems.includes(system)
+  const shown = (inSystems || !!step.show?.includes(id)) && !step.hide?.includes(id)
+  const focused = !!step.focus?.includes(id)
+  let opacity = base
+  if (step.xray && id in step.xray) opacity = step.xray[id]
+  else if (!focused && step.ghost !== undefined) opacity = step.ghost
+  return {
+    visible: shown && opacity > 0.01,
+    opacity,
+    highlight: focused && !(step.xray && id in step.xray) ? 0.45 : 0,
+    pickable: shown && opacity > 0.3,
+  }
+}
+
+/**
+ * Single source of truth for how an organ should look right now: the tour step if one plays,
+ * else the scene preset (Inside Nine home and onboarding), else the legacy explore rules.
+ */
 export function organVisual(o: OrganDef, s: AppSnapshot, step: TourStep | null): OrganVisual {
-  if (step) {
-    if (step.micro) return { visible: false, opacity: 0, highlight: 0, pickable: false }
-    const inSystems = !step.systems || step.systems.includes(o.system)
-    const shown = (inSystems || !!step.show?.includes(o.id)) && !step.hide?.includes(o.id)
-    const focused = !!step.focus?.includes(o.id)
-    let opacity = o.opacity ?? 1
-    if (step.xray && o.id in step.xray) opacity = step.xray[o.id]
-    else if (!focused && step.ghost !== undefined) opacity = step.ghost
-    return {
-      visible: shown && opacity > 0.01,
-      opacity,
-      highlight: focused && !(step.xray && o.id in step.xray) ? 0.45 : 0,
-      pickable: shown && opacity > 0.3,
-    }
+  if (step) return specVisual(o.id, o.system, o.opacity ?? 1, step)
+  if (s.preset) {
+    const v = specVisual(o.id, o.system, o.opacity ?? 1, s.preset)
+    v.pickable = v.pickable && !!s.preset.pickable
+    return v
   }
   const visible = s.systems[o.system] && (!s.isolated || s.isolated === o.id)
   const highlight = s.selected === o.id ? (s.isolated ? 0.25 : 0.7) : s.hovered === o.id ? 0.35 : 0
@@ -34,4 +51,17 @@ export function organVisual(o: OrganDef, s: AppSnapshot, step: TourStep | null):
   const ghosted = !!s.selected && !s.isolated && s.selected !== o.id
   const opacity = ghosted ? (s.hovered === o.id ? 0.45 : 0.16) : o.opacity ?? 1
   return { visible, opacity, highlight, pickable: visible && !o.inert }
+}
+
+/**
+ * Inside Nine: how a pregnancy part (uterus, placenta, cord, fetus, ...; workstream B) should look.
+ * Same rules as organs, except that `systems` is ignored; hidden in the legacy explorer.
+ * Never pickable: taps on the baby go to the shell's hotspots.
+ */
+export function partVisual(id: string, base: number, s: AppSnapshot, step: TourStep | null): OrganVisual {
+  if (s.screen === 'explore') return { ...HIDDEN }
+  const spec = step ?? s.preset
+  const v = spec ? specVisual(id, null, base, spec) : { visible: true, opacity: base, highlight: 0, pickable: false }
+  v.pickable = false
+  return v
 }

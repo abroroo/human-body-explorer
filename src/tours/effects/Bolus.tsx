@@ -84,6 +84,7 @@ export function Bolus({ spec }: EffectProps<BolusSpec>) {
       u = Math.min(seg.b - span * 0.06, Math.max(seg.a + span * 0.18, u))
     }
     route.path.at(u, tmp.p)
+    fx.deform?.(tmp.p)
     route.path.tangentAt(u, tmp.t)
     const lumen = route.path.radiusAt(u)
     let r = spec.size ?? THREE.MathUtils.clamp(lumen * 0.78, 0.035, 0.085)

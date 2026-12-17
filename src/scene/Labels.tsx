@@ -25,6 +25,7 @@ export function Labels() {
     let ids: string[]
     if (!s.labels) ids = []
     else if (step) ids = step.micro ? step.labels ?? [] : step.labels ?? step.focus ?? []
+    else if (s.preset) ids = s.preset.labels ?? []
     else if (s.isolated) ids = [s.isolated]
     else {
       const near = camera.position.distanceTo(cam.controls?.getTarget(tmpT) ?? tmpT) < 6.5

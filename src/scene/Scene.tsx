@@ -2,6 +2,7 @@ import { Canvas } from '@react-three/fiber'
 import { Suspense } from 'react'
 import * as THREE from 'three'
 import { useApp } from '../core/store'
+import { PregnancyAnatomy } from '../pregnancy/PregnancyAnatomy'
 import { TourRuntime } from '../tours/TourRuntime'
 import { BodyHull } from './BodyHull'
 import { CameraRig } from './CameraRig'
@@ -40,6 +41,7 @@ export function Scene() {
       <Suspense fallback={null}>
         <Organs />
         <BodyHull />
+        <PregnancyAnatomy />
         <TourRuntime />
         <Labels />
       </Suspense>

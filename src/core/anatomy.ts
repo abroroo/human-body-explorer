@@ -18,6 +18,15 @@ export function unregisterOrganMeshes(id: string, list: THREE.Mesh[]) {
   if (meshes.get(id) === list) meshes.delete(id)
 }
 
+/**
+ * Forget cached bounds and label anchors. Call after moving organ meshes (pregnancy offsets), so
+ * camera framing and labels follow the organs.
+ */
+export function invalidateOrganBounds() {
+  anchors.clear()
+  spheres.clear()
+}
+
 export function organMeshes(id: string) {
   return meshes.get(id) ?? []
 }

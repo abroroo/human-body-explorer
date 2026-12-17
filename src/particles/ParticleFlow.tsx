@@ -50,6 +50,12 @@ export interface ParticleFlowProps {
   /** publish the first particle position as a camera tracker */
   tracker?: string
   renderOrder?: number
+  /**
+   * apply fx.deform (pregnancy organ displacement) to particle positions; default false.
+   * The Flow effect turns it on for maternal-body flows; micro scenes and paths that are already
+   * in pregnant space (uterine arteries, cord) leave it off.
+   */
+  deform?: boolean
 }
 
 const tmpC = new THREE.Color()
@@ -192,6 +198,7 @@ export function ParticleFlow(props: ParticleFlowProps) {
       if (!cs.next?.length && uu > 0.94) sc *= (1 - uu) / 0.06
       if (age[i] < 0.25 && !props.prewarm) sc *= age[i] / 0.25
       cs.path.atOffset(uu, a[i], b[i], cs.spread ?? 0.55, tmpP)
+      if (props.deform && fx.deform) fx.deform(tmpP)
       tmpS.setScalar(Math.max(sc, 0.00001))
       tmpM.compose(tmpP, tmpQ, tmpS)
       m.setMatrixAt(i, tmpM)

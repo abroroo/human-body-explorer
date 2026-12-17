@@ -21,6 +21,13 @@ export const fx = {
   trackers: {} as Record<string, THREE.Vector3>,
   /** step-local clock, advanced by the tour runtime */
   clock: { t: 0, duration: 1, playing: false, speed: 1 },
+  /**
+   * Inside Nine: moves a point of the non-pregnant body to where it sits at the scene week (organs
+   * pushed aside by the uterus). Set by the pregnancy anatomy (workstream B) whenever the week
+   * changes; null = no pregnancy. Applied to Flow-effect particles and the bolus. Not reset
+   * between tour steps.
+   */
+  deform: null as ((p: THREE.Vector3) => void) | null,
 }
 
 export function resetFx() {
