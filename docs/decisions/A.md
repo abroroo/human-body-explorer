@@ -72,14 +72,15 @@ Entries follow the format of `docs/DECISIONS.md`. Owner of every entry: A.
   in shared code, so they are a change request.
 - Medical claims: none.
 
-## A-006 · A question about the baby shows "when to call" first
+## A-006 · Every body question ends on "when to call"; questions about the baby show it first
 - Date: 2026-12-17 · Owner: A · Status: accepted
-- Decision: in the body card, a question whose beats target the baby (`fetus`, `cord`, `placenta`)
-  shows its `whenToCall` line above the question, and "Something feels wrong?" sits under every
-  region. The red-flag sheet holds the urgent message and the signs only: no scene, no disclaimer
-  (that is in About), within 40 words.
-- Why: "Baby moving less" is a red flag. It must reach "contact your midwife or doctor now", never
-  only a kicks scene.
+- Decision: a body question's scene ends on its `whenToCall` line, with "Something feels wrong?"
+  as the main button, which opens the red flags. In the body card, a question whose beats target
+  the baby (`fetus`, `cord`, `placenta`) shows its `whenToCall` above the question, with the same
+  button inside that box. The red-flag sheet holds the urgent message and the signs only: no scene,
+  no disclaimer (that is in About), within 40 words.
+- Why: question scenes do not say when to get help, and "baby moving less" is a red flag. It must
+  reach "contact your midwife or doctor now", never only a kicks scene.
 - State added: none.
 - Medical claims: E's `whenToCall`, `SAFETY`.
 
@@ -109,8 +110,9 @@ Entries follow the format of `docs/DECISIONS.md`. Owner of every entry: A.
 - Date: 2026-12-17 · Owner: A · Status: accepted
 - Decision: every cue and vibration of the shell is played by the flow actions (`src/app/flow.ts`),
   once per user action: `pick` and `select` for a food, `open` and `close` for cards, `tap` for small
-  controls, `detent` on key weeks, and `arrive` with `success` when the first run lands at home.
-  Journey endings belong to C.
+  controls, `detent` on key weeks (F's detent ticker), and `arrive` with `success` when the user taps
+  Continue on "drag to now" and the first run lands at home. That is a different moment from a
+  journey's ending, which is C's `arrive`; the shell plays nothing when a journey ends.
 - Why: the craft bar's one-cue rule, with one owner for each moment.
 - State added: none.
 - Medical claims: none.
@@ -135,4 +137,28 @@ Entries follow the format of `docs/DECISIONS.md`. Owner of every entry: A.
   tokens at build time.
 - Why: offline after the first visit (the plan's integration check), and private by default.
 - State added: none (the service worker's own state).
+- Medical claims: none.
+
+## A-012 · While a stop plays, a glance; the whole sentence on pause, at the end and for screen readers
+- Date: 2026-12-17 · Owner: A · Status: accepted
+- Decision: a meal journey gives a stop about two seconds. While it plays, the bar shows the stop's
+  title and E's glance line when there is one (`stopGlance`, looked up by name, so it lands
+  without a code change), else the title alone. Pausing, or tapping the text, shows the whole
+  sentence, and the ending stays until it is dismissed. A visually hidden live region always reads
+  the whole sentence of each step. Question beats are long enough to show in full. A close-up step
+  shows its magnification (any effect's `mag`) with "not to scale".
+- Why: the lead's pacing decision. A sentence that changes every two seconds cannot be read, and the
+  bar must stay light over the scene.
+- State added: none (derived from the tour's step and `playing`: `journeyText()`).
+- Medical claims: E's stop captions and glances.
+
+## A-013 · Detents, typesetting and surfaces come from the feel workstream
+- Date: 2026-12-17 · Owner: A · Status: accepted
+- Decision: the week drag uses F's `detentWeek`, `detentTicker` and `detentRest`, and a release
+  settles with `damp(…, DAMPING.settle)` before the week is handed on. Every string goes through
+  F's `typeset` (`t()` in `src/app/i18n.ts`). Panels use `--backdrop-panel`, sheets and settings
+  rows `bgRaised`, and layers, focus, exit and stagger timing come from F's tokens. `data-quality`
+  sits on `.app-shell`.
+- Why: one owner of the craft language. A's first detents duplicated F's, so they are gone.
+- State added: none.
 - Medical claims: none.
