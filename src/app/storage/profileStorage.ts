@@ -8,7 +8,8 @@
  * - openProfileStorage: picks one at boot, never throws.
  *
  * "Delete everything" (clear) removes the database itself and the language key in localStorage, so
- * nothing the app wrote is left on the device.
+ * nothing the app wrote is left on the device. The database is created by the first save only:
+ * opening the app (or reading after a delete) never leaves an empty database behind.
  */
 import { clear as idbClear, get, set, type UseStore } from 'idb-keyval'
 import { emptyProfile, PROFILE_SCHEMA_VERSION } from '../../shared/profile'
@@ -144,13 +145,38 @@ function managedStore(dbName: string, storeName: string) {
     dbp = p
     return p
   }
+  /**
+   * Whether the database exists, without creating it: an open that would create it (version 0) is
+   * aborted in its upgrade. Reading never creates the database; only the first save does.
+   */
+  const exists = (): Promise<boolean> => {
+    if (dbp) return Promise.resolve(true)
+    return new Promise((resolve, reject) => {
+      let creating = false
+      const req = indexedDB.open(dbName)
+      req.onupgradeneeded = (e) => {
+        if (e.oldVersion !== 0) return
+        creating = true
+        req.transaction?.abort()
+      }
+      req.onsuccess = () => {
+        req.result.close()
+        resolve(true)
+      }
+      req.onerror = (e) => {
+        if (!creating) return reject(req.error)
+        e.preventDefault()
+        resolve(false)
+      }
+    })
+  }
   const use: UseStore = (mode, callback) => open().then((db) => callback(db.transaction(storeName, mode).objectStore(storeName)))
   const close = async () => {
     const p = dbp
     dbp = null
     if (p) (await p.catch(() => null))?.close()
   }
-  return { use, close }
+  return { use, close, exists }
 }
 
 export function idbProfileStorage(): AppStorage {
@@ -158,6 +184,8 @@ export function idbProfileStorage(): AppStorage {
   return {
     persistent: true,
     async load() {
+      // nothing stored yet: answer without creating the database
+      if (!(await store.exists())) return null
       return sanitizeProfile(await get(PROFILE_KEY, store.use))
     },
     async save(data) {

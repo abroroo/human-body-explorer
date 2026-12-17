@@ -46,8 +46,9 @@ Entries follow the format of `docs/DECISIONS.md`. Owner of every entry: A.
 ## A-004 · Storage manages its own IndexedDB connection and deletes the database
 - Date: 2026-12-17 · Owner: A · Status: accepted
 - Decision: `idb-keyval` runs on a store of our own (`createStore` semantics, database
-  `inside-nine`, store `kv`). It closes its connection when another tab deletes or upgrades the
-  database, and it repairs a database that lost its store. "Delete everything" empties the store,
+  `inside-nine`, store `kv`). The database is created by the first save only: reading (at boot,
+  or after a delete) aborts an open that would create it. It closes its connection when another tab
+  deletes or upgrades the database, and it repairs a database that lost its store. "Delete everything" empties the store,
   deletes the database and removes `bf3d-lang`. Without IndexedDB the app runs from memory, and
   settings says calmly that the week resets on close. Loaded data is sanitised field by field. Saves
   are debounced (300 ms), flushed when the page hides, and never made before hydration or after a
