@@ -106,13 +106,13 @@ Entries follow the format of `docs/DECISIONS.md`. Owner of every entry: A.
 - State added: none (the measured width is transient UI).
 - Medical claims: E's `size` (length, measure, weight).
 
-## A-009 · Feedback: one cue per action, and A plays "arrive" only at the first-run hand-off
+## A-009 · Feedback: one cue per action; "arrive" is C's alone
 - Date: 2026-12-17 · Owner: A · Status: accepted
 - Decision: every cue and vibration of the shell is played by the flow actions (`src/app/flow.ts`),
   once per user action: `pick` and `select` for a food, `open` and `close` for cards, `tap` for small
-  controls, `detent` on key weeks (F's detent ticker), and `arrive` with `success` when the user taps
-  Continue on "drag to now" and the first run lands at home. That is a different moment from a
-  journey's ending, which is C's `arrive`; the shell plays nothing when a journey ends.
+  controls, `detent` on key weeks (F's detent ticker), and `open` with the `success` vibration when
+  the user taps Continue on "drag to now" and the first run lands at home. `arrive` belongs to C
+  alone (a journey's ending); the shell plays nothing when a journey ends.
 - Why: the craft bar's one-cue rule, with one owner for each moment.
 - State added: none.
 - Medical claims: none.

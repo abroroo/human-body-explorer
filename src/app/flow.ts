@@ -134,9 +134,9 @@ export const actions = {
     return true
   },
 
-  /** the week is set (dragged or typed): the first run ends at home */
+  /** the week is set (dragged or typed): the first run ends at home ('arrive' is C's, at journey endings) */
   finishOnboarding() {
-    feedback('arrive', 'success')
+    feedback('open', 'success')
     useProfile.getState().completeOnboarding()
     useApp.getState().setFlow(HOME)
   },
