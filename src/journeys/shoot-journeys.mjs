@@ -52,6 +52,8 @@ for (const item of items) {
     async ([kind, id, week, low]) => {
       const journeys = await import('/src/journeys/index.ts')
       const tourId = kind === 'meal' ? journeys.startMealJourney(id, Number(week)) : journeys.startBodyQuestion(id, Number(week))
+      // null while week content is paused: nothing plays
+      if (!tourId) return { steps: [], stops: [] }
       if (low) window.__app.getState().setQuality('low')
       const journey = journeys.journeyFromId(tourId)
       return { steps: journey.steps.map((s) => s.role ?? 'step'), stops: journey.stops }

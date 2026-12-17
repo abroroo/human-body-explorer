@@ -195,6 +195,15 @@ Format: `docs/DECISIONS.md`. Code: `src/journeys/`.
   change under a language switch).
 - Medical claims: none of C's own; `whenToCall` is E's.
 
+## C-016 · No journey starts while week content is paused
+- Date: 2026-12-18 · Owner: C · Status: accepted
+- Decision: `startMealJourney` and `startBodyQuestion` return null, and build, register and start
+  nothing, while `getSceneMode()` is `'body'` (the user paused week content). The builders stay
+  pure and do not read the pause.
+- Why: the pause exists for people who need the pregnancy content to stop (spec, Risks); a meal
+  journey or a question scene would show the uterus and the baby.
+- State added: none (the pause is the profile's).
+
 ## Route simplifications (for the clinical and anatomy reviews)
 
 - The lymph vessels (intestinal trunks, cisterna chyli, thoracic duct, its arch into the left
