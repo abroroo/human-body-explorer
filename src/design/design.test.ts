@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { tokenVariables } from './css'
+import { runtimeCss, tokenVariables } from './css'
 import { cssEase, cubicBezier, damp, ease } from './motion'
-import { COLOR, DURATION, EASE } from './tokens'
+import { COLOR, DURATION, EASE, TYPE } from './tokens'
 
 describe('motion', () => {
   it('matches the CSS curve at known points', () => {
@@ -29,13 +29,23 @@ describe('motion', () => {
     for (let i = 0; i < 30; i++) b = damp(b, 1, 4, 1 / 30)
     expect(a).toBeCloseTo(b, 10)
   })
+})
 
+describe('CSS variables', () => {
   it('publishes every token as a CSS variable', () => {
     const v = tokenVariables()
     expect(v['--color-bg']).toBe(COLOR.bg)
     expect(v['--color-text-muted']).toBe(COLOR.textMuted)
-    expect(v['--dur-base']).toBe(`${DURATION.base * 1000}ms`)
+    expect(v['--dur-base']).toBe(`${Math.round(DURATION.base * 1000)}ms`)
     expect(v['--ease-standard']).toBe(cssEase('standard'))
     expect(Object.keys(v).filter((k) => k.startsWith('--ease-'))).toHaveLength(Object.keys(EASE).length)
+    expect(Object.keys(v).filter((k) => k.startsWith('--color-'))).toHaveLength(Object.keys(COLOR).length)
+    expect(v['--type-lead']).toBe(`400 17px/${+TYPE.lead.line.toFixed(4)} ${TYPE.family}`)
+    expect(v['--layout-design-width']).toBe('390px')
+    for (const [k, val] of Object.entries(v)) expect(val, k).not.toMatch(/undefined|NaN/)
+  })
+
+  it('leaves the environment-dependent values to a stylesheet', () => {
+    expect(runtimeCss()).toMatch(/\[data-quality='low'\] \{ --blur-panel: 0px;/)
   })
 })

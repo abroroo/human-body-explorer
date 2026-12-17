@@ -1,61 +1,155 @@
 /**
- * Design tokens: the one source of colour, type, space, radius and motion values for the DOM
- * (as CSS variables, see css.ts) and for the 3D scene (as numbers and hex strings).
+ * Design tokens: the one source of colour, type, space, radius, elevation and motion values for the
+ * DOM (as CSS variables, see css.ts) and for the 3D scene (as numbers and hex strings). Every value
+ * here was chosen against the craft bar (docs/BUILD_PLAN.md section 6) and is checked by
+ * tokens.test.ts: text colours meet WCAG AA on every surface they are allowed on, the type lands
+ * on whole pixels, spacing sits on its grid.
  *
- * Owner after the foundation: workstream F (Feel). Token names are a contract: F may tune values,
- * but renaming or removing one is a reported change. Other workstreams never hardcode a colour,
- * duration or easing that has a token.
+ * Owner: workstream F (Feel). Token names are a contract: F may tune values and add names, but
+ * renaming or removing one is a reported change. Other workstreams never hardcode a colour,
+ * duration or easing that has a token. Reasons for the values: docs/decisions/F.md.
  */
 
-/** Colour language. Dark, warm, calm; accents carry meaning, not decoration. */
+/**
+ * Colour language. Dark, warm, calm: a deep navy night (never pure black), soft warm light, accents
+ * that carry meaning, not decoration. Contrast ratios in the comments are WCAG 2 ratios; "worst
+ * case" is the panel composited over pure white, a brighter backdrop than the scene ever shows.
+ *
+ * Text roles (AA, 4.5 : 1, on bg, bgRaised and the panel in the worst case): text, textMuted,
+ * accent, accentCool, urgent, babySoft, gateSoft; onAccent on an accent fill. Everything else is a
+ * surface, a fill, a line or a scene colour, and is never used for text.
+ */
 export const COLOR = {
-  /** scene and app background (deep navy, never pure black) */
+  /** scene and app background, deep navy (text 15.3 : 1) */
   bg: '#0f1724',
+  /** bottom of the background gradient and the loading vignette; still not black */
+  bgDeep: '#0a111c',
+  /** solid raised surface: sheets, settings rows, the plate tray */
   bgRaised: '#172033',
-  panel: 'rgba(20, 29, 44, 0.86)',
+  /** translucent panel over the 3D scene, used with the panel blur (text 10.4 : 1 worst case) */
+  panel: 'rgba(18, 26, 40, 0.88)',
+  /** the panel on the low-quality path, where the blur is switched off */
+  panelOpaque: 'rgba(18, 26, 40, 0.96)',
+  /** gradient scrim behind text placed straight on the scene, at its densest (text 10.7 : 1 worst case) */
+  scrim: 'rgba(8, 13, 22, 0.84)',
+  /** hairlines and dividers */
   line: 'rgba(255, 255, 255, 0.09)',
+  /** borders that identify a control (outlined buttons, the drag track) */
+  lineStrong: 'rgba(255, 255, 255, 0.18)',
+  /** quiet control fill (segmented controls, secondary buttons) */
+  fill: 'rgba(255, 255, 255, 0.06)',
+  /** pressed or selected control fill */
+  fillStrong: 'rgba(255, 255, 255, 0.12)',
+  /** primary text, a soft off-white (15.3 : 1 on bg) */
   text: '#e8edf5',
-  textMuted: '#9aa8bd',
-  /** primary action, warm coral */
-  accent: '#ff9a7a',
-  /** information, cool blue */
+  /** secondary text: hints, sources, units (8.2 : 1 on bg, 5.6 : 1 worst case) */
+  textMuted: '#a3b0c4',
+  /** primary action, a warm apricot; also the quiet "new" dot (9.7 : 1 on bg) */
+  accent: '#ffaa80',
+  /** tint behind a selected item or around the "new" dot */
+  accentSoft: 'rgba(255, 170, 128, 0.16)',
+  /** text and icons on an accent fill: a warm near-black (9.8 : 1) */
+  onAccent: '#1d130e',
+  /** information, cool blue (9.6 : 1 on bg) */
   accentCool: '#7fc4ff',
-  /** the baby and everything it builds (spec diagram: baby) */
+  /** keyboard focus ring, drawn with a 2 px offset so it sits on bg (13.1 : 1) */
+  focus: '#bfe0ff',
+  /** the baby and everything it builds (spec diagram: baby); scene glow and fills */
   baby: '#e8743b',
+  /** text and highlights for the baby on dark surfaces (15.6 : 1 on bg) */
   babySoft: '#fdebe4',
-  /** the placenta gate (spec diagram: gate) */
+  /** the placenta gate (spec diagram: gate); scene and fills only, too dark for text */
   gate: '#2b6fd6',
+  /** text and highlights for the gate on dark surfaces (15.3 : 1 on bg) */
   gateSoft: '#e3eefb',
-  /** maternal blood, oxygen-rich and oxygen-poor (as in the circulation tour) */
+  /** maternal blood, oxygen-rich and oxygen-poor (as in the circulation tour); scene only */
   bloodRich: '#ff4436',
   bloodPoor: '#8e2449',
-  /** the urgent red-flag message: the only place a strong warm red is allowed in the UI */
-  urgent: '#ff6b5e',
-  /** lights of the 3D scene */
+  /**
+   * The red-flag message ("contact your midwife or doctor now"): the only warm red allowed in the
+   * UI, redder than the accent so the two never read alike (7.0 : 1 on bg, 4.75 : 1 worst case).
+   */
+  urgent: '#ff786b',
+  /** tint behind the red-flag message */
+  urgentSoft: 'rgba(255, 120, 107, 0.14)',
+  /** lights of the 3D scene: warm key, cool rim, soft warm fill */
   keyLight: '#fff6ec',
   rimLight: '#cfe0ff',
   fillLight: '#ffe2d6',
 } as const
 
-/** Type scale (px, line height, weight). System font stack: no font is downloaded (privacy, speed). */
+export type ColorName = keyof typeof COLOR
+
+/** The colours that may carry text, and the surfaces they are checked against (design.test.ts). */
+export const TEXT_COLORS = ['text', 'textMuted', 'accent', 'accentCool', 'urgent', 'babySoft', 'gateSoft'] as const
+export const TEXT_SURFACES = ['bg', 'bgRaised', 'panel', 'panelOpaque', 'scrim'] as const
+
+/**
+ * Type scale (px, unitless line height, weight, tracking in em). It is Apple's default Dynamic
+ * Type scale (footnote, subheadline, body, title 2, large title), which reads well at phone sizes
+ * in both Latin and Cyrillic. System font stack: no font is downloaded (privacy, speed, L-013);
+ * every face in it carries Cyrillic (SF Pro, Segoe UI, Roboto, Noto Sans, Helvetica Neue, Arial).
+ *
+ * caption: sources, units, small labels (never a sentence the user must read on the scene);
+ * body: running text in panels; lead: journey captions and card sentences on phones (craft bar);
+ * title: card and screen titles; display: the week number and one-word headings only, because a
+ * long Russian word at 34 px does not fit a 390 px screen.
+ * Line heights are written as line / size so every baseline lands on a whole pixel; the leading is
+ * generous enough for Cyrillic capitals with marks (Й, Ё) and descenders (Д, Ц, Щ, р, у).
+ */
 export const TYPE = {
-  family: "-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, system-ui, sans-serif",
-  caption: { size: 13, line: 1.4, weight: 500 },
-  body: { size: 15, line: 1.45, weight: 400 },
-  lead: { size: 17, line: 1.4, weight: 400 },
-  title: { size: 22, line: 1.25, weight: 600 },
-  display: { size: 34, line: 1.1, weight: 600 },
+  family:
+    "-apple-system, BlinkMacSystemFont, 'Segoe UI Variable Text', 'Segoe UI', Roboto, 'Noto Sans', 'Helvetica Neue', Arial, system-ui, sans-serif",
+  caption: { size: 13, line: 18 / 13, weight: 500, tracking: 0.01 },
+  body: { size: 15, line: 22 / 15, weight: 400, tracking: 0 },
+  lead: { size: 17, line: 24 / 17, weight: 400, tracking: 0 },
+  title: { size: 22, line: 28 / 22, weight: 600, tracking: -0.01 },
+  display: { size: 34, line: 40 / 34, weight: 600, tracking: -0.02 },
   /** week numbers and other counters use tabular figures */
   numeric: 'tabular-nums',
 } as const
 
-/** Spacing steps (px). */
-export const SPACE = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32, huge: 48 } as const
+export type TypeStep = 'caption' | 'body' | 'lead' | 'title' | 'display'
+export const TYPE_STEPS: readonly TypeStep[] = ['caption', 'body', 'lead', 'title', 'display']
 
-export const RADIUS = { sm: 8, md: 14, lg: 22, pill: 999 } as const
+/** Spacing steps (px), on a 4 px grid. */
+export const SPACE = { xxs: 2, xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32, huge: 48 } as const
+
+/** Corner radii (px). sm: chips and small buttons; md: buttons and cards; lg: panels; xl: sheets. */
+export const RADIUS = { xs: 4, sm: 8, md: 14, lg: 22, xl: 28, pill: 999 } as const
 
 /** Smallest touch target (px), per platform guidelines. */
 export const TOUCH_MIN = 44
+
+/**
+ * Elevation as box shadows. On a dark navy UI, height reads from a softer, larger shadow plus a
+ * faint top highlight (light catching the edge of the glass), not from a darker shadow alone.
+ * raised: buttons and chips; floating: panels, cards and the journey bar; modal: sheets and dialogs.
+ */
+export const ELEVATION = {
+  flat: 'none',
+  raised: '0 1px 2px rgba(3, 7, 14, 0.36), 0 2px 8px rgba(3, 7, 14, 0.24)',
+  floating:
+    'inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 2px 6px rgba(3, 7, 14, 0.3), 0 10px 28px rgba(3, 7, 14, 0.36)',
+  modal:
+    'inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 4px 12px rgba(3, 7, 14, 0.32), 0 22px 56px rgba(3, 7, 14, 0.5)',
+} as const
+
+/** Background blur (px) behind translucent panels; 0 on the low-quality path (css.ts). */
+export const BLUR = { panel: 18, scrim: 6 } as const
+
+/**
+ * Stacking order (z-index) of the DOM above the canvas. Higher layers always cover lower ones, so
+ * overlays from different workstreams never fight.
+ */
+export const LAYER = { scene: 0, labels: 10, hotspots: 20, chrome: 30, sheet: 40, overlay: 50, dialog: 60, toast: 70 } as const
+
+/**
+ * Layout: designed at 390 × 844 first, then scaled up. gutter: side margin of every screen;
+ * readable: widest text column; sheet: widest card or sheet on large screens.
+ * Breakpoints are min-widths (px).
+ */
+export const LAYOUT = { designWidth: 390, designHeight: 844, gutter: 20, readable: 520, sheet: 560, tablet: 600, desktop: 1024 } as const
 
 /**
  * Durations (seconds). Pick by distance travelled and importance; nothing in the UI is linear.
