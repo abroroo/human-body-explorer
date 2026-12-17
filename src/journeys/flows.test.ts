@@ -1,0 +1,112 @@
+import * as THREE from 'three'
+import { describe, expect, it } from 'vitest'
+import { line } from '../core/centerlines'
+import type { Path3 } from '../core/paths'
+import { pregnancyLayout } from '../pregnancy/layout'
+import { BABY_PARTS } from '../shared/types'
+import { portalBranches, portalTrunk, RA } from '../systems/circulatory/routes'
+import { flow, type FlowDef } from '../tours/flows'
+import { ensureFlow } from './flows'
+import { FLOW, type BabyTarget } from './ids'
+
+const v = (p: readonly number[]) => new THREE.Vector3(p[0], p[1], p[2])
+const points = (p: Path3) => Array.from({ length: p.n }, (_, i) => p.point(i, new THREE.Vector3()))
+
+/** every segment's next index exists, every start exists, and every point is finite */
+function expectWellFormed(def: FlowDef) {
+  expect(def.segs.length).toBeGreaterThan(0)
+  for (const s of def.segs) {
+    for (const n of s.next ?? []) expect(def.segs[n]).toBeDefined()
+    for (const x of s.path.pts) expect(Number.isFinite(x)).toBe(true)
+    expect(s.path.length).toBeGreaterThan(0)
+  }
+  for (const s of def.starts ?? []) expect(def.segs[s]).toBeDefined()
+}
+
+/** ends of the network: segments nothing continues from */
+const deadEnds = (def: FlowDef) => def.segs.filter((s) => !s.next?.length)
+
+describe('flow ids', () => {
+  it('carry the integer week, and the target of the last leg', () => {
+    expect(FLOW.uterine(24.4)).toBe('preg:uterine@w24')
+    expect(FLOW.cord(7.6)).toBe('preg:cord@w8')
+    expect(FLOW.baby(40, 'brain')).toBe('preg:baby@w40:brain')
+  })
+
+  it('are built on demand from the name alone, and only for names this module owns', () => {
+    for (const n of [FLOW.uterine(17), FLOW.cord(17), FLOW.baby(17, 'bones'), FLOW.baby(17, 'body'), FLOW.lymph, FLOW.portal, FLOW.heart, FLOW.heartFromAtrium]) {
+      expect(ensureFlow(n)).toBe(true)
+      expectWellFormed(flow(n))
+    }
+    for (const n of ['preg:baby@w20:toes', 'preg:uterus@w20', 'portal', 'nope']) expect(ensureFlow(n)).toBe(false)
+  })
+})
+
+describe('the pregnancy route', () => {
+  for (const w of [4, 8, 12, 24, 40])
+    it(`connects heart to baby at week ${w}`, () => {
+      const L = pregnancyLayout(w)
+      ensureFlow(FLOW.uterine(w))
+      ensureFlow(FLOW.cord(w))
+      const uterine = flow(FLOW.uterine(w))
+      expectWellFormed(uterine)
+      // starts at the aortic root (left heart -> aorta)
+      expect(uterine.segs[uterine.starts![0]].path.start.distanceTo(line('aortaToRightIliac').start)).toBeLessThan(1e-3)
+      // both uterine arteries are on the route, and every delivering end lies on the placental bed
+      for (const a of L.uterineArteries) expect(uterine.segs.some((s) => s.path === a)).toBe(true)
+      const spirals = deadEnds(uterine).filter((s) => s.path.end.distanceTo(v(L.placenta.center)) < L.placenta.radius * 1.2)
+      expect(spirals.length).toBeGreaterThanOrEqual(8)
+
+      // cord: from inside the placenta to the umbilicus
+      const cord = flow(FLOW.cord(w))
+      expectWellFormed(cord)
+      for (const s of cord.starts!) expect(cord.segs[s].path.start.distanceTo(v(L.placenta.center))).toBeLessThan(L.placenta.radius * 1.2)
+      expect(deadEnds(cord).map((s) => s.path.end.distanceTo(v(L.fetus.umbilicus)))).toEqual([expect.closeTo(0, 3)])
+
+      // baby: from the umbilicus to each part it builds
+      for (const part of [...BABY_PARTS, 'body'] as BabyTarget[]) {
+        ensureFlow(FLOW.baby(w, part))
+        const baby = flow(FLOW.baby(w, part))
+        expectWellFormed(baby)
+        const trunk = baby.segs[baby.starts![0]]
+        expect(trunk.path.start.distanceTo(v(L.fetus.umbilicus))).toBeLessThan(1e-3)
+        expect(trunk.path.end.distanceTo(v(part === 'body' ? L.fetus.center : L.fetus.parts[part]))).toBeLessThan(1e-3)
+      }
+    })
+})
+
+describe("the mother's networks", () => {
+  it('takes the lymph road up the thoracic duct into the heart, well clear of the portal vein and liver', () => {
+    const lymph = flow(FLOW.lymph)
+    expectWellFormed(lymph)
+    expect(deadEnds(lymph)).toHaveLength(1)
+    expect(deadEnds(lymph)[0].path.end.distanceTo(v(RA))).toBeLessThan(1e-3)
+    const portal = [portalTrunk(), ...portalBranches()].flatMap(points)
+    for (const s of lymph.segs)
+      for (const p of points(s.path)) for (const q of portal) expect(p.distanceTo(q)).toBeGreaterThan(0.12)
+  })
+
+  it('sends portal blood through the liver, where a few particles stay and the rest go on to the heart', () => {
+    const def = flow(FLOW.portal)
+    // branch points where some branches end in the liver (the rest go on to the hepatic veins)
+    const tips = def.segs.map((s, i) => ({ s, i })).filter(({ s }) => (s.next?.length ?? 0) > 1 && s.next!.some((n) => !def.segs[n].next?.length))
+    expect(tips.length).toBeGreaterThan(0)
+    for (const { s, i } of tips) {
+      const w = def.route!(i, 0)!
+      const kept = s.next!.reduce((a, n, k) => a + (def.segs[n].next?.length ? 0 : w[k]), 0)
+      expect(kept).toBeCloseTo(0.12, 5)
+      expect(w.reduce((a, b) => a + b, 0)).toBeCloseTo(1, 5)
+    }
+  })
+
+  it('takes the heart network from the liver and the right atrium out to the aorta', () => {
+    const heart = flow(FLOW.heart)
+    const fromAtrium = flow(FLOW.heartFromAtrium)
+    expectWellFormed(heart)
+    expect(heart.segs).toBe(fromAtrium.segs)
+    expect(fromAtrium.segs[fromAtrium.starts![0]].path.start.distanceTo(v(RA))).toBeLessThan(1e-3)
+    const out = deadEnds(heart)
+    expect(out).toHaveLength(1)
+    expect(out[0].path.start.distanceTo(line('aortaToRightIliac').start)).toBeLessThan(1e-3)
+  })
+})

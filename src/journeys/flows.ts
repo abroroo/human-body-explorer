@@ -1,0 +1,305 @@
+import * as THREE from 'three'
+import { line } from '../core/centerlines'
+import { Path3 } from '../core/paths'
+import type { Vec3 } from '../core/types'
+import type { FlowSeg } from '../particles/ParticleFlow'
+import { pregnancyLayout } from '../pregnancy/layout'
+import { BABY_PARTS } from '../shared/types'
+import { hepaticVeins, IVC_JUNCTION, ivcToRA, leftHeart, pvToLA, rightHeart, svcToRA } from '../systems/circulatory/routes'
+import { flow, registerFlow, type FlowDef } from '../tours/flows'
+import { lungUnits } from '../tours/flowsBlood'
+import { FLOW, type BabyTarget } from './ids'
+
+/**
+ * The pregnancy route of the particle network (BUILD_PLAN 5.5), added with registerFlow (the
+ * frozen flow files are untouched). Every flow here is substance-agnostic: a journey colours it
+ * with the Flow effect's `palette`, one colour per substance from SUBSTANCE_INFO, so one network
+ * serves every food. Week-dependent flows carry the week in their name, because flow() caches by
+ * name; ensureFlow(name) builds them on demand from the name alone.
+ *
+ * Simplifications (listed in docs/decisions/C.md): the lymph vessels and the spiral arteries are
+ * drawn from textbook anatomy, not from the model; the baby's own circulation between the
+ * umbilicus and the part being built is one gentle arc (the fetal circulation is spec phase 3).
+ */
+
+const v3 = (p: Vec3) => new THREE.Vector3(p[0], p[1], p[2])
+
+/** deterministic jitter in [-0.5, 0.5), so a route looks the same on every visit */
+function jitter(seed: number) {
+  let s = seed >>> 0
+  return () => {
+    s = (s * 1664525 + 1013904223) >>> 0
+    return s / 4294967296 - 0.5
+  }
+}
+
+function network() {
+  const segs: FlowSeg[] = []
+  const push = (s: FlowSeg) => segs.push(s) - 1
+  return { segs, push }
+}
+
+/** two unit vectors spanning the plane perpendicular to n */
+function planeBasis(n: THREE.Vector3): [THREE.Vector3, THREE.Vector3] {
+  const a = Math.abs(n.y) < 0.9 ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(1, 0, 0)
+  const t1 = a.cross(n).normalize()
+  const t2 = n.clone().cross(t1).normalize()
+  return [t1, t2]
+}
+
+// ---------------------------------------------------------------------------------------------
+// maternal side: aorta -> uterine arteries -> placental bed
+// ---------------------------------------------------------------------------------------------
+
+let bifurcationMemo: [number, number] | null = null
+
+/** arc-length fraction where the right [0] and left [1] aorta-to-iliac centerlines part */
+export function aorticBifurcation(): [number, number] {
+  if (bifurcationMemo) return bifurcationMemo
+  const R = line('aortaToRightIliac'), L = line('aortaToLeftIliac')
+  const p = new THREE.Vector3(), q = new THREE.Vector3()
+  let uL = 0.85
+  for (let u = 0.7; u < 1; u += 0.005) {
+    L.at(u, p)
+    if (R.at(R.nearestU(p), q).distanceTo(p) > 0.03) {
+      uL = u
+      break
+    }
+  }
+  bifurcationMemo = [R.nearestU(L.at(uL, p)), uL]
+  return bifurcationMemo
+}
+
+/** aortic root -> aorta -> common iliac -> uterine artery -> spiral arteries opening into the placenta */
+export function uterineFlow(week: number): FlowDef {
+  const L = pregnancyLayout(week)
+  const lines = [line('aortaToRightIliac'), line('aortaToLeftIliac')]
+  const bif = aorticBifurcation()
+  const { segs, push } = network()
+  const c = v3(L.placenta.center)
+  const n = v3(L.placenta.normal).normalize()
+  const [t1, t2] = planeBasis(n)
+  const r = L.placenta.radius
+  const rnd = jitter(11)
+  const d = new THREE.Vector3()
+
+  /** a few spiral arteries fanning over the placental bed on the side the artery arrives from */
+  const spirals = (artery: Path3, side: number) => {
+    const end = artery.end
+    d.subVectors(end, c)
+    const x = d.dot(t1), y = d.dot(t2)
+    const base = Math.hypot(x, y) > 1e-3 ? Math.atan2(y, x) : side ? 0 : Math.PI
+    const lumen = artery.radiusAt(1)
+    const out: number[] = []
+    for (let k = 0; k < 4; k++) {
+      const a = base + ((k - 1.5) / 3) * 1.4 + rnd() * 0.2
+      const rho = r * (0.22 + 0.12 * k + rnd() * 0.08)
+      const tip = c.clone().addScaledVector(t1, Math.cos(a) * rho).addScaledVector(t2, Math.sin(a) * rho).addScaledVector(n, r * 0.05)
+      const mid = end.clone().lerp(tip, 0.5).addScaledVector(n, -r * 0.04)
+      const path = Path3.spline([end, mid, tip], [lumen * 0.8, lumen * 0.45], Math.max(0.004, Math.min(0.012, r * 0.04)))
+      out.push(push({ path, spread: 0.55, speed: 0.4 }))
+    }
+    return out
+  }
+
+  const trunks = [0, 1].map((i) => {
+    const artery = L.uterineArteries[i]
+    const ln = lines[i]
+    const u0 = bif[i]
+    const u1 = Math.min(1, Math.max(u0, L.uterineArteryOrigins[i].u))
+    const art = push({ path: artery, next: spirals(artery, i), spread: 0.5, speed: 0.7 })
+    // the rest of the blood carries on down the iliac artery toward the leg
+    const onward = u1 < 0.995 ? push({ path: ln.slice(u1, 1), spread: 0.45, speed: 1.2 }) : -1
+    if (u1 - u0 < 0.002) return art
+    const next = onward >= 0 ? [art, onward] : [art]
+    return push({ path: ln.slice(u0, u1), next, weights: onward >= 0 ? [0.78, 0.22] : undefined, spread: 0.45, speed: 1.3 })
+  })
+  // arterial blood rushes down the aorta and slows in the narrow uterine vessels, so the particles
+  // gather where the camera looks
+  const aorta = push({ path: lines[0].slice(0, bif[0]), next: trunks, spread: 0.45, speed: 2.4 })
+  return { segs, starts: [aorta] }
+}
+
+// ---------------------------------------------------------------------------------------------
+// the baby's side: placenta -> umbilical vein -> umbilicus -> the part being built
+// ---------------------------------------------------------------------------------------------
+
+/** veins of the placenta gathering into the cord, then the umbilical vein to the umbilicus */
+export function cordFlow(week: number): FlowDef {
+  const L = pregnancyLayout(week)
+  const cord = L.cord
+  const c = v3(L.placenta.center)
+  const n = v3(L.placenta.normal).normalize()
+  const [t1, t2] = planeBasis(n)
+  const r = L.placenta.radius
+  const lumen = cord.radiusAt(0)
+  const { segs, push } = network()
+  const trunk = push({ path: cord, spread: 0.45, speed: 0.75 })
+  const starts: number[] = []
+  for (let k = 0; k < 5; k++) {
+    const a = (k / 5) * Math.PI * 2 + 0.4
+    const tip = c.clone().addScaledVector(t1, Math.cos(a) * r * 0.62).addScaledVector(t2, Math.sin(a) * r * 0.62).addScaledVector(n, r * 0.08)
+    const mid = tip.clone().lerp(cord.start, 0.5).addScaledVector(n, r * 0.06)
+    const path = Path3.spline([tip, mid, cord.start], [lumen * 0.35, lumen * 0.8], Math.max(0.004, Math.min(0.012, r * 0.04)))
+    starts.push(push({ path, next: [trunk], spread: 0.5, speed: 0.55 }))
+  }
+  return { segs, starts }
+}
+
+export const isBabyTarget = (s: string): s is BabyTarget => s === 'body' || (BABY_PARTS as readonly string[]).includes(s)
+
+/**
+ * umbilicus -> the part the baby is building (or, for 'body', a wide fan through the baby).
+ * Simplification: the baby's own circulation in between is drawn as one arc.
+ */
+export function babyFlow(week: number, target: BabyTarget): FlowDef {
+  const L = pregnancyLayout(week)
+  const len = L.fetus.length
+  const from = v3(L.fetus.umbilicus)
+  const centre = v3(L.fetus.center)
+  const to = target === 'body' ? centre : v3(L.fetus.parts[target])
+  const reach = len * (target === 'body' ? 0.28 : 0.06)
+  const lumen = Math.max(0.003, len * 0.018)
+  const step = Math.max(0.003, Math.min(0.012, len * 0.02))
+  const { segs, push } = network()
+  const rnd = jitter(5)
+  const fan: number[] = []
+  for (let k = 0; k < 5; k++) {
+    const tip = to.clone().add(new THREE.Vector3(rnd(), rnd(), rnd()).normalize().multiplyScalar(reach * (0.6 + rnd() * 0.6)))
+    fan.push(push({ path: Path3.spline([to, to.clone().lerp(tip, 0.5), tip], lumen * 0.7, step), spread: 0.5, speed: 0.35 }))
+  }
+  const mid = from.clone().lerp(to, 0.5).lerp(centre, 0.3)
+  const trunk = push({ path: Path3.spline([from, mid, to], lumen, step), next: fan, spread: 0.45, speed: 0.6 })
+  return { segs, starts: [trunk] }
+}
+
+// ---------------------------------------------------------------------------------------------
+// mother's gut to heart: lymph, portal and heart networks (static, displaced by fx.deform)
+// ---------------------------------------------------------------------------------------------
+
+/** cisterna chyli: right of and behind the aorta, at the level of the first lumbar vertebra */
+const CISTERNA: Vec3 = [-0.05, -0.6, -0.12]
+/** root of the mesentery beside the superior mesenteric artery, where intestinal lymph gathers */
+const MESENTERY_ROOT: Vec3 = [0.03, -1.02, 0.14]
+/** thoracic duct: up behind the aorta and the oesophagus, arching into the left venous angle */
+const THORACIC_DUCT: Vec3[] = [CISTERNA, [-0.04, -0.2, -0.24], [-0.02, 0.4, -0.42], [0, 0.95, -0.62], [0.06, 1.45, -0.62], [0.12, 1.85, -0.45], [0.18, 2.12, -0.2], [0.24, 2.12, 0]]
+
+/** lacteals of the small intestine -> intestinal lymph -> thoracic duct -> left venous angle -> SVC -> right atrium */
+export function lymphFlow(): FlowDef {
+  const { segs, push } = network()
+  const veins = Path3.concat([line('brachioVeinLeft'), line('svc'), svcToRA()])
+  const toHeart = push({ path: veins, spread: 0.35, speed: 1.4 })
+  const duct = Path3.spline([...THORACIC_DUCT, line('brachioVeinLeft').start], 0.02, 0.012)
+  const up = push({ path: duct, next: [toHeart], spread: 0.4, speed: 1.1 })
+  const trunk = push({ path: Path3.spline([MESENTERY_ROOT, [-0.04, -0.84, 0.04], CISTERNA], 0.022, 0.012), next: [up], spread: 0.4, speed: 0.8 })
+  const rnd = jitter(3)
+  const root = v3(MESENTERY_ROOT)
+  const starts: number[] = []
+  for (const [name, count] of [['jejunum', 4], ['ileum', 5]] as const) {
+    const gut = line(name)
+    for (let i = 0; i < count; i++) {
+      const a = gut.at((i + 0.5) / count, new THREE.Vector3())
+      const mid = a.clone().lerp(root, 0.5).add(new THREE.Vector3(rnd() * 0.1, rnd() * 0.1, -0.08))
+      starts.push(push({ path: Path3.spline([a, mid, root], [0.008, 0.014], 0.012), next: [trunk], spread: 0.35, speed: 0.7 }))
+    }
+  }
+  return { segs, starts }
+}
+
+/** share of particles that stay in the liver (its dead-end branches) instead of travelling on */
+const LIVER_KEEPS = 0.12
+
+/**
+ * The legacy portal network (gut veins -> portal vein -> liver -> hepatic veins -> IVC), without
+ * its own colours: in a journey most particles travel on, a few stay in the liver (E's liver
+ * sentence: it stores, processes and sends out). The same share for every substance: which
+ * nutrient the liver keeps is not claimed.
+ */
+export function portalJourneyFlow(): FlowDef {
+  const base = flow('portal')
+  const segs = base.segs
+  const weights = new Map<number, number[]>()
+  segs.forEach((s, i) => {
+    const next = s.next
+    if (!next || next.length < 2 || next.every((j) => segs[j].next?.length)) return
+    const on = next.filter((j) => segs[j].next?.length).length
+    const kept = next.length - on
+    weights.set(i, next.map((j) => (segs[j].next?.length ? (1 - LIVER_KEEPS) / on : LIVER_KEEPS / kept)))
+  })
+  return { segs, starts: base.starts, startWeights: base.startWeights, route: (seg) => weights.get(seg) }
+}
+
+let heartMemo: { segs: FlowSeg[]; fromLiver: number[]; atrium: number } | null = null
+
+/** hepatic veins -> IVC -> right heart -> lungs -> left heart -> descending aorta (ends below the diaphragm) */
+function heartNetwork() {
+  if (heartMemo) return heartMemo
+  const { segs, push } = network()
+  const R = line('aortaToRightIliac')
+  const down = push({ path: R.slice(0, R.nearestU(new THREE.Vector3(0.11, -0.25, -0.11))), spread: 0.45, speed: 1.6 })
+  const lh = push({ path: leftHeart(), next: [down], spread: 0.5, speed: 0.8 })
+  const pv = [...Array(16)].map((_, i) => push({ path: Path3.concat([line(`pulmVein${i}`), pvToLA(i)]), next: [lh], spread: 0.45 }))
+  const pa = lungUnits().map((u) => {
+    const hops = u.veins.map((j) => {
+      const to = line(`pulmVein${j}`).start
+      const mid = u.tip.clone().lerp(to, 0.5).add(new THREE.Vector3(Math.sign(u.tip.x) * 0.08, 0.04, 0.02))
+      return push({ path: Path3.spline([u.tip, mid, to], 0.05, 0.02), next: [pv[j]], spread: 0.9, speed: 0.4, size: 0.75 })
+    })
+    return push({ path: line(`pulmArtery${u.artery}`), next: hops, spread: 0.45 })
+  })
+  const atrium = push({ path: rightHeart(), next: pa, spread: 0.5, speed: 0.8 })
+  const ivc = line('ivc')
+  const uJ = ivc.nearestU(v3(IVC_JUNCTION))
+  const ivcUp = Path3.concat([ivc.slice(uJ, 1), ivcToRA()])
+  const fromLiver = hepaticVeins().map((h) => push({ path: Path3.concat([h, ivcUp]), next: [atrium], spread: 0.45 }))
+  heartMemo = { segs, fromLiver, atrium }
+  return heartMemo
+}
+
+export const heartFlow = (): FlowDef => {
+  const h = heartNetwork()
+  return { segs: h.segs, starts: h.fromLiver }
+}
+
+export const heartFromAtriumFlow = (): FlowDef => {
+  const h = heartNetwork()
+  return { segs: h.segs, starts: [h.atrium] }
+}
+
+// ---------------------------------------------------------------------------------------------
+// registration
+// ---------------------------------------------------------------------------------------------
+
+const STATIC: Record<string, () => FlowDef> = {
+  [FLOW.lymph]: lymphFlow,
+  [FLOW.portal]: portalJourneyFlow,
+  [FLOW.heart]: heartFlow,
+  [FLOW.heartFromAtrium]: heartFromAtriumFlow,
+}
+for (const [name, make] of Object.entries(STATIC)) registerFlow(name, make)
+
+const registered = new Set(Object.keys(STATIC))
+
+const BUILDERS: [RegExp, (m: RegExpMatchArray) => (() => FlowDef) | null][] = [
+  [/^preg:uterine@w(\d+)$/, (m) => () => uterineFlow(Number(m[1]))],
+  [/^preg:cord@w(\d+)$/, (m) => () => cordFlow(Number(m[1]))],
+  [/^preg:baby@w(\d+):(\w+)$/, (m) => (isBabyTarget(m[2]) ? () => babyFlow(Number(m[1]), m[2] as BabyTarget) : null)],
+]
+
+/**
+ * Makes a flow of this module available to flow(name). The name encodes every input, so the
+ * factory is rebuilt from it (also after a reload). Idempotent. False for names it does not own.
+ */
+export function ensureFlow(name: string): boolean {
+  if (registered.has(name)) return true
+  for (const [re, build] of BUILDERS) {
+    const m = name.match(re)
+    const make = m && build(m)
+    if (make) {
+      registerFlow(name, make)
+      registered.add(name)
+      return true
+    }
+  }
+  return false
+}
