@@ -4,9 +4,10 @@ import { SRC } from './sources'
 
 /**
  * One sentence per substance dropped on the placental villus. Each caption matches the behaviour
- * workstream D animates from GATE_MECHANISM (shared/substances.ts). How each nutrient crosses
- * (carriers, active pumping, selective transport) is textbook placental physiology that no opened
- * ACOG, NHS, WHO or NIH page states, so those captions stay needsReview. Alcohol is the one real
+ * workstream D animates from GATE_MECHANISM (shared/substances.ts). How glucose, amino acids and
+ * DHA cross (carriers, active pumping, selective transport) is textbook placental physiology that no
+ * opened ACOG, NHS, WHO or NIH page states, so those captions stay needsReview. Iron rests on a WHO
+ * Europe page that names the placenta's transporter proteins. Alcohol is the one real
  * risk here, stated plainly with the why.
  */
 const MECHANISM_NOTE = (mechanism: string) =>
@@ -36,11 +37,14 @@ export const GATE_FACTS: Record<GateSubstanceId, GateFact> = {
   iron: {
     substance: 'iron',
     crosses: 'yes',
+    // WHO Europe, p. 19: "The fetus is relatively well protected against iron deficiency due to
+    // transporter proteins in the placenta. Nevertheless, maternal iron deficiency is associated with
+    // a greater frequency of iron deficit anaemia in the newborn". Nothing opened says the baby's
+    // level ends higher than the mother's, so the caption does not say it.
     caption: fact(
-      'The placenta actively pulls iron across to the baby, who uses it to make red blood cells.',
-      'Плацента активно переносит железо к малышу, и из него образуются его эритроциты.',
-      [SRC.nhsVitamins],
-      MECHANISM_NOTE('active transfer of iron'),
+      'Carrier proteins in the placenta pass iron to the baby, which helps protect it from running short. Your own iron still matters.',
+      'Белки-переносчики в плаценте доставляют железо малышу, и это помогает уберечь его от дефицита железа. Но и ваш запас железа важен.',
+      [SRC.whoEuropeMaternalNutrition],
     ),
   },
   dha: {

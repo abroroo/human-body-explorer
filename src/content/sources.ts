@@ -81,6 +81,14 @@ const { refs, checks } = catalogue({
   nhlbiPregnancy: { org: 'NIH', title: 'NHLBI: Heart health and pregnancy', url: 'https://www.nhlbi.nih.gov/health-topics/education-and-awareness/heart-truth/listen-to-your-heart/heart-health-and-pregnancy', check: 'searchExcerpt' },
   niaaaFasd: { org: 'NIH', title: 'NIAAA: Understanding fetal alcohol spectrum disorders', url: 'https://www.niaaa.nih.gov/publications/brochures-and-fact-sheets/understanding-fetal-alcohol-spectrum-disorders', check: 'opened' },
 
+  // WHO
+  whoEuropeMaternalNutrition: {
+    org: 'WHO',
+    title: 'WHO Regional Office for Europe: Proper maternal nutrition during pregnancy planning and pregnancy (recommendations, the experience from Latvia), section 5.6.4 Iron',
+    url: 'https://cdn.who.int/media/docs/librariesprovider2/country-sites/maternal-nutrition-eng.pdf?sfvrsn=5c6e02ee_2&download=true',
+    check: 'opened',
+  },
+
   // NIH Office of Dietary Supplements: food tables (fetch refused with 403)
   odsCholine: { org: 'NIH', title: 'NIH ODS: Choline fact sheet for health professionals', url: `${ODS}/Choline-HealthProfessional/`, check: 'searchExcerpt' },
   odsFolate: { org: 'NIH', title: 'NIH ODS: Folate fact sheet for health professionals', url: `${ODS}/Folate-HealthProfessional/`, check: 'searchExcerpt' },
