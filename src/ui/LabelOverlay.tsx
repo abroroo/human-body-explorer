@@ -7,6 +7,34 @@ import { MICRO_LABELS } from '../micro/labels'
 
 const info = (id: string) => ORGAN_BY_ID[id] ?? MICRO_LABELS[id]
 
+const GAP = 12
+
+/**
+ * Keeps labels (and, through CameraRig, the view centre) out of the panels on screen. The legacy
+ * explorer's panels are found by class; Inside Nine's panels say which edge they cover with
+ * `data-avoid="top | bottom | left | right"`. Hidden or empty panels are ignored.
+ */
+function measurePanels() {
+  const W = window.innerWidth, H = window.innerHeight
+  let left = 0, right = 0, top = 0, bottom = 0
+  const add = (edge: string | undefined, r: DOMRect | undefined) => {
+    if (!r || r.width <= 0 || r.height <= 0) return
+    if (edge === 'left') left = Math.max(left, r.right)
+    else if (edge === 'right') right = Math.max(right, W - r.left)
+    else if (edge === 'top') top = Math.max(top, r.bottom)
+    else if (edge === 'bottom') bottom = Math.max(bottom, H - r.top)
+  }
+  add('left', document.querySelector('.sidebar')?.getBoundingClientRect())
+  add('right', document.querySelector('.info-panel')?.getBoundingClientRect())
+  add('bottom', document.querySelector('.tour-bar')?.getBoundingClientRect())
+  for (const el of document.querySelectorAll<HTMLElement>('[data-avoid]')) add(el.dataset.avoid, el.getBoundingClientRect())
+  const m = labelLayout.margins
+  m.left = left + GAP
+  m.right = right + GAP
+  m.top = top > 0 ? top + GAP : 64
+  m.bottom = bottom > 0 ? bottom + GAP : 56
+}
+
 /** DOM side of the label system: boxes + SVG leader lines, positioned every animation frame. */
 export function LabelOverlay() {
   const ids = useLabelIds((s) => s.ids)
@@ -24,13 +52,7 @@ export function LabelOverlay() {
   useEffect(() => {
     let raf = 0
     const tick = () => {
-      // keep labels out of the UI panels
-      const side = document.querySelector('.sidebar')?.getBoundingClientRect()
-      const info = document.querySelector('.info-panel')?.getBoundingClientRect()
-      const bar = document.querySelector('.tour-bar')?.getBoundingClientRect()
-      labelLayout.margins.left = Math.max(0, side && side.width > 0 ? side.right : 0) + 12
-      labelLayout.margins.right = (info && info.width > 0 ? window.innerWidth - info.left : 0) + 12
-      labelLayout.margins.bottom = bar && bar.height > 0 ? window.innerHeight - bar.top + 12 : 56
+      measurePanels()
       for (const id of ids) {
         const p = labelLayout.pos.get(id)
         const box = boxes.current.get(id), path = lines.current.get(id), dot = dots.current.get(id)
