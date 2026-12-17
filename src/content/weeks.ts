@@ -53,7 +53,7 @@ const IODINE_BRAIN = fact(
 // "plays a role in your fetus's brain development", so the sentence says no more than that.
 const CHOLINE_ROLE = fact(
   "Choline {fromFood} plays a role in the baby's brain development.",
-  'Холин {fromFood} играет роль в развитии мозга малыша.',
+  'Холин {fromFood} участвует в развитии мозга малыша.',
   [SRC.acogHealthyEating],
   'ACOG healthy-eating FAQ: "Choline plays a role in your fetus\'s brain development" (confirmed by the independent reviewer on 2026-12-17, not opened by the author). It states a role, not a dose recommendation; trials on children\'s outcomes are mixed.',
 )
