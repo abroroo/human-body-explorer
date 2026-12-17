@@ -110,6 +110,13 @@
 }
 
 @media (min-width: 900px) {
+  .app-home-top {
+    padding: var(--space-xl) var(--space-xxl);
+  }
+  /* a side card covers the top right: the settings button moves out of its way */
+  .app-home:has(.app-sheet) .app-home-top {
+    padding-right: calc(400px + var(--space-xxl) + var(--space-lg));
+  }
   .app-home-bottom {
     left: 50%;
     right: auto;

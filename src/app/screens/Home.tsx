@@ -74,7 +74,9 @@ function HomeTop({ header }: { header: WeekHeader }) {
             <p className="app-display app-home-n">{fmt(tr(APP_UI.weekN, lang), { n: header.week })}</p>
             <p className="app-caption app-muted app-num">
               {header.kind === 'own'
-                ? `${fmt(tr(APP_UI.dayOf, lang), { d: header.day })} · ${tr(TRIMESTER[header.trimester], lang)}`
+                ? header.day > 0
+                  ? `${fmt(tr(APP_UI.dayOf, lang), { d: header.day })} · ${tr(TRIMESTER[header.trimester], lang)}`
+                  : tr(TRIMESTER[header.trimester], lang)
                 : header.kind === 'looking' && header.own !== null
                   ? fmt(tr(APP_UI.youAreAt, lang), { n: header.own })
                   : header.kind === 'guest'
