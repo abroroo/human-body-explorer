@@ -18,6 +18,8 @@ const APPROACH_SPEED = 0.8
 /** speed of the baby's blood in the capillaries (units/s), the same as its red cells */
 export const FETAL_SPEED = 0.3
 const PASS_TIME = 2.6
+/** distance of a dedicated carrier's lane of mother's blood from the layer */
+const LANE = 0.26
 /** seconds a particle takes into the capillary before its own pace on the baby's side applies */
 const INTO_VESSEL = 0.45
 /** about how long a particle that diffuses back stays on the baby's side first (s) */
@@ -92,6 +94,10 @@ export class GateSim {
   readonly pos: Float32Array
   readonly size: Float32Array
   readonly glow: Float32Array
+  /** velocity of the last step (local units per second), for the streaks; kept while paused */
+  readonly vel: Float32Array
+  /** 0..1: how far the particle has arrived on the baby's side (its ring) */
+  readonly arrived: Float32Array
 
   // sites
   /** index into kinds of the kind that uses each site, -1 = none */
@@ -139,6 +145,8 @@ export class GateSim {
     this.pos = new Float32Array(n * 3)
     this.size = new Float32Array(n)
     this.glow = new Float32Array(n)
+    this.vel = new Float32Array(n * 3)
+    this.arrived = new Float32Array(n)
     const m = geo.sites.length
     this.siteKind = new Int8Array(m).fill(-1)
     this.siteNext = new Float32Array(m)
@@ -262,7 +270,8 @@ export class GateSim {
     this.phase[i] = PHASE.bloom
     this.t0[i] = this.t
     // the drop disperses like a drop of ink: the first ones leave at once, the rest drift a little
-    this.dur[i] = 0.25 + order * 0.9 + r() * 0.2
+    // quick, so the mode's own arrangement takes over within a second of the drop
+    this.dur[i] = 0.18 + order * 0.5 + r() * 0.12
     const o = i * 3
     const th = r() * Math.PI * 2, ph = Math.acos(2 * r() - 1), rad = 0.03 + 0.09 * Math.cbrt(r())
     A.set(Math.sin(ph) * Math.cos(th), Math.cos(ph), Math.sin(ph) * Math.sin(th))
@@ -276,12 +285,20 @@ export class GateSim {
     const r = this.rand
     this.kind[i] = k
     this.seed[i] = r()
-    const streams = this.geo.streams
-    const st = streams[Math.floor(r() * streams.length)]
-    st.at(0.12 + r() * 0.28, A)
+    let forced = -1
+    if (this.kinds[k].transport.approach === 'pluck') {
+      // a lane of the mother's blood running up past a dedicated carrier, which catches from it
+      forced = this.pickSite(i, r() < 0.5 ? -1 : 1)
+      const st = this.geo.sites[forced]
+      A.copy(st.out).addScaledVector(st.normal, LANE)
+      A.y -= 0.45 + r() * 0.55
+    } else {
+      const streams = this.geo.streams
+      streams[Math.floor(r() * streams.length)].at(0.12 + r() * 0.28, A)
+    }
     put(this.p0, i * 3, A)
     this.born[i] = this.t + Math.max(0, -delay)
-    this.beginApproach(i, this.t + Math.max(0, -delay))
+    this.beginApproach(i, this.t + Math.max(0, -delay), forced)
   }
 
   /** a site on the particle's own side of the villus (it never cuts across the opening) */
@@ -354,11 +371,11 @@ export class GateSim {
     return out
   }
 
-  private beginApproach(i: number, now: number) {
+  private beginApproach(i: number, now: number, forced = -1) {
     const tr = this.transport(i)
     const r = this.rand
     const o = i * 3
-    const s = this.pickSite(i, this.p0[o])
+    const s = forced >= 0 ? forced : this.pickSite(i, this.p0[o])
     this.site[i] = s
     this.through[i] = r() < tr.getsThrough ? 1 : 0
     this.turn[i] = tr.passage === 'wander' && r() < tr.turnBack ? 1 : 0
@@ -381,12 +398,12 @@ export class GateSim {
     const rr = Math.max(0.001, C.length())
     C.multiplyScalar(1 / rr)
     if (tr.approach === 'pluck') {
-      // carried up past its transporter by the stream, then caught and pulled in
-      D.copy(A).addScaledVector(C, 0.12)
-      D.y += 0.45
+      // carried up its lane past the carrier, then caught: a hook back down into it
+      D.copy(st.out).addScaledVector(st.normal, LANE)
+      D.y += 0.34
       put(this.c1, o, D)
-      D.copy(B).addScaledVector(st.normal, 0.32)
-      D.y += 0.3
+      D.copy(B).addScaledVector(st.normal, 0.1)
+      D.y += 0.16
       put(this.c2, o, D)
     } else {
       D.copy(A).addScaledVector(C, 0.22)
@@ -506,6 +523,8 @@ export class GateSim {
       if (ph === PHASE.free) {
         this.size[i] = 0
         this.glow[i] = 0
+        this.arrived[i] = 0
+        this.vel[o] = this.vel[o + 1] = this.vel[o + 2] = 0
         continue
       }
       const tr = this.kinds[this.kind[i]].transport
@@ -588,6 +607,16 @@ export class GateSim {
         A.y += 0.25 * f
         glow = 1 - f
       }
+      if (dt > 0) {
+        // the streak follows the last step; a jump (a new life) draws none
+        const vx = (A.x - this.pos[o]) / dt, vy = (A.y - this.pos[o + 1]) / dt, vz = (A.z - this.pos[o + 2]) / dt
+        const fresh = vx * vx + vy * vy + vz * vz > 16 || now - this.born[i] < 0.05
+        this.vel[o] = fresh ? 0 : vx
+        this.vel[o + 1] = fresh ? 0 : vy
+        this.vel[o + 2] = fresh ? 0 : vz
+      }
+      this.arrived[i] =
+        ph === PHASE.inside ? Math.min(1, (now - this.t0[i]) / 0.35) : ph === PHASE.back ? Math.max(0, 1 - (now - this.t0[i]) / 0.25) : 0
       this.pos[o] = A.x
       this.pos[o + 1] = A.y
       this.pos[o + 2] = A.z

@@ -11,7 +11,7 @@ import { isJourney, type GateState, type SubstanceId } from '../shared/types'
 import { TOUR_BY_ID } from '../tours'
 import { behaviourOf, type Behaviour } from './behaviour'
 import { placentaVillusAt } from './index'
-import { GATE_PALETTE, moteMaterial, siteMaterial, tissueMat, type TissueUniforms } from './materials'
+import { GATE_PALETTE, moteGeometry, moteMaterial, siteMaterial, tissueMat, type TissueUniforms } from './materials'
 import { FETAL_SPEED, GateSim } from './sim'
 import { useGate } from './store'
 import { gateView, resetGateView } from './view'
@@ -27,12 +27,13 @@ import { buildVillus, clampToMaternal, VILLUS } from './villus'
 export type VillusMode = { kind: 'interactive' } | { kind: 'journey'; substances: SubstanceId[] }
 
 const MOTE = 0.085
-const SITE_SCALE = { anywhere: 0, transporters: 0.0175, pumps: 0.026, dedicated: 0.022 } as const
+const SITE_SCALE = { transporters: 0.017, pumps: 0.027, dedicated: 0.026 } as const
+const SITE_FORMS = ['transporters', 'pumps', 'dedicated'] as const
+const ZERO = new THREE.Matrix4().makeScale(0, 0, 0)
 
 // scratch (module level: one villus is on screen at a time; nothing here is state)
 const V = new THREE.Vector3(), W = new THREE.Vector3(), NDC = new THREE.Vector2()
 const M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), S = new THREE.Vector3(), COL = new THREE.Color()
-const Z_AXIS = new THREE.Vector3(0, 0, 1)
 const RAY = new THREE.Raycaster(), PLANE = new THREE.Plane()
 const PROBES = [
   new THREE.Vector3(0, VILLUS.H - VILLUS.CENTER + 0.04, 0),
@@ -80,9 +81,10 @@ export function PlacentaVillus({ mode }: { mode: VillusMode }) {
     v.neighbours.forEach((n, i) => neighbours.setColorAt(i, COL.setScalar(n.shade)))
     neighbours.instanceColor!.needsUpdate = true
 
-    // substances: one instanced draw of glowing motes
+    // substances: one instanced draw of glowing motes, each with its motion (streak, arrival ring)
     const capacity = Math.round(150 * (low ? LOW_QUALITY.particleCount : 1))
-    const quad = new THREE.PlaneGeometry(1, 1)
+    const quad = moteGeometry(capacity)
+    const haloQuad = moteGeometry(4)
     const moteMat = moteMaterial()
     const motes = new THREE.InstancedMesh(quad, moteMat, capacity)
     motes.frustumCulled = false
@@ -91,21 +93,46 @@ export function PlacentaVillus({ mode }: { mode: VillusMode }) {
       motes.setMatrixAt(i, M4.makeScale(0, 0, 0))
       motes.setColorAt(i, COL.setScalar(0))
     }
-    // transporter and pump rings, one per crossing site
-    const ring = new THREE.TorusGeometry(1, 0.17, 6, 28)
+    // the sites, one form per kind of site so a still frame tells them apart: a thin ring for a
+    // transporter, a thick ring with a glow for a pump, an open hook facing the mother's blood for
+    // a dedicated carrier. One instanced draw per form; a site not shown has scale 0.
     const siteMat = siteMaterial()
-    const sites = new THREE.InstancedMesh(ring, siteMat, v.sites.length)
-    sites.frustumCulled = false
-    sites.renderOrder = 8
-    const siteQ = v.sites.map((s) => new THREE.Quaternion().setFromUnitVectors(Z_AXIS, s.face))
-    for (let i = 0; i < v.sites.length; i++) {
-      sites.setMatrixAt(i, M4.makeScale(0, 0, 0))
-      sites.setColorAt(i, COL.setScalar(0))
+    const formGeo = {
+      transporters: new THREE.TorusGeometry(1, 0.15, 6, 28),
+      pumps: new THREE.TorusGeometry(1, 0.32, 8, 28),
+      // the gap (a quarter turn) turned to face +x, which the site's frame points outward
+      dedicated: new THREE.TorusGeometry(1, 0.24, 6, 24, Math.PI * 1.5).rotateZ(-Math.PI * 1.75),
     }
+    const glowDisc = new THREE.CircleGeometry(1, 24)
+    const glowMat = siteMaterial()
+    glowMat.blending = THREE.AdditiveBlending
+    const mkSites = (geo: THREE.BufferGeometry, mat: THREE.Material, order: number) => {
+      const im = new THREE.InstancedMesh(geo, mat, v.sites.length)
+      im.frustumCulled = false
+      im.renderOrder = order
+      for (let i = 0; i < v.sites.length; i++) {
+        im.setMatrixAt(i, M4.makeScale(0, 0, 0))
+        im.setColorAt(i, COL.setScalar(0))
+      }
+      return im
+    }
+    const forms = {
+      transporters: mkSites(formGeo.transporters, siteMat, 8),
+      pumps: mkSites(formGeo.pumps, siteMat, 8),
+      dedicated: mkSites(formGeo.dedicated, siteMat, 8),
+    }
+    const pumpGlow = mkSites(glowDisc, glowMat, 7)
+    // each site's frame: z along the cut face's normal, x along the outward normal in that plane
+    const siteQ = v.sites.map((s) => {
+      const z = s.face.clone()
+      const x = s.normal.clone().addScaledVector(z, -s.normal.dot(z)).normalize()
+      const y = new THREE.Vector3().crossVectors(z, x)
+      return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, z))
+    })
     // a soft cool light behind the villus for depth, and a warm one inside it: the baby's side
     const haloMat = moteMaterial()
     haloMat.uniforms.uCore.value = 0.0001
-    const halo = new THREE.InstancedMesh(quad, haloMat, 4)
+    const halo = new THREE.InstancedMesh(haloQuad, haloMat, 4)
     halo.setMatrixAt(0, M4.compose(V.set(0, 0.05, -0.9), Q.identity(), S.setScalar(4.4)))
     halo.setColorAt(0, COL.copy(GATE_PALETTE.halo).multiplyScalar(0.24))
     // the mother's blood around it: a faint warm-red haze to either side
@@ -121,13 +148,13 @@ export function PlacentaVillus({ mode }: { mode: VillusMode }) {
     const sim = new GateSim({ sites: v.sites, streams: v.streams }, capacity)
     const all = [mats.outer, mats.inner, mats.band, mats.vessels, mats.nuclei, mats.fringe, mats.neighbours]
     const dispose = () => {
-      for (const im of [nuclei, fringe, neighbours, motes, sites, halo]) im.dispose()
+      for (const im of [nuclei, fringe, neighbours, motes, halo, pumpGlow, ...Object.values(forms)]) im.dispose()
       v.dispose()
-      for (const g of [sphere, box, quad, ring]) g.dispose()
+      for (const g of [sphere, box, quad, haloQuad, glowDisc, ...Object.values(formGeo)]) g.dispose()
       for (const m of all) m.material.dispose()
-      for (const m of [moteMat, siteMat, haloMat]) m.dispose()
+      for (const m of [moteMat, siteMat, glowMat, haloMat]) m.dispose()
     }
-    return { v, mats, all, nuclei, fringe, neighbours, motes, sites, siteMat, siteQ, halo, haloMat, moteMat, sim, capacity, dispose }
+    return { v, mats, all, nuclei, fringe, neighbours, motes, forms, pumpGlow, siteMat, glowMat, siteQ, halo, haloMat, moteMat, sim, capacity, dispose }
   }, [low])
 
   useEffect(() => () => built.dispose(), [built])
@@ -297,6 +324,8 @@ export function PlacentaVillus({ mode }: { mode: VillusMode }) {
     b.sim.step(simDt * timeScale)
     const mm = b.motes.instanceMatrix.array as Float32Array
     const mc = b.motes.instanceColor!.array as Float32Array
+    const motion = b.motes.geometry.getAttribute('aMotion') as THREE.InstancedBufferAttribute
+    const mv = motion.array as Float32Array
     const kinds = b.sim.kinds
     const kindCol = kindColors(kinds)
     for (let i = 0; i < b.capacity; i++) {
@@ -313,30 +342,43 @@ export function PlacentaVillus({ mode }: { mode: VillusMode }) {
       mc[c] = kc.r * gl
       mc[c + 1] = kc.g * gl
       mc[c + 2] = kc.b * gl
+      const q4 = i * 4
+      mv[q4] = b.sim.vel[c]
+      mv[q4 + 1] = b.sim.vel[c + 1]
+      mv[q4 + 2] = b.sim.vel[c + 2]
+      mv[q4 + 3] = b.sim.arrived[i]
     }
     b.motes.instanceMatrix.needsUpdate = true
     b.motes.instanceColor!.needsUpdate = true
+    motion.needsUpdate = true
 
-    // transporter rings
+    // the sites, each in the form of its kind
     const sites = b.v.sites
     for (let s = 0; s < sites.length; s++) {
       const k = b.sim.siteKind[s]
       const beh = k >= 0 ? kinds[k] : null
-      const base = beh ? SITE_SCALE[beh.transport.sites] : 0
-      if (!beh || base === 0 || l.siteAlpha < 0.005) {
-        b.sites.setMatrixAt(s, M4.makeScale(0, 0, 0))
-        continue
-      }
+      const form = beh ? beh.transport.sites : 'anywhere'
+      for (const f of SITE_FORMS) if (f !== form || l.siteAlpha < 0.005) b.forms[f].setMatrixAt(s, ZERO)
+      if (form !== 'pumps' || l.siteAlpha < 0.005) b.pumpGlow.setMatrixAt(s, ZERO)
+      if (form === 'anywhere' || l.siteAlpha < 0.005) continue
       const pulse = b.sim.sitePulse[s], act = b.sim.siteAct[s]
-      const sc = base * (0.85 + 0.15 * l.siteAlpha) * (1 + 0.32 * pulse + 0.12 * act)
-      b.sites.setMatrixAt(s, M4.compose(sites[s].mid, b.siteQ[s], S.setScalar(sc)))
+      const sc = SITE_SCALE[form] * (0.85 + 0.15 * l.siteAlpha) * (1 + 0.3 * pulse + 0.12 * act)
       const kc = kindCol[k]
       const bright = 0.62 + 0.5 * act + 0.55 * pulse
-      b.sites.setColorAt(s, COL.setRGB(kc.r * bright, kc.g * bright, kc.b * bright))
+      b.forms[form].setMatrixAt(s, M4.compose(sites[s].mid, b.siteQ[s], S.setScalar(sc)))
+      b.forms[form].setColorAt(s, COL.setRGB(kc.r * bright, kc.g * bright, kc.b * bright))
+      if (form === 'pumps') {
+        // the pump's beat: a soft glow that swells and fades with each stroke
+        const g = l.siteAlpha * (0.18 + 0.55 * pulse)
+        b.pumpGlow.setMatrixAt(s, M4.compose(sites[s].mid, b.siteQ[s], S.setScalar(sc * (1.5 + 0.9 * pulse))))
+        b.pumpGlow.setColorAt(s, COL.setRGB(kc.r * g, kc.g * g, kc.b * g))
+      }
     }
     b.siteMat.opacity = Math.min(1, l.siteAlpha * 1.15)
-    b.sites.instanceMatrix.needsUpdate = true
-    if (b.sites.instanceColor) b.sites.instanceColor.needsUpdate = true
+    for (const im of [b.forms.transporters, b.forms.pumps, b.forms.dedicated, b.pumpGlow]) {
+      im.instanceMatrix.needsUpdate = true
+      if (im.instanceColor) im.instanceColor.needsUpdate = true
+    }
 
     // tell the overlay where the villus is on screen (for the drop and the keyboard path)
     if (interactive && r) {
@@ -393,7 +435,10 @@ export function PlacentaVillus({ mode }: { mode: VillusMode }) {
           emissive={0.12}
           tourTime={tourTime}
         />
-        <primitive object={built.sites} />
+        <primitive object={built.pumpGlow} />
+        <primitive object={built.forms.transporters} />
+        <primitive object={built.forms.pumps} />
+        <primitive object={built.forms.dedicated} />
         <primitive object={built.motes} />
       </group>
     </group>

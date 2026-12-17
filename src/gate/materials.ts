@@ -113,21 +113,45 @@ export function tissueMat(o: TissueOpts) {
 }
 
 /**
- * Soft glowing motes (substances) as camera-facing quads in one instanced draw: additive, a bright
- * core in a soft halo. Size from the instance matrix scale, colour (times brightness) from
- * instanceColor.
+ * Quad geometry for motes with a per-instance `aMotion` (xyz: velocity in local units per second,
+ * w: 0..1 "has arrived on the baby's side"). Each instanced mesh needs its own copy.
+ */
+export function moteGeometry(count: number) {
+  const g = new THREE.PlaneGeometry(1, 1)
+  g.setAttribute('aMotion', new THREE.InstancedBufferAttribute(new Float32Array(count * 4), 4))
+  return g
+}
+
+/**
+ * Soft glowing motes (substances) as camera-facing quads in one instanced draw, additive: a bright
+ * core in a soft halo, drawn out into a short streak behind it along its motion, so a single frame
+ * shows where each particle is going (queues stand still, pumped batches shoot through, free
+ * particles wander). Once on the baby's side a mote gets a soft ring: it has arrived.
+ * Size from the instance matrix scale, colour (times brightness) from instanceColor.
  */
 export function moteMaterial() {
   return new THREE.ShaderMaterial({
-    uniforms: { uOpacity: { value: 1 }, uCore: { value: 0.32 } },
+    uniforms: { uOpacity: { value: 1 }, uCore: { value: 0.32 }, uTrail: { value: 0.11 } },
     vertexShader: /* glsl */ `
-      varying vec2 vUv;
+      attribute vec4 aMotion;
+      uniform float uTrail;
+      varying vec2 vQ;
+      varying float vTail;
+      varying float vArrived;
       varying vec3 vColor;
       void main() {
-        vUv = uv - 0.5;
         vec4 mv = modelViewMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0);
-        float s = length(instanceMatrix[0].xyz);
-        mv.xy += position.xy * s;
+        float r = 0.5 * length(instanceMatrix[0].xyz);
+        vec3 vel = (modelViewMatrix * vec4(aMotion.xyz, 0.0)).xyz;
+        float len = length(vel.xy);
+        vec2 n = len > 1e-5 ? vel.xy / len : vec2(1.0, 0.0);
+        float tail = min(len * uTrail, r * 5.0);
+        float along = mix(-(tail + r), r, position.x + 0.5);
+        float across = position.y * 2.0 * r;
+        mv.xy += n * along + vec2(-n.y, n.x) * across;
+        vQ = vec2(along, across) / max(r, 1e-6);
+        vTail = tail / max(r, 1e-6);
+        vArrived = aMotion.w;
         #ifdef USE_INSTANCING_COLOR
           vColor = instanceColor;
         #else
@@ -138,14 +162,23 @@ export function moteMaterial() {
     fragmentShader: /* glsl */ `
       uniform float uOpacity;
       uniform float uCore;
-      varying vec2 vUv;
+      varying vec2 vQ;
+      varying float vTail;
+      varying float vArrived;
       varying vec3 vColor;
       void main() {
-        float d = length(vUv) * 2.0;
-        if (d > 1.0) discard;
-        float core = smoothstep(uCore, uCore * 0.35, d);
-        float halo = exp(-d * d * 6.0) * 0.6;
-        vec3 col = vColor * (core + halo) + vec3(core * core * 0.14) * max(vColor.r, max(vColor.g, vColor.b));
+        float dh = length(vQ);
+        float ax = clamp(vQ.x, -vTail, 0.0);
+        float dt = length(vec2(vQ.x - ax, vQ.y));
+        float fade = vTail > 0.001 ? 1.0 + ax / vTail : 0.0;
+        float core = smoothstep(uCore, uCore * 0.35, dh);
+        float halo = exp(-dh * dh * 6.0) * 0.6;
+        float trail = exp(-dt * dt * 10.0) * 0.5 * fade * fade;
+        float ring = vArrived * exp(-pow((dh - 0.6) * 12.0, 2.0)) * 0.75;
+        float a = core + halo + trail + ring;
+        if (a < 0.004) discard;
+        float peak = max(vColor.r, max(vColor.g, vColor.b));
+        vec3 col = vColor * a + vec3(core * core * 0.14) * peak;
         gl_FragColor = vec4(col * uOpacity, 1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
