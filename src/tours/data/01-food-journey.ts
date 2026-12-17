@@ -1,0 +1,220 @@
+import type { Tour } from '../types'
+
+/** Hollow digestive organs drawn see-through so the bolus is visible inside. */
+const XRAY = { pharynx: 0.42, esophagus: 0.4, stomach: 0.3, duodenum: 0.36, jejunum: 0.36, ileum: 0.36, colon: 0.32, rectum: 0.36 }
+const FOOD = '#c68a4e'
+const CHYME = '#e2c27c'
+const STOOL = '#7a5232'
+
+const tour: Tour = {
+  id: 'food-journey',
+  icon: '🍎',
+  title: { en: 'Food journey', ru: 'Путешествие пищи' },
+  summary: { en: 'Mouth to rectum, with real timings', ru: 'От рта до прямой кишки — с реальным временем' },
+  timeline: [
+    { label: { en: 'Mouth', ru: 'Рот' }, time: { en: 'seconds', ru: 'секунды' }, steps: [0, 1], color: '#ff9a7a' },
+    { label: { en: 'Esophagus', ru: 'Пищевод' }, time: { en: '~10 s', ru: '~10 с' }, steps: [2, 3], color: '#f2b880' },
+    { label: { en: 'Stomach', ru: 'Желудок' }, time: { en: '2–5 h', ru: '2–5 ч' }, steps: [4, 5], color: '#f5d080' },
+    { label: { en: 'Small intestine', ru: 'Тонкая кишка' }, time: { en: '3–5 h', ru: '3–5 ч' }, steps: [6, 7], color: '#b8e08a' },
+    { label: { en: 'Colon', ru: 'Толстая кишка' }, time: { en: '12–48 h', ru: '12–48 ч' }, steps: [8], color: '#8ac8e0' },
+    { label: { en: 'Rectum', ru: 'Прямая кишка' }, time: { en: 'until exit', ru: 'до выхода' }, steps: [9, 10], color: '#b49ae0' },
+  ],
+  steps: [
+    {
+      title: { en: 'One long tube', ru: 'Одна длинная трубка' },
+      caption: {
+        en: 'The digestive tract is a muscular tube about 9 metres long, from mouth to anus. Food takes roughly one to three days to travel through it.',
+        ru: 'Пищеварительный тракт — мышечная трубка длиной около 9 метров от рта до ануса. Пища проходит её примерно за один–три дня.',
+      },
+      duration: 8,
+      camera: { target: [0, -0.3, 0], dir: [0.15, 0.08, 1], distance: 15.5 },
+      systems: ['digestive', 'helpers'],
+      ghost: 0.35,
+      focus: ['mouth', 'esophagus', 'stomach', 'jejunum', 'colon', 'rectum'],
+      effects: [{ type: 'routeLine', color: '#ffd38a', radius: 0.018 }],
+    },
+    {
+      title: { en: 'Chewing and saliva', ru: 'Жевание и слюна' },
+      caption: {
+        en: 'Teeth grind the food while three pairs of salivary glands add saliva. The enzyme amylase starts turning starch into sugar, and the tongue rolls everything into a soft ball — the bolus.',
+        ru: 'Зубы перетирают пищу, три пары слюнных желёз добавляют слюну. Фермент амилаза начинает превращать крахмал в сахар, а язык скатывает всё в мягкий комок — пищевой ком.',
+      },
+      duration: 10,
+      clock: { en: '5–30 seconds', ru: '5–30 секунд' },
+      camera: { target: [0, 3.15, 0.35], dir: [0.9, 0.3, 1], distance: 3.3 },
+      systems: ['digestive'],
+      focus: ['mouth'],
+      xray: { ...XRAY, jaw: 0.35 },
+      body: 0.5,
+      effects: [
+        { type: 'jaw', rate: 1.4, amp: 0.09 },
+        { type: 'flow', flow: 'saliva', count: 40, size: 0.011, speed: 0.35, color: '#bfe6ff' },
+        { type: 'bolus', from: 'mouth:0.55', to: 'mouth:0.62', grow: true, size: 0.06, color: [FOOD, FOOD] },
+      ],
+    },
+    {
+      title: { en: 'Swallowing', ru: 'Глотание' },
+      caption: {
+        en: 'The tongue pushes the bolus back into the throat. In a split second the epiglottis folds down over the windpipe, so food goes into the esophagus and not into the lungs.',
+        ru: 'Язык проталкивает пищевой ком в глотку. За долю секунды надгортанник опускается и закрывает дыхательное горло — пища уходит в пищевод, а не в лёгкие.',
+      },
+      duration: 7,
+      clock: { en: 'about 1 second', ru: 'около 1 секунды' },
+      camera: { target: [0, 2.98, 0.2], dir: [1, 0.12, 0.3], distance: 3.0 },
+      systems: ['digestive', 'respiratory'],
+      hide: ['lungs'],
+      focus: ['pharynx', 'trachea'],
+      xray: { ...XRAY, pharynx: 0.35, mouth: 0.45, jaw: 0.2, trachea: 0.4 },
+      body: 0.45,
+      effects: [
+        { type: 'epiglottis', window: [0.3, 0.8] },
+        { type: 'bolus', from: 'mouth:0.62', to: 'esophagus:0.06', hold: [0.15, 0.9], size: 0.055, squeeze: 0.012, color: [FOOD, FOOD] },
+      ],
+    },
+    {
+      title: { en: 'Down the esophagus', ru: 'Вниз по пищеводу' },
+      caption: {
+        en: 'Rings of muscle contract one after another — peristalsis — squeezing the bolus down like toothpaste in a tube. It works even if you stand on your head.',
+        ru: 'Кольца мышц сокращаются одно за другим — это перистальтика — и выдавливают пищевой ком вниз, как пасту из тюбика. Это работает даже вниз головой.',
+      },
+      duration: 9,
+      clock: { en: '5–10 seconds', ru: '5–10 секунд' },
+      camera: { target: 'esophagus', dir: [0.8, 0.15, 1], distance: 3.6, follow: 'bolus' },
+      systems: ['digestive'],
+      focus: ['esophagus'],
+      xray: XRAY,
+      ghost: 0.25,
+      body: 0.5,
+      effects: [{ type: 'bolus', from: 'esophagus:0.06', to: 'stomach:0.08', hold: [0.05, 0.95], size: 0.055, squeeze: 0.03, color: [FOOD, FOOD] }],
+    },
+    {
+      title: { en: 'The stomach churns', ru: 'Желудок перемешивает' },
+      caption: {
+        en: 'Strong acid (pH 1.5–3.5) and the enzyme pepsin start breaking down protein and kill most germs. Waves of muscle churn the food into a creamy liquid called chyme.',
+        ru: 'Сильная кислота (pH 1,5–3,5) и фермент пепсин начинают расщеплять белки и убивают большинство микробов. Волны мышечных сокращений превращают пищу в жидкую кашицу — химус.',
+      },
+      duration: 12,
+      clock: { en: '2–5 hours', ru: '2–5 часов' },
+      camera: { target: 'stomach', dir: [0.3, 0.15, 1], distance: 4.4 },
+      systems: ['digestive', 'helpers'],
+      focus: ['stomach'],
+      xray: { ...XRAY, stomach: 0.28, liver: 0.12 },
+      ghost: 0.1,
+      effects: [
+        { type: 'bolus', from: 'stomach:0.25', to: 'stomach:0.6', churn: 0.5, size: 0.075, color: [FOOD, CHYME] },
+        { type: 'waves', organ: 'stomach', count: 3, speed: 0.16, amp: 0.035, width: 0.05, u0: 0.3, u1: 1 },
+        { type: 'flow', flow: 'acid', count: 90, size: 0.01, speed: 0.12, color: '#d8f26a', emissive: 0.8, prewarm: true },
+      ],
+    },
+    {
+      title: { en: 'Little by little through the pylorus', ru: 'Понемногу через привратник' },
+      caption: {
+        en: 'A ring muscle at the exit, the pyloric sphincter, opens briefly to let only a few millilitres of chyme through at a time, so the intestine is never overwhelmed.',
+        ru: 'Кольцевая мышца на выходе — привратник — ненадолго приоткрывается и пропускает лишь несколько миллилитров химуса за раз, чтобы кишечник не был перегружен.',
+      },
+      duration: 8,
+      clock: { en: 'over 2–5 hours', ru: 'в течение 2–5 часов' },
+      camera: { target: [-0.15, -0.6, 0.3], dir: [0.1, 0.2, 1], distance: 3.4 },
+      systems: ['digestive', 'helpers'],
+      focus: ['stomach', 'duodenum'],
+      hide: ['jejunum', 'ileum', 'colon'],
+      xray: { ...XRAY, liver: 0.1, pancreas: 0.3 },
+      ghost: 0.08,
+      effects: [
+        { type: 'bolus', from: 'stomach:0.6', to: 'duodenum:0.12', hold: [0.1, 0.85], squeeze: 0.02, size: 0.06, color: [CHYME, CHYME] },
+        { type: 'waves', organ: 'stomach', count: 2, speed: 0.2, amp: 0.035, width: 0.05, u0: 0.5, u1: 1 },
+        { type: 'flow', flow: 'chyme', count: 50, size: 0.011, speed: 0.22, color: CHYME },
+      ],
+    },
+    {
+      title: { en: 'Bile and pancreatic juice join in', ru: 'Добавляются желчь и сок поджелудочной' },
+      caption: {
+        en: 'In the duodenum, bile from the gallbladder (green) breaks fat into tiny droplets, and pancreatic juice (gold) brings enzymes for fats, proteins and carbohydrates plus bicarbonate that neutralises the acid.',
+        ru: 'В двенадцатиперстной кишке желчь из желчного пузыря (зелёная) дробит жир на мелкие капли, а сок поджелудочной железы (золотистый) приносит ферменты для жиров, белков и углеводов и бикарбонат, нейтрализующий кислоту.',
+      },
+      duration: 11,
+      clock: { en: 'minutes', ru: 'минуты' },
+      camera: { target: [-0.2, -0.85, 0.2], dir: [0.15, 0.1, 1], distance: 3.6 },
+      systems: ['digestive', 'helpers'],
+      focus: ['duodenum', 'gallbladder', 'pancreas'],
+      hide: ['jejunum', 'ileum'],
+      xray: { ...XRAY, liver: 0.2, pancreas: 0.45, gallbladder: 0.7, colon: 0.06 },
+      ghost: 0.08,
+      effects: [
+        { type: 'bolus', from: 'duodenum:0.12', to: 'duodenum:0.75', hold: [0.15, 0.95], squeeze: 0.018, color: [CHYME, '#d9c27a'] },
+        { type: 'pulse', organ: 'gallbladder', amp: 0.12, style: 'squeeze' },
+        { type: 'flow', flow: 'bile', count: 40, size: 0.011, speed: 0.25, color: '#7fc24a', emissive: 0.6 },
+        { type: 'flow', flow: 'pancreatic', count: 40, size: 0.011, speed: 0.25, color: '#f2c14e', emissive: 0.6 },
+        { type: 'flow', flow: 'duodenalMix', count: 40, size: 0.01, speed: 0.12, palette: ['#7fc24a', '#f2c14e'] },
+      ],
+    },
+    {
+      title: { en: 'Absorption in the small intestine', ru: 'Всасывание в тонкой кишке' },
+      caption: {
+        en: 'Through about 6 m of jejunum and ileum (shown shortened), food is broken down into sugars, amino acids and fats, which pass through the wall into the blood (gold specks heading to the mesenteric veins).',
+        ru: 'В тощей и подвздошной кишке длиной около 6 м (показаны укороченными) пища расщепляется до сахаров, аминокислот и жиров, которые проходят через стенку в кровь (золотые частицы уходят в брыжеечные вены).',
+      },
+      duration: 15,
+      clock: { en: '3–5 hours', ru: '3–5 часов' },
+      camera: { target: [-0.05, -1.55, 0.3], dir: [0.15, 0.1, 1], distance: 6.4 },
+      systems: ['digestive'],
+      show: ['mesentericVeins'],
+      focus: ['jejunum', 'ileum', 'mesentericVeins'],
+      xray: XRAY,
+      ghost: 0.18,
+      effects: [
+        { type: 'bolus', from: 'duodenum:0.75', to: 'ileum:1', hold: [0.04, 0.97], squeeze: 0.016, size: 0.055, color: ['#d9c27a', '#b8955a'] },
+        { type: 'flow', flow: 'nutrients', count: 140, size: 0.011, speed: 0.3, color: '#ffd24a', emissive: 0.9 },
+      ],
+    },
+    {
+      title: { en: 'The colon saves water', ru: 'Толстая кишка сберегает воду' },
+      caption: {
+        en: 'The large intestine slowly soaks water and salts back into the body (blue drops), turning liquid leftovers into stool. Trillions of bacteria ferment fibre and make vitamins such as K.',
+        ru: 'Толстая кишка медленно возвращает в организм воду и соли (голубые капли), превращая жидкие остатки в кал. Триллионы бактерий сбраживают клетчатку и производят витамины, например K.',
+      },
+      duration: 15,
+      clock: { en: '12–48 hours', ru: '12–48 часов' },
+      camera: { target: [-0.05, -1.55, 0.2], dir: [0.1, 0.05, 1], distance: 7.2 },
+      systems: ['digestive'],
+      focus: ['colon'],
+      xray: { ...XRAY, colon: 0.3, jejunum: 0.1, ileum: 0.1 },
+      ghost: 0.12,
+      effects: [
+        { type: 'bolus', from: 'colon:0', to: 'colon:1', hold: [0.04, 0.97], squeeze: 0.02, size: 0.075, color: ['#b8955a', STOOL] },
+        { type: 'flow', flow: 'water', count: 90, size: 0.012, speed: 0.12, color: '#7fd0ff', emissive: 0.7 },
+        { type: 'flow', flow: 'bacteria', count: 160, size: 0.008, speed: 0.05, palette: ['#9ee07a', '#c79ef2', '#7fd6c4'], geometry: 'cube', prewarm: true },
+      ],
+    },
+    {
+      title: { en: 'Stored in the rectum', ru: 'Хранение в прямой кишке' },
+      caption: {
+        en: 'Stool collects in the rectum. When its walls stretch, nerves send the “time to go” signal; two ring muscles at the anus keep it closed until you decide.',
+        ru: 'Кал собирается в прямой кишке. Когда её стенки растягиваются, нервы посылают сигнал «пора»; два кольцевых сфинктера держат выход закрытым, пока вы не решите.',
+      },
+      duration: 8,
+      clock: { en: 'hours, until defecation', ru: 'часы — до опорожнения' },
+      camera: { target: 'rectum', dir: [1, 0.15, 0.55], distance: 3.4 },
+      systems: ['digestive'],
+      focus: ['rectum'],
+      xray: XRAY,
+      ghost: 0.15,
+      effects: [{ type: 'bolus', from: 'rectum:0.05', to: 'rectum:0.7', hold: [0.1, 0.8], squeeze: 0.015, size: 0.08, color: [STOOL, STOOL] }],
+    },
+    {
+      title: { en: 'The whole trip', ru: 'Весь путь' },
+      caption: {
+        en: 'Seconds in the mouth, about 10 seconds in the esophagus, 2–5 hours in the stomach, 3–5 hours in the small intestine and 12–48 hours in the colon. Times vary a lot with the meal and the person.',
+        ru: 'Секунды во рту, около 10 секунд в пищеводе, 2–5 часов в желудке, 3–5 часов в тонкой кишке и 12–48 часов в толстой. Время сильно зависит от еды и от человека.',
+      },
+      duration: 8,
+      camera: { target: [0, -0.3, 0], dir: [0.15, 0.08, 1], distance: 15.5 },
+      systems: ['digestive', 'helpers'],
+      ghost: 0.35,
+      focus: ['mouth', 'esophagus', 'stomach', 'duodenum', 'jejunum', 'ileum', 'colon', 'rectum'],
+      effects: [{ type: 'routeLine', color: '#ffd38a', radius: 0.018 }],
+    },
+  ],
+}
+
+export default tour

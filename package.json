@@ -1,0 +1,31 @@
+{
+  "name": "human-body-explorer",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Interactive 3D explainer of digestion and blood circulation (educational, not for medical use)",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc -b --noEmit",
+    "assets:compress": "npx -y @gltf-transform/cli@4 meshopt tools/out/anatomy.raw.glb tools/out/anatomy.glb && node tools/glb-to-json.mjs tools/out/anatomy.glb public/models/anatomy.gltf.json",
+    "assets:build": "python3 tools/build_assets.py"
+  },
+  "dependencies": {
+    "@react-three/drei": "^10.7.9",
+    "@react-three/fiber": "^9.8.2",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "three": "^0.187.0",
+    "zustand": "^5.1.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@types/three": "^0.187.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "typescript": "^5.9.0",
+    "vite": "^8.4.4"
+  }
+}

@@ -1,0 +1,33 @@
+import * as THREE from 'three'
+
+/**
+ * Per-frame shared visual state written by tour effects and read by the scene.
+ * Plain mutable objects (no React state) so 60 fps updates cost nothing.
+ */
+export interface WaveState {
+  /** wave centres in the organ's lumen space (0..1) */
+  u: number[]
+  /** amplitude per wave, scene units (positive = squeeze) */
+  amp: number[]
+  width?: number
+}
+
+export const fx = {
+  waves: {} as Record<string, WaveState>,
+  tint: {} as Record<string, { color: string; mix: number }>,
+  /** uniform scale pulse per organ (heart beat) */
+  pulse: {} as Record<string, number>,
+  /** moving points the camera can follow, published by effects */
+  trackers: {} as Record<string, THREE.Vector3>,
+  /** step-local clock, advanced by the tour runtime */
+  clock: { t: 0, duration: 1, playing: false, speed: 1 },
+}
+
+export function resetFx() {
+  fx.waves = {}
+  fx.tint = {}
+  fx.pulse = {}
+  fx.trackers = {}
+}
+
+export const stepProgress = () => Math.min(1, fx.clock.t / Math.max(0.001, fx.clock.duration))
