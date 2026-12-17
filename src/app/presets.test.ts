@@ -84,9 +84,9 @@ describe('body regions from content', () => {
     expect(regionsWithQuestions(false).length).toBeGreaterThan(0)
   })
 
-  it('hides questions about the baby while week content is paused', () => {
-    for (const r of BODY_REGIONS)
-      for (const q of questionsFor(r, true)) expect(q.beats.flatMap((b) => b.targets)).not.toContain('fetus')
+  it('offers no body question at all while week content is paused', () => {
+    for (const r of BODY_REGIONS) expect(questionsFor(r, true)).toEqual([])
+    expect(regionsWithQuestions(true)).toEqual([])
   })
 
   it('collects targets without repeats', () => {

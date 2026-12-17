@@ -53,9 +53,13 @@ export const REGION_VIEW: Record<BodyRegion, RegionView> = {
 /** Whether a question is about the baby (its scene shows the baby). */
 export const isAboutBaby = (q: BodyQuestion) => q.beats.some((b) => b.targets.some((t) => BABY_TARGETS.includes(t)))
 
-/** The questions of a region, in the content's order; without the baby's while paused. */
+/**
+ * The questions of a region, in the content's order; none at all while week content is paused:
+ * every question's scene shows the pregnancy causing the symptom.
+ */
 export function questionsFor(region: BodyRegion, paused: boolean): BodyQuestion[] {
-  return questionsForRegion(region).filter((q) => !!q && !(paused && isAboutBaby(q)))
+  if (paused) return []
+  return questionsForRegion(region).filter((q) => !!q)
 }
 
 /** The regions that have at least one question to show. */
