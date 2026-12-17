@@ -3,8 +3,9 @@ import { useApp } from '../core/store'
 import { FOOD_IDS, QUESTION_IDS, type Fact, type FoodId, type Journey, type JourneyStopId, type QuestionId } from '../shared/types'
 import { WEEK_MAX, WEEK_MIN } from '../shared/week'
 import { registerTour } from '../tours'
-import { journeyWeek, questionJourneyId } from './ids'
+import { journeyWeek } from './ids'
 import { composeMealJourney } from './meal'
+import { composeQuestionJourney } from './question'
 import type { Ending } from './routes'
 
 /**
@@ -42,28 +43,11 @@ export function buildMealJourney(foodId: FoodId, week: number): Journey {
   return composeMealJourney({ food, week: w, caption: captionFor, ending: endingFor(foodId, w), stops: JOURNEY_STOPS })
 }
 
-/** A body question: a ~15-second scene in 1 to 3 beats (stub: one still step per beat). */
+/** A body question: a ~15-second scene, one step per beat. */
 export function buildQuestionJourney(id: QuestionId, week: number): Journey {
   const q = QUESTIONS[id]
-  const w = journeyWeek(week)
-  return {
-    id: questionJourneyId(id, w),
-    kind: 'question',
-    week: w,
-    questionId: id,
-    icon: '',
-    title: q.label,
-    summary: q.ask,
-    stops: [],
-    steps: q.beats.map((b) => ({
-      title: q.label,
-      caption: b.text,
-      duration: 5,
-      camera: { target: [0, -1, 0], dir: [0.15, 0.08, 1], distance: 9 },
-      focus: b.targets,
-      effects: [],
-    })),
-  }
+  if (!q) throw new Error(`Unknown question ${id}`)
+  return composeQuestionJourney(q, week)
 }
 
 /**
