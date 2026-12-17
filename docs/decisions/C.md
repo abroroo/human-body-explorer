@@ -112,7 +112,7 @@ Format: `docs/DECISIONS.md`. Code: `src/journeys/`.
 
 ## C-009 · Body questions on the same path; motion keyed by region
 - Date: 2026-12-17 · Owner: C · Status: accepted
-- Decision: `composeQuestionJourney` makes one step per beat (15 s, shared by words), framing the
+- Decision: `composeQuestionJourney` makes one step per beat (paced by length, C-015), framing the
   beat's targets; `TARGET_LOOKS` says how a target is seen (x-ray, camera side) and
   `REGION_MOTION` which motion shows a region's mechanism (the baby moves for the belly, the
   stomach churns for the chest).
@@ -176,6 +176,20 @@ Format: `docs/DECISIONS.md`. Code: `src/journeys/`.
 - State added: none (A derives which text to show from the engine's `playing`).
 - Change request (lead): add `glance`, `role` and `hold` to `TourStep`.
 - Medical claims: none of C's own; the glance lines are E's.
+
+## C-015 · Body-question beats are paced by their length; when to call closes the scene
+- Date: 2026-12-18 · Owner: C · Status: accepted
+- Decision: each beat lasts 2 s plus 0.3 s a word of its sentence (`BEAT_PACE`), counted in the
+  language with more words; beats carry their own sentence as the line shown while playing.
+  A question with `whenToCall` ends on one more step: that sentence in full, `hold: true`, over
+  the last beat's picture with its motion stopped.
+- Why: beats run 7 to 23 words; at 5 s each the longer ones could not be read. Three beats now
+  take about 15 to 25 s. The language with more words sets the pace because the journey id (and
+  so the registered tour) carries no language: one journey must read well in both.
+- State added: none.
+- Alternatives: the active language's count (the id would need the language, or the tour would
+  change under a language switch).
+- Medical claims: none of C's own; `whenToCall` is E's.
 
 ## Route simplifications (for the clinical and anatomy reviews)
 

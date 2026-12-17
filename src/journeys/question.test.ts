@@ -3,8 +3,8 @@ import { QUESTIONS } from '../content'
 import { MATERNAL_ORGAN_IDS, PREGNANCY_PART_IDS, QUESTION_IDS, type BodyQuestion } from '../shared/types'
 import { MAX_WORDS_PER_SCREEN, wordCount } from '../shared/text'
 import { EFFECTS } from '../tours/effects'
-import { buildQuestionJourney, questionJourneyId } from './index'
-import { composeQuestionJourney, QUESTION_SECONDS } from './question'
+import { buildQuestionJourney, journeyStep, questionJourneyId } from './index'
+import { beatSeconds, BEAT_PACE, composeQuestionJourney } from './question'
 
 const TARGETS = new Set<string>([...MATERNAL_ORGAN_IDS, ...PREGNANCY_PART_IDS])
 
@@ -17,14 +17,20 @@ describe('body-question journeys', () => {
         expect(j.id).toBe(questionJourneyId(id, w))
         expect(j.id).toMatch(/^question:[a-zA-Z]+:w\d+$/)
         expect(j).toMatchObject({ kind: 'question', week: Math.round(w), questionId: id, title: q.label, summary: q.ask, stops: [] })
-        // one step per beat, about 15 s in all
-        expect(j.steps).toHaveLength(q.beats.length)
-        expect(j.steps.reduce((a, s) => a + s.duration, 0)).toBeCloseTo(QUESTION_SECONDS, 5)
-        j.steps.forEach((s, i) => {
+        // one step per beat, each paced by its length, then when to call, held
+        expect(j.steps).toHaveLength(q.beats.length + (q.whenToCall ? 1 : 0))
+        const beats = j.steps.slice(0, q.beats.length)
+        const seconds = beats.reduce((a, s) => a + s.duration, 0)
+        expect(seconds).toBeGreaterThanOrEqual(10)
+        expect(seconds).toBeLessThanOrEqual(30)
+        beats.forEach((s, i) => {
           const beat = q.beats[i]
           expect(s.caption).toEqual(beat.text)
+          expect(journeyStep(j, i)).toMatchObject({ role: 'beat', glance: beat.text })
+          expect(journeyStep(j, i)!.hold).toBeUndefined()
+          const words = Math.max(wordCount(beat.text.en), wordCount(beat.text.ru))
+          expect(s.duration).toBeCloseTo(BEAT_PACE.base + BEAT_PACE.perWord * words, 2)
           for (const l of ['en', 'ru'] as const) expect(wordCount(s.title[l]) + wordCount(s.caption[l])).toBeLessThanOrEqual(MAX_WORDS_PER_SCREEN)
-          expect(s.duration).toBeGreaterThanOrEqual(3)
           // the beat's targets are focused and labelled, never hidden
           expect(s.focus).toEqual(beat.targets)
           for (const t of beat.targets) {
@@ -39,9 +45,32 @@ describe('body-question journeys', () => {
       }
     })
 
+  it('closes with when to call, in full and held, over a still last picture', () => {
+    for (const id of QUESTION_IDS) {
+      const q = QUESTIONS[id]
+      const j = buildQuestionJourney(id, 30)
+      const last = journeyStep(j, j.steps.length - 1)!
+      if (!q.whenToCall) {
+        expect(last.role).toBe('beat')
+        continue
+      }
+      expect(last).toMatchObject({ role: 'whenToCall', hold: true, caption: q.whenToCall.text, effects: [] })
+      expect(last.glance).toBeUndefined()
+      expect(last.duration).toBeCloseTo(beatSeconds(q.whenToCall.text), 2)
+      // the same picture as the last beat
+      expect(last.camera).toEqual(j.steps[j.steps.length - 2].camera)
+      expect(j.steps.filter((s) => (s as typeof last).hold)).toHaveLength(1)
+    }
+  })
+
+  it('paces a longer beat longer, in whichever language has more words', () => {
+    expect(beatSeconds({ en: 'one two three', ru: 'один два' })).toBeCloseTo(2.9, 5)
+    expect(beatSeconds({ en: 'one', ru: 'раз два три четыре' })).toBeCloseTo(3.2, 5)
+  })
+
   it('moves the baby in the belly question only', () => {
     const kicks = buildQuestionJourney('kicks', 24)
-    for (const s of kicks.steps) expect(s.effects.some((e) => e.type === 'anatomy:kick')).toBe(true)
+    for (const s of kicks.steps.slice(0, QUESTIONS.kicks.beats.length)) expect(s.effects.some((e) => e.type === 'anatomy:kick')).toBe(true)
     // the bladder beat shows where the baby's head lies: no kicking there
     for (const id of QUESTION_IDS.filter((x) => QUESTIONS[x].region !== 'belly'))
       for (const s of buildQuestionJourney(id, 36).steps) expect(s.effects.some((e) => e.type === 'anatomy:kick')).toBe(false)

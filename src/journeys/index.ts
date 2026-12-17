@@ -45,7 +45,7 @@ export function buildMealJourney(foodId: FoodId, week: number): Journey {
   return composeMealJourney({ food, week: w, caption: captionFor, glance: glanceFor, ending: endingFor(foodId, w), stops: JOURNEY_STOPS })
 }
 
-/** A body question: a ~15-second scene, one step per beat. */
+/** A body question: one step per beat, each paced by its length, then when to call, held. */
 export function buildQuestionJourney(id: QuestionId, week: number): Journey {
   const q = QUESTIONS[id]
   if (!q) throw new Error(`Unknown question ${id}`)
