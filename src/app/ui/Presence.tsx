@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
-import { DURATION, STAGGER } from '../../design/tokens'
+import { exitDuration } from '../../design/motion'
+import { STAGGER, STAGGER_MAX } from '../../design/tokens'
 
-/** Leaving takes about 70 % of arriving (craft bar, Motion). */
-export const EXIT_MS = Math.round(DURATION.base * 0.7 * 1000)
+/** Leaving takes EXIT_RATIO of arriving (craft bar, Motion): the same value as --dur-base-exit. */
+export const EXIT_MS = Math.round(exitDuration('base') * 1000)
 
-/** Inline delay for the i-th item of a sequence (STAGGER token). */
-export const stagger = (i: number): CSSProperties => ({ animationDelay: `${(i * STAGGER).toFixed(3)}s` })
+/** Inline delay for the i-th item of a sequence: STAGGER apart, never more than STAGGER_MAX in all. */
+export const stagger = (i: number): CSSProperties => ({ animationDelay: `${Math.min(i * STAGGER, STAGGER_MAX).toFixed(3)}s` })
 
 /**
  * Keeps its children on screen for their exit animation after `show` turns false, showing what they
