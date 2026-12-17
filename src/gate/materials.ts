@@ -120,7 +120,9 @@ export function tissueMat(o: TissueOpts) {
       ${GLSL_SUBSURFACE}`,
     fragmentColor: `
       // soft, large living variation (no fine grain: it read as dirt), a slow drift
-      float gateN = fbm4(vGateLocal * 7.0 + vec3(0.0, uTime * 0.03, 0.0));
+      // two octaves are enough at this scale, and half the cost of fbm4 on a phone
+      vec3 gateP = vGateLocal * 7.0 + vec3(0.0, uTime * 0.03, 0.0);
+      float gateN = 0.66 * valueNoise(gateP) + 0.34 * valueNoise(gateP * 2.03);
       diffuseColor.rgb *= 1.0 - uMottle + 2.0 * uMottle * gateN;
       // depth: the back of the villus sits in shadow, the edges by the cut catch the light
       float gateDepth = smoothstep(-0.34, 0.08, vGateLocal.z);
