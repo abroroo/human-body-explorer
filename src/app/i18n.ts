@@ -35,7 +35,7 @@ export const APP_UI = {
   closeJourney: { en: 'Close the journey', ru: 'Закрыть путь' },
 
   // first run: drag to now
-  weekTitle: { en: 'Drag to where you are now', ru: 'Перетащите туда, где вы сейчас' },
+  weekTitle: { en: 'Drag to where you are now', ru: 'Проведите пальцем до своего срока' },
   weekCaption: { en: 'The baby grows under your finger.', ru: 'Малыш растёт под вашим пальцем.' },
   weekSlider: { en: 'Week of pregnancy', ru: 'Неделя беременности' },
   weekN: { en: 'Week {n}', ru: '{n}-я неделя' },
