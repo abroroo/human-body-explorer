@@ -1,0 +1,171 @@
+# Workstream C — journeys and flows: decisions
+
+Format: `docs/DECISIONS.md`. Code: `src/journeys/`.
+
+## C-001 · A meal journey is a generated tour built from one recipe per stop
+- Date: 2026-12-17 · Owner: C · Status: accepted
+- Decision: `composeMealJourney` walks `JOURNEY_STOP_IDS` and asks `STOP_RECIPES[id]` (in
+  `meal.ts`) for that stop's steps; a recipe returns `null` when its stop does not apply to the
+  food (no substance on that road). Stomach, portal vein, liver and heart reuse the steps of tours
+  1, 3 and 4 (camera, organ looks, engine effects), the villus close-up reuses tour 2's framing;
+  their own words, timing and real-time clock labels are dropped. Captions come only from E
+  (`stopCaption`, `journeyEnding`); the build is pure and the tour registry entry is its memo.
+- Why: one engine (L-001); adding a food, a substance or a stop is data. The rule "portal and
+  liver stops skip lymph substances" is a property of the data (`absorbedVia`), not a branch.
+- State added: none. The food, the week, the stop and the step are read from the active tour.
+- Alternatives: a journey player of its own (a second machine); hand-written tours per food
+  (12 × 8 files that drift from the content).
+- Medical claims: none of C's own; `absorbedVia` (lead, NIDDK via E) decides the roads.
+
+## C-002 · One substance-agnostic network per road, coloured per journey
+- Date: 2026-12-17 · Owner: C · Status: accepted
+- Decision: the flows carry no colours of their own. A journey colours them with the Flow
+  effect's `palette`, one colour per substance from `SUBSTANCE_INFO`, so one network serves every
+  food. New flows, all through `registerFlow`: `preg:uterine@w<W>` (aortic root → aorta → common
+  iliac → uterine artery → four spiral arteries per side over the placental bed),
+  `preg:cord@w<W>` (veins of the placenta → cord → umbilicus), `preg:baby@w<W>:<part|body>`
+  (umbilicus → the part, or a wide fan through the baby), `preg:lymph` (lacteals → intestinal
+  lymph → cisterna chyli → thoracic duct → left venous angle → SVC → right atrium),
+  `journey:portal` (the legacy portal network without its colours), `journey:heart` and
+  `journey:heart:ra` (liver or right atrium → lungs → left heart → descending aorta).
+  `ensureFlow(name)` rebuilds any of them from the name alone.
+- Why: colour means the same substance in every scene (craft bar); week-dependent flows carry the
+  week because `flow()` caches by name (plan 11). The part is in the baby flow's name for the
+  same reason.
+- State added: none (named flows are a listed cache).
+- Alternatives: per-food flows with kind routing (one flow per food and week; many more names);
+  the legacy `portal` flow as is (it paints its own four colours, including alcohol pink).
+- Medical claims: none.
+
+## C-003 · The food's own colours in the gut villus
+- Date: 2026-12-17 · Owner: C · Status: accepted
+- Decision: the villi stop shows the engine's villus with no `absorb` route of its own, and
+  `journey:villus` draws the journey's substances on top: portal substances through a cell into
+  the capillary loops and down the venule, lymph substances into the lacteal as larger packed
+  droplets. The geometry mirrors `micro/Villus.tsx`, whose constants are private.
+- Why: the engine villus paints sugars gold and amino acids violet whatever the food; iron and
+  folate would have changed colour between the gut and the placenta.
+- State added: none.
+- Alternatives: the engine's fixed colours (breaks the colour rule).
+- Change request: export the villus' arcs, venule and lacteal from `micro/Villus.tsx`.
+- Medical claims: none beyond E's villi sentence ("most goes into the blood; fats go into the
+  lymph").
+
+## C-004 · The lymph road is drawn, and named once
+- Date: 2026-12-17 · Owner: C · Status: accepted
+- Decision: `journey:vessels` draws faint, rim-lit tubes along `preg:lymph` (one merged
+  geometry, one draw call, displaced once on mount) in the lacteal's colour, with one label
+  ("Lymph vessels", UI string) at the portal stop, where the two roads part. Lymph substances are
+  drawn there and at the heart, never in the portal vein, the liver or the hepatic veins.
+- Why: the model has no lymph vessels; particles in empty space do not read as a road. The
+  portal stop is where E's sentence says "fats skip this route".
+- State added: none.
+- Medical claims: none of C's own.
+
+## C-005 · Timing: 24 seconds, shared by weight and words; the ending gets its own step
+- Date: 2026-12-17 · Owner: C · Status: accepted
+- Decision: a meal journey lasts `MEAL_SECONDS = 24` at 1x (spec: 15 to 25). Each step's share
+  is its recipe weight plus 0.03 per caption word, so E's longer sentences get more time. The
+  baby stop has two steps: E's baby sentence over the whole baby, then the ending (the last
+  step's caption, plan 5.6), pushing in on the part, with B's `anatomy:babyFocus`.
+- Why: every sentence E wrote is shown; the ending is the product's payoff and deserves its own
+  moment.
+- State added: none.
+- Known tension: about 2 s per stop is less than reading time for a 20-word sentence. The tour
+  pauses at any frame; the last step stays on screen when the tour finishes.
+- Medical claims: none.
+
+## C-006 · Early pregnancy: E's early sentences, and a thinner maternal stream
+- Date: 2026-12-17 · Owner: C · Status: accepted
+- Decision: below E's `EARLY_PLACENTA_WEEK` (12) the captions are E's `early` variants (through
+  `stopCaption`), and the uterine-artery stop draws 45 % of the particles at 60 % speed.
+- Why: E's early sentences say the placenta's full blood supply builds up toward week 12; the
+  picture should not show the opposite.
+- State added: none.
+- Medical claims: E's `stops.uterineArtery.early` and `stops.placenta.early` (needsReview with
+  E's note).
+
+## C-007 · Quality and reduced motion are read at render time
+- Date: 2026-12-17 · Owner: C · Status: accepted
+- Decision: every particle effect of a journey goes through `journey:flow` (low quality halves
+  the count; reduced motion takes 60 % of the particles at 55 % speed) and every looping engine
+  effect (heartbeat, churning, chewing) through `journey:loop`, which renders nothing under
+  reduced motion. Camera crossfades are A's (CameraRig).
+- Why: journeys stay pure data; the render tier changes without rebuilding a tour.
+- State added: none (`quality` is A's, reduced motion is the OS's).
+- Alternatives: tier-specific journeys (the id would have to encode the tier).
+
+## C-008 · Cameras fitted for the phone, computed from data
+- Date: 2026-12-17 · Owner: C · Status: accepted
+- Decision: framings of new steps and question beats are computed from boxes (layout parts,
+  organ bounds read once from the model, approximate boxes for diaphragm, spine and pelvis) for
+  the 390 × 844 reference (A's CameraRig uses them as they are on phones and only moves closer on
+  wide screens). Numeric targets in the mother's body go through `deformPoint`; micro scenes and
+  layout points do not. The gut villus and the placental villus share one direction and
+  distance (`VILLUS_VIEW`, agreed with D), aimed at each villus' centre.
+- Why: tours 1 to 4 were framed for a landscape desktop; the spec's surprise needs both villi
+  framed alike.
+- State added: none.
+- Change request (B): put diaphragm, spine and pelvis positions in `PregnancyLayout`.
+
+## C-009 · Body questions on the same path; motion keyed by region
+- Date: 2026-12-17 · Owner: C · Status: accepted
+- Decision: `composeQuestionJourney` makes one step per beat (15 s, shared by words), framing the
+  beat's targets; `TARGET_LOOKS` says how a target is seen (x-ray, camera side) and
+  `REGION_MOTION` which motion shows a region's mechanism (the baby moves for the belly, the
+  stomach churns for the chest).
+- Why: keyed by target alone, the baby would kick in the bladder beat that only shows where its
+  head lies.
+- State added: none.
+- Medical claims: none of C's own.
+
+## C-010 · A few particles stay in the liver
+- Date: 2026-12-17 · Owner: C · Status: accepted
+- Decision: in `journey:portal`, 12 % of the particles reaching a liver branch take its dead
+  ends and fade there; the rest go on to the hepatic veins. The same share for every substance.
+- Why: E's liver sentence ("stores, processes and sends out"); no claim about which nutrient is
+  kept.
+- State added: none.
+
+## C-011 · Journeys can be rebuilt from their id
+- Date: 2026-12-17 · Owner: C · Status: accepted
+- Decision: `journeyFromId(tourId)` validates the food or question id and the week against the
+  id lists before any content lookup and rebuilds the journey; anything else gives `null`.
+  Content lookups that throw or return nothing fall back to the week's fallback ending or an
+  empty caption.
+- Why: generated tour ids do not survive a reload (plan 11); E's lookups may fail on unknown ids.
+- State added: none.
+
+## C-012 · Each stop sounds a climbing note; the ending arrives
+- Date: 2026-12-17 · Owner: C · Status: accepted
+- Decision: the first step of every stop carries `journey:cue` with F's `stop` cue and
+  `progress` = stop index over the last index, so the note climbs from the plate to the baby; the
+  ending step carries `arrive` with the `success` vibration, once. A cue sounds when its step
+  starts while the journey plays (a paused journey stepped by hand stays quiet; the journey bar's
+  tap is that action's sound), and a step that React mounts twice sounds once. Silence before the
+  first gesture and with feedback off is the audio layer's.
+- Why: F's sound design (one tonal family, the journey's progress in pitch); A plays `arrive` only
+  at the first-run hand-off to home, so a journey ending never sounds twice.
+- State added: none (the last step that sounded is transient, module-level).
+- Medical claims: none.
+
+## Route simplifications (for the clinical and anatomy reviews)
+
+- The lymph vessels (intestinal trunks, cisterna chyli, thoracic duct, its arch into the left
+  venous angle) are hand-placed from textbook anatomy relative to the model's aorta and
+  oesophagus; the model has no lymphatics.
+- Chylomicrons are shown as the substance's own colour, larger, rather than as fat droplets that
+  carry the substance.
+- The uterine artery leaves the iliac centerline where B's layout says; the internal iliac
+  artery itself is not drawn. Four spiral arteries per side open over the placental bed; their
+  number and places are illustrative. About a fifth of the arterial particles continue down the
+  iliac artery to show that not all blood goes to the womb; the share is not a measurement.
+- The cord carries the food's substances in the umbilical vein only; the two arteries returning
+  to the placenta are not drawn. From the umbilicus to the part being built the baby's own
+  circulation (liver, ductus venosus, heart, foramen ovale) is one arc (fetal circulation is spec
+  phase 3).
+- The liver keeps the same share of every substance (C-010); caffeine is not shown being broken
+  down in a meal journey.
+- Substances on the `lungs` road (oxygen) are not in any food; if one were, it would join at the
+  right atrium.
+- Particle speed and density are illustrative, not flow rates.
