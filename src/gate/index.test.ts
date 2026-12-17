@@ -36,3 +36,13 @@ describe('opening the placenta gate', () => {
     expect(preloadPlacentaGate()).toBe(true)
   })
 })
+
+describe('the shared villus framing', () => {
+  it('frames the placenta stop from the villus centre with the one shared view', async () => {
+    const { VILLUS_VIEW, villusCamera, placentaVillusAt } = await import('./index')
+    const cam = villusCamera(24)
+    expect(cam.target).toEqual(placentaVillusAt(24))
+    expect(cam.dir).toEqual(VILLUS_VIEW.dir)
+    expect(cam.distance).toBe(VILLUS_VIEW.distance)
+  })
+})

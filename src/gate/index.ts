@@ -40,11 +40,16 @@ export function placentaVillusAt(week: number): Vec3 {
 }
 
 /**
- * The shared villus framing (C uses the same numbers for the gut villus), for a journey's
- * placenta stop: centred, slightly from the right and above.
+ * The one framing rule for the two villus close-ups (agreed with C): each villus is seen from its
+ * own centre with this view, slightly from the right and above. Both stand about 1.6 units tall
+ * around that centre, so the gut villus and the placental villus read alike. C frames its gut
+ * villus with `{ target: <its centre>, ...VILLUS_VIEW }`.
  */
+export const VILLUS_VIEW = { dir: [0.2, 0.15, 1] as Vec3, distance: 4.2 } as const
+
+/** A journey's placenta stop, framed by the shared rule. */
 export function villusCamera(week: number): CameraSpec {
-  return { target: placentaVillusAt(week), dir: [0.2, 0.15, 1], distance: 4.2 }
+  return { target: placentaVillusAt(week), ...VILLUS_VIEW }
 }
 
 /**
