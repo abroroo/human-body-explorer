@@ -57,6 +57,7 @@ describe('body-question journeys', () => {
       expect(last).toMatchObject({ role: 'whenToCall', hold: true, caption: q.whenToCall.text, effects: [] })
       expect(last.glance).toBeUndefined()
       expect(last.duration).toBeCloseTo(beatSeconds(q.whenToCall.text), 2)
+      for (const l of ['en', 'ru'] as const) expect(wordCount(last.title[l]) + wordCount(last.caption[l])).toBeLessThanOrEqual(MAX_WORDS_PER_SCREEN)
       // the same picture as the last beat
       expect(last.camera).toEqual(j.steps[j.steps.length - 2].camera)
       expect(j.steps.filter((s) => (s as typeof last).hold)).toHaveLength(1)
