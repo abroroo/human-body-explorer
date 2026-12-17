@@ -14,7 +14,7 @@ import { AORTA_BRANCHES, ensureFlow } from './flows'
 import { boxAround, boxOf, displaced, FLIGHT_SMOOTH, frameBox, organBox, samplePath, unionBoxes } from './framing'
 import { JOURNEY_UI } from './i18n'
 import { FLOW, journeyWeek, mealJourneyId, type BabyTarget } from './ids'
-import { AWAY_FROM_BABY, BLOOD_RICH, LYMPH_COLOR, LYMPH_LABEL, LYMPH_LABEL_AT, PREGNANCY_CONTEXT, VILLUS_CENTRE, VILLUS_MAG, VILLUS_VIEW } from './look'
+import { AWAY_FROM_BABY, BLOOD_RICH, HEART_LOOK, LYMPH_COLOR, LYMPH_LABEL, LYMPH_LABEL_AT, PREGNANCY_CONTEXT, VILLUS_CENTRE, VILLUS_MAG, VILLUS_VIEW } from './look'
 import { colorsOf, isEarly, onRoute, type Ending } from './routes'
 import { adaptEffect, type JourneyCueSpec, type JourneyFlowSpec, type JourneyStep, type JourneyVesselsSpec, type JourneyVillusSpec } from './specs'
 
@@ -193,13 +193,13 @@ export const STOP_RECIPES: Record<JourneyStopId, StopRecipe> = {
             systems: ['circulatory'],
             hide: ['spleen', 'pulmonaryArteries', 'pulmonaryVeins', 'portalVein', 'mesentericVeins', 'splenicVein', 'hepaticVeins', 'gutArteries', 'renalVessels'],
             focus: ['heart', 'aorta'],
-            xray: { heart: 0.24, aorta: 0.42, venaCava: 0.12 },
+            xray: { ...HEART_LOOK.tissue },
             ghost: 0.05,
             labels: ['heart', 'aorta'],
             effects: [
               // a little faint blood carries the food's colours, which lead
-              { type: 'journey:flow', flow: FLOW.outflow, color: BLOOD_RICH, geometry: 'disc', count: 60, size: 0.016, speed: 0.6, emissive: 0.15, prewarm: true } satisfies JourneyFlowSpec,
-              substanceFlow(FLOW.outflow, c.substances, { perSubstance: 90, size: 0.034, speed: 0.6, emissive: 1.1 }),
+              { type: 'journey:flow', flow: FLOW.outflow, color: BLOOD_RICH, geometry: 'disc', speed: 0.6, prewarm: true, ...HEART_LOOK.blood } satisfies JourneyFlowSpec,
+              substanceFlow(FLOW.outflow, c.substances, { speed: 0.6, ...HEART_LOOK.food }),
               ...(lymphHere ? lymphRoad(c.lymph, false) : []),
               HEARTBEAT,
             ],

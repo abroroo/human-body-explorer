@@ -215,6 +215,10 @@ describe('the heart stop', () => {
     expect(Number(blood.count)).toBeLessThanOrEqual(60)
     expect(Number(food.count)).toBeGreaterThan(Number(blood.count))
     expect(Number(food.size)).toBeGreaterThan(Number(blood.size))
+    // thin tissue, so it does not tint the food's colours red (choline's pink on the aorta)
+    expect(heart.xray!.heart).toBeLessThanOrEqual(0.15)
+    expect(heart.xray!.aorta).toBeLessThanOrEqual(0.15)
+    expect(Number(food.emissive)).toBeGreaterThan(1)
   })
 })
 

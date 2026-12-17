@@ -38,3 +38,16 @@ export const AWAY_FROM_BABY: { hide: PregnancyPartId[]; xray: Partial<Record<Pre
   hide: ['fetus', 'placenta', 'cord', 'uterineArteries', ...PREGNANCY_CONTEXT],
   xray: { uterus: 0.08 },
 }
+
+/**
+ * The heart stop (C-013): the food's colours must read against red tissue. A translucent heart
+ * and aorta tint whatever is inside them red, which drowns warm colours such as choline's pink, so
+ * both are drawn thin; the little arterial blood shown is small and dim; the food's particles are
+ * larger and glow brighter than anywhere else.
+ */
+export const HEART_LOOK = {
+  /** opacities of the heart's tissue */
+  tissue: { heart: 0.1, aorta: 0.13, venaCava: 0.08 },
+  blood: { count: 60, size: 0.012, emissive: 0.05 },
+  food: { perSubstance: 90, size: 0.04, emissive: 1.4 },
+} as const

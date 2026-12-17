@@ -154,10 +154,12 @@ Format: `docs/DECISIONS.md`. Code: `src/journeys/`.
 
 ## C-013 · The heart stop shows one idea: the heart pumping the blood out through the aorta
 - Date: 2026-12-17 · Owner: C · Status: accepted
-- Decision: the heart stop is framed from the left ventricle to the aortic arch, with the lungs'
-  vessels hidden, about 60 faint blood particles and the food's particles larger and brighter on
-  `journey:outflow` (left atrium → left ventricle → aorta and its arch branches). The way the
-  blood took through the right heart and the lungs is not drawn.
+- Decision: the heart stop is framed on the whole heart and the aortic arch, with the lungs'
+  vessels hidden, about 60 small, dim blood particles and the food's particles larger and brighter
+  on `journey:outflow` (left atrium → left ventricle → aorta and its arch branches). The heart and
+  the aorta are drawn thin (`HEART_LOOK`, `look.ts`): translucent red tissue tints what is inside it,
+  which drowned choline's pink in the Russian eggs run. The way the blood took through the right
+  heart and the lungs is not drawn.
 - Why: review of the first screenshots: 240 bloodstream particles, the pulmonary vessels and the
   food's colours together hid the food; E's sentence is about the aorta.
 - State added: none.
