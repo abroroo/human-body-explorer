@@ -123,6 +123,12 @@ export type MaternalOrganId = (typeof MATERNAL_ORGAN_IDS)[number]
 export const PREGNANCY_PART_IDS = ['uterus', 'placenta', 'cord', 'fetus', 'uterineArteries', 'diaphragm', 'spine', 'pelvis'] as const
 export type PregnancyPartId = (typeof PREGNANCY_PART_IDS)[number]
 
+/**
+ * The parts that are the pregnancy itself, hidden while week content is paused (scene mode 'body').
+ * The diaphragm, spine and pelvis are the mother's own body and stay.
+ */
+export const PREGNANCY_ONLY_PART_IDS = ['uterus', 'placenta', 'cord', 'fetus', 'uterineArteries'] as const satisfies readonly PregnancyPartId[]
+
 /** Anything a step, a preset or a content beat can point at. */
 export type SceneTargetId = MaternalOrganId | PregnancyPartId
 
