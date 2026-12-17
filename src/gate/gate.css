@@ -195,8 +195,9 @@
   animation: gate-in var(--dur-base) var(--ease-enter) both;
 }
 /* the send button for keyboard and assistive tech: covers the substance, invisible, and takes no
-   pointer input, so a sighted tap or drag reaches the substance beneath it */
-.gate-send {
+   pointer input, so a sighted tap or drag reaches the substance beneath it. Selectors are doubled up
+   so a host layer's "its buttons take touches" rule (e.g. .app-layer button) cannot win. */
+.gate-root .gate-slot > .gate-send {
   position: absolute;
   inset: 0;
   z-index: 1;
@@ -208,6 +209,10 @@
   opacity: 0;
   pointer-events: none;
 }
+/* the full-screen root lets touches through to the scene; only its panels and controls take them */
+div.gate-root.gate-root { pointer-events: none; }
+.gate-root .gate-panel,
+.gate-root .gate-close { pointer-events: auto; }
 .gate-send:focus-visible + .gate-chip { outline: 2px solid var(--color-focus); outline-offset: 2px; }
 .gate-tray {
   display: grid;
