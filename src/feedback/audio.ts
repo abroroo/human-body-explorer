@@ -3,8 +3,8 @@
  * sounds are in cues.ts, the rendering in synth.ts). Owner: workstream F.
  *
  * Gating (the contract): silent until the first user gesture (browsers require it, and the product
- * must never make a sound uninvited), silent when the user turned feedback off, silent while the
- * page is hidden. Never throws.
+ * must never make a sound uninvited), silent until the profile has been read from storage, silent
+ * when the user turned feedback off, silent while the page is hidden. Never throws.
  *
  * Calm by construction:
  * - One cue per user action: a cue that comes within ACTION_WINDOW of the previous one is dropped,
@@ -20,10 +20,9 @@
  * output node) for the one-cue-per-action rule, the end times of the cues still sounding, and
  * when each cue last started (the heartbeat's slow pace, gates.ts).
  */
-import { useProfile } from '../shared/profile'
 import type { CueId } from '../shared/types'
 import { CUES } from './cues'
-import { CUE_MIN_GAP, cueFitsWeek } from './gates'
+import { CUE_MIN_GAP, cueFitsWeek, feedbackOn } from './gates'
 import { buildMaster, scheduleCue, type CueOptions, type MasterBus } from './synth'
 
 /** Two cues closer than this (s) count as one action. */
@@ -105,7 +104,7 @@ export const audioRunning = () => ctx?.state === 'running'
  */
 export function playCue(id: CueId, opts: CueOptions = {}) {
   if (!ctx || !bus || ctx.state !== 'running') return
-  if (!useProfile.getState().feedback) return
+  if (!feedbackOn()) return
   if (!visible()) return
   try {
     const recipe = CUES[id]

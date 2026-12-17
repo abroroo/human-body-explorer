@@ -50,11 +50,12 @@ const setHidden = (hidden: boolean) =>
   Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => (hidden ? 'hidden' : 'visible') })
 
 /** A fresh copy of the module (its context lives at module level) with a fresh fake. */
-async function load() {
+async function load({ hydrated = true } = {}) {
   vi.resetModules()
   FakeAudioContext.instances = []
   const audio = await import('./audio')
   const { useProfile: profile } = await import('../shared/profile')
+  if (hydrated) profile.getState().hydrate(null)
   return { audio, profile, ctx: () => FakeAudioContext.instances[0] }
 }
 
@@ -92,6 +93,22 @@ describe('audio gating', () => {
     expect(audio.audioRunning()).toBe(true)
     audio.playCue('pick')
     expect(ctx().started).toBe(2) // pick has two voices
+  })
+
+  it('stays silent until the profile has been read, then follows what was stored', async () => {
+    const { audio, profile, ctx } = await load({ hydrated: false })
+    audio.unlockAudio()
+    await flush()
+    expect(profile.getState().feedback).toBe(true) // only the default so far
+    audio.playCue('tap')
+    expect(ctx().started).toBe(0)
+    const stored = { ...profile.getState(), feedback: false }
+    profile.getState().hydrate(stored)
+    audio.playCue('tap')
+    expect(ctx().started).toBe(0)
+    profile.getState().setFeedback(true)
+    audio.playCue('tap')
+    expect(ctx().started).toBe(1)
   })
 
   it('stays silent while the context is still suspended', async () => {

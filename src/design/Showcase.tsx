@@ -114,6 +114,7 @@ const S = {
   running: { en: 'running', ru: 'работает' },
   waiting: { en: 'waits for a tap', ru: 'ждёт касания' },
   supported: { en: 'supported', ru: 'есть' },
+  notRead: { en: 'not read yet: silent', ru: 'ещё не прочитано: тишина' },
   missing: { en: 'not here', ru: 'нет' },
   high: { en: 'high', ru: 'высокое' },
   low: { en: 'low', ru: 'низкое' },
@@ -462,6 +463,7 @@ export function Showcase() {
   const [, refresh] = useReducer((n: number) => n + 1, 0)
   const reduced = usePrefersReducedMotion()
   const feedbackOn = useProfile((s) => s.feedback)
+  const hydrated = useProfile((s) => s.hydrated)
   const t = (l: L10n) => say(l, lang)
 
   useEffect(() => applyDesignTokens(), [])
@@ -469,7 +471,7 @@ export function Showcase() {
   const status: [L10n, string][] = [
     [S.statusMotion, t(reduced ? S.on : S.off)],
     [S.statusSound, t(audioRunning() ? S.running : S.waiting)],
-    [S.statusFeedback, t(feedbackOn ? S.on : S.off)],
+    [S.statusFeedback, t(!hydrated ? S.notRead : feedbackOn ? S.on : S.off)],
     [S.statusVibration, t(hapticsSupported() ? S.supported : S.missing)],
   ]
 

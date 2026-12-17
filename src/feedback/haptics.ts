@@ -1,7 +1,8 @@
 /**
  * Haptics through the Vibration API: a few short, gentle patterns. A clean no-op where the API is
  * missing (Safari on iPhone and Mac), before the user has touched the page
- * (Chrome blocks it and logs a warning), when feedback is off, and while the page is hidden.
+ * (Chrome blocks it and logs a warning), before the profile has been read from storage, when
+ * feedback is off, and while the page is hidden.
  * A pattern that stands for a fact about the baby (the heartbeat) waits for the week the content
  * gives for it and keeps a slow pace (gates.ts). The only memory is when each pattern last ran,
  * for that pace: transient, never app state. Owner: workstream F (patterns may be tuned; ids are a
@@ -13,9 +14,8 @@
  * lightest cues), never more than two pulses, never longer than 150 ms in all. Haptics confirm,
  * they never alarm. Not yet tuned on a phone.
  */
-import { useProfile } from '../shared/profile'
 import type { HapticId } from '../shared/types'
-import { HAPTIC_MIN_GAP, hapticFitsWeek } from './gates'
+import { feedbackOn, HAPTIC_MIN_GAP, hapticFitsWeek } from './gates'
 
 /** Milliseconds: vibrate, pause, vibrate, ... */
 export const HAPTIC_PATTERNS: Record<HapticId, number | number[]> = {
@@ -49,7 +49,7 @@ const nowSeconds = () => (typeof performance !== 'undefined' ? performance.now()
  */
 export function haptic(id: HapticId, opts: { week?: number } = {}) {
   if (!hapticsSupported()) return
-  if (!useProfile.getState().feedback) return
+  if (!feedbackOn()) return
   if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return
   if (!userHasInteracted()) return
   const pattern = HAPTIC_PATTERNS[id]

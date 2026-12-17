@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useProfile } from '../shared/profile'
 import { HAPTIC_IDS } from '../shared/types'
 import { playCue } from './audio'
@@ -6,6 +6,7 @@ import { haptic, HAPTIC_PATTERNS, hapticsSupported } from './haptics'
 import { feedback } from './index'
 
 describe('haptics', () => {
+  beforeEach(() => useProfile.getState().hydrate(null))
   afterEach(() => {
     vi.unstubAllGlobals()
     useProfile.getState().reset()
@@ -44,6 +45,20 @@ describe('haptics', () => {
     expect(vibrate).toHaveBeenCalledTimes(1)
   })
 
+  it('stay still until the profile has been read from storage', () => {
+    const vibrate = vi.fn(() => true)
+    vi.stubGlobal('navigator', { vibrate })
+    useProfile.setState({ hydrated: false })
+    haptic('select')
+    expect(vibrate).not.toHaveBeenCalled()
+    useProfile.getState().hydrate({ ...useProfile.getState(), feedback: false })
+    haptic('select')
+    expect(vibrate).not.toHaveBeenCalled()
+    useProfile.getState().setFeedback(true)
+    haptic('select')
+    expect(vibrate).toHaveBeenCalledTimes(1)
+  })
+
   it('stay still while the page is hidden', () => {
     const vibrate = vi.fn(() => true)
     vi.stubGlobal('navigator', { vibrate })
@@ -71,6 +86,7 @@ describe('haptics', () => {
 })
 
 describe('feedback', () => {
+  beforeEach(() => useProfile.getState().hydrate(null))
   afterEach(() => {
     vi.unstubAllGlobals()
     useProfile.getState().reset()

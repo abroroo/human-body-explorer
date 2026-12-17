@@ -32,6 +32,16 @@ export const CUE_MIN_GAP: Partial<Record<CueId, number>> = { heartbeat: HEARTBEA
 /** Seconds a vibration must wait after itself. */
 export const HAPTIC_MIN_GAP: Partial<Record<HapticId, number>> = { heartbeat: HEARTBEAT_MIN_GAP }
 
+/**
+ * The user's sound-and-vibration preference, once storage has been read. Until the profile is
+ * hydrated its `feedback` is only the default (on), so a tap during the IndexedDB read could make
+ * a sound for someone who turned it off: stay silent until then.
+ */
+export function feedbackOn(): boolean {
+  const { hydrated, feedback } = useProfile.getState()
+  return hydrated && feedback
+}
+
 /** The week the scene shows now (getSceneWeek's derivation, without importing the tour registry). */
 export function currentSceneWeek(): number {
   const { scrubWeek, today } = useApp.getState()

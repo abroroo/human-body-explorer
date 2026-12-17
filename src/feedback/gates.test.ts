@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { SCENE_FACT_IDS, SCENE_FACTS } from '../content'
 import { useApp } from '../core/store'
 import { useProfile } from '../shared/profile'
@@ -9,6 +9,7 @@ import { haptic, HAPTIC_PATTERNS } from './haptics'
 const heartbeatFrom = SCENE_FACTS.heartbeatStarts.fromWeek!
 
 describe('week gates from the sourced content', () => {
+  beforeEach(() => useProfile.getState().hydrate(null))
   afterEach(() => {
     useApp.getState().setScrubWeek(null)
     useProfile.getState().reset()

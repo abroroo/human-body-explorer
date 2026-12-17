@@ -139,3 +139,13 @@
 - State added: none (`quality` is A's; the attribute only renders it).
 - Alternatives: a JS listener mirroring the media query into a variable (a mirror).
 - Medical claims: none.
+
+## F-011 · Silent until the profile has been read
+- Date: 2026-12-17 · Owner: F · Status: accepted
+- Decision: `playCue` and `haptic` stay silent until `useProfile().hydrated`, then follow `feedback`
+  (`feedbackOn()` in `src/feedback/gates.ts`).
+- Why: before the IndexedDB read the profile holds only its default, feedback on; a tap in that
+  moment could make a sound for someone who had turned sound off.
+- State added: none (reads `hydrated`, which A's storage sets).
+- Alternatives: defaulting `feedback` to off until hydrated (a change to the lead's profile).
+- Medical claims: none.

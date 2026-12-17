@@ -18,6 +18,11 @@
       import { createElement } from 'react'
       import { createRoot } from 'react-dom/client'
       import Showcase from '/src/design/Showcase.tsx'
+      import { useProfile } from '/src/shared/profile.ts'
+
+      // The app's shell reads the profile from storage; this page has no storage, so it starts
+      // from the defaults in memory (sound and vibration stay silent until the profile is read).
+      useProfile.getState().hydrate(null)
 
       const lang = new URLSearchParams(location.search).get('lang')
       if (lang === 'ru' || lang === 'en') document.documentElement.lang = lang
