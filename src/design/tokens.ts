@@ -26,8 +26,11 @@ export const COLOR = {
   bg: '#0f1724',
   /** bottom of the background gradient and the loading vignette; still not black */
   bgDeep: '#0a111c',
-  /** solid raised surface: sheets, settings rows, the plate tray */
-  bgRaised: '#172033',
+  /**
+   * solid raised surface: sheets, settings rows, the plate tray. One clear step above bg (1.25 : 1,
+   * like a dark-mode secondary surface), so a sheet separates by its colour, not only its border.
+   */
+  bgRaised: '#1e2a40',
   /** translucent panel over the 3D scene, used with the panel blur (text 10.4 : 1 worst case) */
   panel: 'rgba(18, 26, 40, 0.88)',
   /** the panel on the low-quality path, where the blur is switched off */

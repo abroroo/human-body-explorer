@@ -30,6 +30,11 @@ describe('colour tokens', () => {
     expect(contrastRatio(COLOR.focus, COLOR.bg)).toBeGreaterThanOrEqual(3)
   })
 
+  it('a raised surface stands a visible step above the background', () => {
+    expect(contrastRatio(COLOR.bgRaised, COLOR.bg)).toBeGreaterThanOrEqual(1.2)
+    expect(contrastRatio(COLOR.bgRaised, COLOR.bgDeep)).toBeGreaterThan(contrastRatio(COLOR.bgRaised, COLOR.bg))
+  })
+
   it('has no pure black or pure white surface or text', () => {
     for (const [name, c] of Object.entries(COLOR)) {
       const [r, g, b, a] = parseColor(c)

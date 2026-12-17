@@ -6,7 +6,8 @@
   `gateSoft`) are checked against `bg`, `bgRaised`, `panel`, `panelOpaque` and `scrim`, with the
   translucent surfaces composited over pure white, a brighter backdrop than the scene shows; every
   pair passes WCAG AA (4.5 : 1) in `tokens.test.ts`. Changed: `accent` #ff9a7a → #ffaa80 (apricot),
-  `urgent` #ff6b5e → #ff786b, `textMuted` #9aa8bd → #a3b0c4, `panel` alpha 0.86 → 0.88. Added:
+  `urgent` #ff6b5e → #ff786b, `textMuted` #9aa8bd → #a3b0c4, `panel` alpha 0.86 → 0.88,
+  `bgRaised` #172033 → #1e2a40 (1.105 → 1.25 : 1 against `bg`, so sheets separate by colour). Added:
   `bgDeep`, `panelOpaque`, `scrim`, `lineStrong`, `fill`, `fillStrong`, `accentSoft`, `onAccent`,
   `focus`, `urgentSoft`, plus `ELEVATION`, `BLUR`, `LAYER`, `LAYOUT`.
 - Why: the old accent and urgent were two corals 10° of hue apart, so the red-flag message could
