@@ -1,14 +1,15 @@
 :root {
-  --bg: #0f1724;
-  --panel: rgba(20, 29, 44, 0.86);
-  --panel-solid: #172033;
-  --line: rgba(255, 255, 255, 0.09);
-  --text: #e8edf5;
-  --muted: #9aa8bd;
-  --accent: #ff9a7a;
-  --accent2: #7fc4ff;
-  --radius: 14px;
-  font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
+  /* the legacy explorer's names, now aliases of the design tokens (src/design/css.ts) */
+  --bg: var(--color-bg);
+  --panel: var(--color-panel);
+  --panel-solid: var(--color-bg-raised);
+  --line: var(--color-line);
+  --text: var(--color-text);
+  --muted: var(--color-text-muted);
+  --accent: var(--color-accent);
+  --accent2: var(--color-accent-cool);
+  --radius: var(--radius-md);
+  font-family: var(--font);
   color: var(--text);
   background: var(--bg);
   -webkit-font-smoothing: antialiased;
@@ -110,18 +111,18 @@ button:disabled { opacity: 0.4; cursor: default; }
 /* ---------- labels ---------- */
 .label-layer { position: absolute; inset: 0; pointer-events: none; z-index: 3; }
 .label-lines { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-.label-lines path { fill: none; stroke: rgba(235, 242, 255, 0.55); stroke-width: 1; transition: opacity 0.2s; }
-.label-lines circle { fill: #fff; transition: opacity 0.2s; }
+.label-lines path { fill: none; stroke: color-mix(in srgb, var(--color-text) 55%, transparent); stroke-width: 1; transition: opacity var(--dur-quick) var(--ease-standard); }
+.label-lines circle { fill: var(--color-text); transition: opacity var(--dur-quick) var(--ease-standard); }
 .label-lines .sel path { stroke: var(--accent); stroke-width: 1.5; }
 .label-lines .sel circle { fill: var(--accent); }
 .label {
   position: absolute; left: 0; top: 0; height: 24px; display: flex; align-items: center; gap: 6px;
   padding: 0 9px 0 7px; white-space: nowrap; font-size: 12px; font-weight: 600;
-  background: rgba(15, 23, 36, 0.82); border: 1px solid rgba(255,255,255,0.12); border-left-width: 3px;
-  border-radius: 6px; pointer-events: auto; cursor: pointer; transition: opacity 0.2s; will-change: transform;
+  background: color-mix(in srgb, var(--color-bg) 82%, transparent); border: 1px solid var(--line); border-left-width: 3px;
+  border-radius: 6px; pointer-events: auto; cursor: pointer; transition: opacity var(--dur-quick) var(--ease-standard); will-change: transform;
 }
 .label i { width: 7px; height: 7px; border-radius: 50%; }
-.label.sel { background: rgba(255, 154, 122, 0.25); }
+.label.sel { background: color-mix(in srgb, var(--accent) 25%, transparent); }
 
 /* ---------- tour bar ---------- */
 .tour-bar {
