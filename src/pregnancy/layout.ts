@@ -1,6 +1,6 @@
 import { Path3 } from '../core/paths'
 import type { Vec3 } from '../core/types'
-import { BABY_PARTS, type BabyPart, type PregnancyLayout } from '../shared/types'
+import { BABY_PARTS, type BabyPart, type PregnancyLayout, type SkeletalAnchors } from '../shared/types'
 import { clampWeek } from '../shared/week'
 import {
   ARTERY_CONTROLS,
@@ -15,6 +15,7 @@ import {
   fetusPose,
   fetusToWorld,
   placentaFrame,
+  rotateInto,
   stageSkeleton,
 } from './pose'
 import { displace, newFieldState, updateFieldState } from './field'
@@ -69,31 +70,14 @@ export function pregnancyLayout(week: number): PregnancyLayout {
     ],
     cord,
     fetus: { center: [...fp.middle] as Vec3, length: fp.length, umbilicus, parts },
+    skeletal: skeletalAnchors(w),
   }
   if (memo.size > 400) memo.clear()
   memo.set(key, layout)
   return layout
 }
 
-/**
- * Points on the diaphragm, spine and pelvis at a week, in pregnant space, for camera targets and
- * labels (C asked for them). Not in PregnancyLayout yet: shared/types.ts is the lead's; this is the
- * proposed shape for that type (listed as a change request).
- */
-export interface SkeletalAnchors {
-  /** front of the left dome, risen with the week */
-  diaphragm: Vec3
-  /** the diaphragm's top (right dome), risen with the week */
-  diaphragmTop: Vec3
-  /** front of the lumbar spine (the low back), and its top and bottom ends */
-  spine: Vec3
-  spineTop: Vec3
-  spineBottom: Vec3
-  /** front of the left iliac crest; centre of the pelvic inlet */
-  pelvis: Vec3
-  pelvicInlet: Vec3
-}
-
+/** Points on the diaphragm, spine and pelvis at a week (shared/types.ts SkeletalAnchors), also in PregnancyLayout.skeletal. */
 const anchorMemo = new Map<string, SkeletalAnchors>()
 
 export function skeletalAnchors(week: number): SkeletalAnchors {
@@ -115,5 +99,47 @@ export function skeletalAnchors(week: number): SkeletalAnchors {
   }
   if (anchorMemo.size > 400) anchorMemo.clear()
   anchorMemo.set(key, out)
+  return out
+}
+
+/** What a camera needs to frame the whole baby (C, A): a sphere around it and which way it faces. */
+export interface FetusBounds {
+  /** middle of the baby's body (the same point as PregnancyLayout.fetus.center) */
+  center: Vec3
+  /** radius of a sphere holding the whole curled body, folded limbs included */
+  radius: number
+  /** unit direction the face looks (frame the baby from here for a 3/4 view of its face) */
+  face: Vec3
+  /** unit direction from the body toward the head */
+  head: Vec3
+}
+
+const boundsMemo = new Map<string, FetusBounds>()
+
+/**
+ * Framing data for the baby at a week. To fit it on screen, put the camera at
+ * `center + dir * radius / sin(min(fovY, fovX) / 2)` (fovX from the aspect on a portrait phone),
+ * with `dir` near `face` (plus a little up) for a tender 3/4 view.
+ */
+export function fetusBounds(week: number): FetusBounds {
+  const w = clampWeek(week)
+  const key = w.toFixed(2)
+  const hit = boundsMemo.get(key)
+  if (hit) return hit
+  const fp = fetusPose(w)
+  const a = stageSkeleton(fp.a), b = stageSkeleton(fp.b)
+  const ext = [0, 1, 2].map((i) => a.extent[i] + (b.extent[i] - a.extent[i]) * fp.t)
+  const dir = (pa: Vec3, pb: Vec3): Vec3 => {
+    const out: Vec3 = [0, 0, 0]
+    rotateInto(fp.quat, pa[0] + (pb[0] - pa[0]) * fp.t, pa[1] + (pb[1] - pa[1]) * fp.t, pa[2] + (pb[2] - pa[2]) * fp.t, out)
+    const l = Math.hypot(...out) || 1
+    return [out[0] / l, out[1] / l, out[2] / l]
+  }
+  const ha = a.prims[4], hb = b.prims[4]
+  const face = ha.kind === 'ell' && hb.kind === 'ell' ? dir(ha.ez, hb.ez) : dir([0, 0, 1], [0, 0, 1])
+  const head = dir(a.crown, b.crown)
+  const out: FetusBounds = { center: [...fp.middle] as Vec3, radius: Math.hypot(ext[0], ext[1], ext[2]) * fp.length * 1.02, face, head }
+  if (boundsMemo.size > 400) boundsMemo.clear()
+  boundsMemo.set(key, out)
   return out
 }

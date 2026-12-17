@@ -4,7 +4,7 @@ import { line } from '../core/centerlines'
 import type { Vec3 } from '../core/types'
 import { BABY_PARTS, KEY_WEEKS } from '../shared/types'
 import { compileSdf, sdfValue } from './fetus/sdf'
-import { pregnancyLayout, skeletalAnchors } from './layout'
+import { fetusBounds, pregnancyLayout, skeletalAnchors } from './layout'
 import { fetusPose, HEAD_DOWN_WEEK, stageSkeleton } from './pose'
 import { eggCoords, uterusShape } from './uterus'
 
@@ -124,5 +124,16 @@ describe('pregnancy layout', () => {
     expect(b.diaphragmTop[1] - a.diaphragmTop[1]).toBeGreaterThan(0.25)
     expect(b.spine).toEqual(a.spine)
     expect(b.pelvis).toEqual(a.pelvis)
+  })
+
+  it('gives a framing sphere that holds every part of the baby at every week', () => {
+    for (const w of WEEKS) {
+      const b = fetusBounds(w)
+      const L = pregnancyLayout(w)
+      expect(b.center).toEqual(L.fetus.center)
+      for (const part of BABY_PARTS) expect(v(L.fetus.parts[part]).distanceTo(v(b.center)), `${w} ${part}`).toBeLessThan(b.radius)
+      expect(v(L.fetus.umbilicus).distanceTo(v(b.center))).toBeLessThan(b.radius)
+      expect(Math.hypot(...b.face)).toBeCloseTo(1, 5)
+    }
   })
 })
