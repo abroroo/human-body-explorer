@@ -142,6 +142,14 @@ export type ScenePreset = Pick<TourStep, 'systems' | 'show' | 'hide' | 'focus' |
   pickable?: boolean
 }
 
+/** Sound cues of the audio layer (src/feedback/audio.ts). */
+export const CUE_IDS = ['tap', 'open', 'close', 'pick', 'stop', 'arrive', 'heartbeat', 'cross', 'bounce', 'detent'] as const
+export type CueId = (typeof CUE_IDS)[number]
+
+/** Vibration patterns (src/feedback/haptics.ts); a no-op where the Vibration API is missing (iOS Safari). */
+export const HAPTIC_IDS = ['tap', 'select', 'detent', 'success', 'heartbeat'] as const
+export type HapticId = (typeof HAPTIC_IDS)[number]
+
 export type PregnancyMode = 'pregnant' | 'guest' | 'partner'
 
 /** What is persisted on the device (IndexedDB, workstream A). Nothing else is stored. */
