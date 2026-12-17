@@ -43,12 +43,13 @@ Format: `docs/DECISIONS.md`. Code: `src/journeys/`.
 - Decision: the villi stop shows the engine's villus with no `absorb` route of its own, and
   `journey:villus` draws the journey's substances on top: portal substances through a cell into
   the capillary loops and down the venule, lymph substances into the lacteal as larger packed
-  droplets. The geometry mirrors `micro/Villus.tsx`, whose constants are private.
+  droplets, on the vessels `micro/Villus.tsx` exports (`villusVessels`, `VILLUS_SHAPE`,
+  `villusPoint`, `villusRadiusAt`), so the particles run inside what the scene draws.
 - Why: the engine villus paints sugars gold and amino acids violet whatever the food; iron and
   folate would have changed colour between the gut and the placenta.
 - State added: none.
 - Alternatives: the engine's fixed colours (breaks the colour rule).
-- Change request: export the villus' arcs, venule and lacteal from `micro/Villus.tsx`.
+- Change request (done by the lead): export the villus' vessels; C's mirrored copy is gone.
 - Medical claims: none beyond E's villi sentence ("most goes into the blood; fats go into the
   lymph").
 
