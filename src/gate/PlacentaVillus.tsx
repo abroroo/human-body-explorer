@@ -121,6 +121,7 @@ export function PlacentaVillus({ mode }: { mode: VillusMode }) {
     const sim = new GateSim({ sites: v.sites, streams: v.streams }, capacity)
     const all = [mats.outer, mats.inner, mats.band, mats.vessels, mats.nuclei, mats.fringe, mats.neighbours]
     const dispose = () => {
+      for (const im of [nuclei, fringe, neighbours, motes, sites, halo]) im.dispose()
       v.dispose()
       for (const g of [sphere, box, quad, ring]) g.dispose()
       for (const m of all) m.material.dispose()
@@ -269,7 +270,7 @@ export function PlacentaVillus({ mode }: { mode: VillusMode }) {
     l.siteAlpha = damp(l.siteAlpha, l.siteTarget, l.siteTarget > l.siteAlpha ? 7 : 12, dt)
 
     // tint and glow of the tissue
-    const tint = l.shown ? kindColors([l.shown], true)[0] : GATE_PALETTE.band
+    const tint = l.shown ? colorOf(l.shown) : GATE_PALETTE.band
     for (const m of b.all) {
       const u: TissueUniforms = m.uniforms
       u.uTime.value = l.t
@@ -407,12 +408,7 @@ const colorOf = (b: Behaviour) => {
 }
 let lastKinds: Behaviour[] | null = null
 let lastCols: THREE.Color[] = []
-const single: THREE.Color[] = []
-function kindColors(kinds: Behaviour[], one = false) {
-  if (one) {
-    single[0] = colorOf(kinds[0])
-    return single
-  }
+function kindColors(kinds: Behaviour[]) {
   if (kinds !== lastKinds) {
     lastKinds = kinds
     lastCols = kinds.map(colorOf)
