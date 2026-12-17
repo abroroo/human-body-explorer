@@ -207,3 +207,18 @@ first entry).
   at each stop (a tap at every stop, and an engine change).
 - Medical claims: the glance lines are content from E, sourced like every caption (`Fact`).
 
+## L-017 · Caffeine is a cooler brown-grey
+- Date: 2026-12-17 · Owner: lead · Status: accepted
+- Decision: caffeine's particle colour in `SUBSTANCE_INFO` changes from orange-brown `#c07a3a` to a
+  milky brown-grey `#9c8c80`. A test keeps every pair of the six gate colours at least 35 apart
+  (CIE76) and each at least 3:1 against the background.
+- Why: in the placenta gate caffeine and iron both glow, and the old brown sat close to iron's
+  orange (CIE76 25, the closest pair in the gate; CIEDE2000 12.6), and close to the baby's warm blood
+  behind them. The new colour is at least 47 from every other gate colour (CIEDE2000 23.6 from iron),
+  clearly apart from the blue cell layer and both bloods, 5.5:1 on the background, and still reads
+  as coffee with milk.
+- State added: none.
+- Alternatives: a darker espresso brown (muddy as a small glowing dot); changing iron instead (iron's
+  orange is used in journeys too, and caffeine appears in only one food and the gate).
+- Medical claims: none. The legacy portal tour keeps its own caffeine colour (frozen file).
+

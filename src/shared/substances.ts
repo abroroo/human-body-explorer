@@ -1,8 +1,10 @@
 /**
  * The particle vocabulary: one colour and one name per substance, used by meal journeys (C) and
  * the placenta gate (D) so the user sees the same colour everywhere. Owned by the lead; frozen
- * while workstreams run. Colours of glucose, amino acids, caffeine, alcohol and oxygen match the
- * existing tours (tours/substances.ts, tours/data/02-absorption.ts).
+ * while workstreams run. Colours of glucose, amino acids, alcohol and oxygen match the existing
+ * tours (tours/substances.ts, tours/data/02-absorption.ts). Caffeine does not: the portal tour's
+ * orange-brown was too close to iron once both glow in the gate, so it is a cooler brown-grey here
+ * (DECISIONS.md L-017). The six gate colours must stay apart (substances.test.ts).
  */
 import type { L10n } from '../core/types'
 import type { GateMechanism, GateSubstanceId, SubstanceId } from './types'
@@ -29,7 +31,7 @@ export const SUBSTANCE_INFO: Record<SubstanceId, SubstanceInfo> = {
   iodine: { color: '#8fa8ff', absorbedVia: 'portal', name: { en: 'Iodine', ru: 'Йод' } },
   choline: { color: '#ff9ec7', absorbedVia: 'portal', name: { en: 'Choline', ru: 'Холин' } },
   vitaminD: { color: '#ffb347', absorbedVia: 'lymph', name: { en: 'Vitamin D', ru: 'Витамин D' } },
-  caffeine: { color: '#c07a3a', absorbedVia: 'portal', name: { en: 'Caffeine', ru: 'Кофеин' } },
+  caffeine: { color: '#9c8c80', absorbedVia: 'portal', name: { en: 'Caffeine', ru: 'Кофеин' } },
   alcohol: { color: '#ff4f8b', absorbedVia: 'portal', name: { en: 'Alcohol', ru: 'Алкоголь' } },
   oxygen: { color: '#9fdcff', absorbedVia: 'lungs', name: { en: 'Oxygen', ru: 'Кислород' } },
 }
