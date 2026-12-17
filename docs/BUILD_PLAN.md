@@ -141,6 +141,17 @@ Stubs exist at every path another workstream imports (5.9), so each worktree bui
 one. Replace stub bodies; keep exported names and signatures. Token, cue and haptic *names* are a
 contract too; their values are F's to tune.
 
+**Changes to lead-owned files during the build.** `src/shared/types.ts` stays lead-owned. The lead
+gave workstream E one-off permission to change it twice, and nobody else edits it:
+
+1. `1d93fb3` (merged with E): `size.weightG` may be `null` when no allowed source gives a weight
+   for that week (show no weight then); `size.sources` lists every page behind the size (length and
+   weight may come from different pages); `reviewNote` on `Fact`, `FoodComponent`, `size` and
+   `BodyQuestion` says why an item still needs the clinical reviewer, present exactly when
+   `needsReview` is true.
+2. In progress (E): an optional `glance` per journey stop on `StopContent`, the short line shown
+   while a journey plays (`docs/DECISIONS.md` L-016).
+
 Tests live next to their code as `*.test.ts(x)`. A workstream's CSS lives in its own directory,
 imported by its component, with classes prefixed `.app-`, `.preg-`, `.journey-`, `.gate-`, and uses
 only the token variables of `src/design/css.ts` (no hardcoded colours, durations or easings).
@@ -312,7 +323,11 @@ From **`src/content`**: `FOODS`, `WEEKS`, `weekContent(week)`, `QUESTIONS`, `JOU
   that ends a meal journey), `fallbackEnding`.
 - **`BodyQuestion`**: `region`, `label`, `ask`, 1 to 3 `beats` (sentence + `SceneTargetId`s),
   optional `weeks`, `whenToCall`, sources.
-- **`StopContent`**: `title`, `caption`, optional `early` (before week 12).
+- **`StopContent`**: `title`, `caption`, optional `early` (before week 12); an optional `glance` is
+  being added by E (section 3, L-016).
+- **Review notes:** `Fact`, `FoodComponent`, `size` and `BodyQuestion` carry `reviewNote` exactly
+  when `needsReview` is true; `size.weightG` may be `null`, and `size.sources` lists every page
+  behind the size (section 3).
 - **`GateFact`**: `crosses`, `caption`. **`SafetyContent`**: `urgentMessage`, `redFlags`,
   `disclaimer`, sources.
 
