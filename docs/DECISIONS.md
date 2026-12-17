@@ -222,3 +222,15 @@ first entry).
   orange is used in journeys too, and caffeine appears in only one food and the gate).
 - Medical claims: none. The legacy portal tour keeps its own caffeine colour (frozen file).
 
+## L-018 · At most about 30 screenshots per pull request
+- Date: 2026-12-17 · Owner: lead · Status: accepted
+- Decision: a pull request commits at most about 30 screenshots, as JPEG, a few MB in total: the
+  ones a reviewer needs to judge that change. The full every-screen set is produced once, at
+  integration QA, not per pull request (BUILD_PLAN.md sections 1, 12, 13).
+- Why: git history keeps every copy of every image for good, even after a later commit deletes or
+  replaces it, so each re-shoot of a full PNG set grows every clone permanently. Reviewers judge a
+  change from a focused set; the complete set is only useful once the pieces are integrated.
+- State added: none.
+- Alternatives: full PNG sets in every pull request (history grows by tens of MB per round);
+  screenshots outside git (reviewers lose them next to the change); Git LFS (another service).
+- Medical claims: none.
