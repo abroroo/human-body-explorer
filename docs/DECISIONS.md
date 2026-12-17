@@ -249,3 +249,20 @@ first entry).
 - Alternatives: fixing committers after merging (would rewrite the integration branch, which is
   never rewritten).
 - Medical claims: none.
+
+## L-020 · No level bars for iron in the gate until E sources them
+- Date: 2026-12-17 · Owner: lead (decision), D (gate), E (fact) · Status: accepted
+- Decision: the gate's Mother and Baby level bars are removed for iron (D, pull request #6). Amino
+  acids keep theirs ("pumped uphill: the baby's level ends higher than the mother's" is in the
+  spec's table), as do caffeine and alcohol ("climbs close to the mother's"). Iron's bars come back
+  only when E supplies a sourced fact about fetal versus maternal iron levels, or the clinical
+  reviewer confirms one.
+- Why: the spec's iron row says "actively taken, with the baby given priority", not that the baby's
+  level ends higher; a bar showing that would be an unsourced medical claim. The claim came from
+  the lead: the `active` comment in `src/shared/types.ts` gives the amino-acid sentence for amino
+  acids and iron together. That comment needs splitting (iron: "actively taken, the baby given
+  priority") when the lead next edits the file, after E's change to it is merged.
+- State added: none.
+- Alternatives: keep the bars for iron, marked `needsReview` (the bars are visual and carry no
+  review note; a drawing would teach the unsourced claim anyway).
+- Medical claims: fetal versus maternal iron levels (E to source; until then not shown).
