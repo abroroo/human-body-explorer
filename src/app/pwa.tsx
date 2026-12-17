@@ -1,7 +1,6 @@
 import { useRegisterSW } from 'virtual:pwa-register/react'
 import { useApp } from '../core/store'
-import { tr } from '../core/types'
-import { APP_UI } from './i18n'
+import { APP_UI, t } from './i18n'
 
 /**
  * Registers the service worker (vite-plugin-pwa, registerType 'prompt') and, when a new version
@@ -17,9 +16,9 @@ export default function UpdatePrompt() {
   if (!needRefresh) return null
   return (
     <div className="app-update app-panel app-enter" role="status">
-      <span className="app-caption">{tr(APP_UI.updateReady, lang)}</span>
+      <span className="app-caption">{t(APP_UI.updateReady, lang)}</span>
       <button className="app-btn app-btn--primary" onClick={() => void updateServiceWorker(true)}>
-        {tr(APP_UI.update, lang)}
+        {t(APP_UI.update, lang)}
       </button>
     </div>
   )

@@ -1,8 +1,7 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 import { useApp } from '../../core/store'
-import { tr } from '../../core/types'
 import { damp } from '../../design/motion'
-import { APP_UI } from '../i18n'
+import { APP_UI, t } from '../i18n'
 import { Icon } from './Icon'
 import './sheet.css'
 
@@ -24,7 +23,7 @@ export function Sheet({ label, onClose, children, className = '' }: { label: str
     <section ref={ref} className={`app-sheet app-panel app-enter ${className}`} role="dialog" aria-label={label} data-avoid="">
       <div className="app-sheet-head" {...drag}>
         <span className="app-sheet-grab" aria-hidden="true" />
-        <button className="app-icon-btn app-sheet-close" onClick={onClose} onPointerDown={(e) => e.stopPropagation()} aria-label={tr(APP_UI.close, lang)}>
+        <button className="app-icon-btn app-sheet-close" onClick={onClose} onPointerDown={(e) => e.stopPropagation()} aria-label={t(APP_UI.close, lang)}>
           <Icon name="close" />
         </button>
       </div>

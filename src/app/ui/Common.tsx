@@ -1,11 +1,11 @@
 import type { ReactNode } from 'react'
 import { FOODS } from '../../content'
 import { useApp } from '../../core/store'
-import { tr, type Lang } from '../../core/types'
+import type { Lang } from '../../core/types'
 import { feedback } from '../../feedback'
 import { SUBSTANCE_INFO } from '../../shared/substances'
 import type { FoodId } from '../../shared/types'
-import { APP_UI } from '../i18n'
+import { APP_UI, t } from '../i18n'
 import { stagger } from './Presence'
 import './common.css'
 
@@ -23,7 +23,7 @@ export function LangToggle() {
         feedback('tap', 'tap')
         useApp.getState().setLang(other)
       }}
-      aria-label={`${tr(APP_UI.language, lang)}: ${LANG_NAME[other]}`}
+      aria-label={`${t(APP_UI.language, lang)}: ${LANG_NAME[other]}`}
     >
       {other.toUpperCase()}
     </button>
@@ -35,7 +35,7 @@ export function OnboardingTop() {
   const lang = useApp((s) => s.lang)
   return (
     <header className="app-top app-scrim-top" data-avoid="top">
-      <p className="app-wordmark">{tr(APP_UI.appName, lang)}</p>
+      <p className="app-wordmark">{t(APP_UI.appName, lang)}</p>
       <LangToggle />
     </header>
   )
@@ -68,7 +68,7 @@ export function FoodButton({
       <span className="app-food-glyph" aria-hidden="true">
         {food.emoji}
       </span>
-      <span className="app-food-name">{tr(food.name, lang)}</span>
+      <span className="app-food-name">{t(food.name, lang)}</span>
       <span className="app-food-dots" aria-hidden="true">
         {food.journey.map((s) => (
           <i key={s} style={{ background: SUBSTANCE_INFO[s].color }} />

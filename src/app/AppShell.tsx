@@ -2,7 +2,6 @@ import './ui/base.css'
 import { lazy, Suspense, type ComponentType } from 'react'
 import App from '../App'
 import { useApp } from '../core/store'
-import { tr } from '../core/types'
 import { PlacentaGateOverlay } from '../gate/PlacentaGateOverlay'
 import { Scene } from '../scene/Scene'
 import { useProfile } from '../shared/profile'
@@ -11,7 +10,7 @@ import type { AppView, HomeCard } from '../shared/types'
 import { LabelOverlay } from '../ui/LabelOverlay'
 import { isExplore } from './boot'
 import { actions } from './flow'
-import { APP_UI } from './i18n'
+import { APP_UI, t } from './i18n'
 import { Home } from './screens/Home'
 import { PlateScreen } from './screens/PlateScreen'
 import { Settings } from './screens/Settings'
@@ -103,7 +102,7 @@ function GateChrome() {
   return (
     <>
       <PlacentaGateOverlay />
-      <button className="app-icon-btn app-gate-close" onClick={actions.closeTour} aria-label={tr(APP_UI.close, lang)}>
+      <button className="app-icon-btn app-gate-close" onClick={actions.closeTour} aria-label={t(APP_UI.close, lang)}>
         <Icon name="close" />
       </button>
     </>

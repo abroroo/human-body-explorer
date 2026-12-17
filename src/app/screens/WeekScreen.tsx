@@ -1,12 +1,11 @@
 import { useId, useRef, useState } from 'react'
 import { useApp } from '../../core/store'
-import { tr } from '../../core/types'
 import { useProfile } from '../../shared/profile'
 import { userAge, useSceneWeek } from '../../shared/selectors'
 import { dueDateFromWeek, isPlausibleDueDate, parseIsoDate } from '../../shared/week'
 import { completedWeeks, dateLocale, dateOrder, formatDate, parseTypedDate } from '../derive'
 import { actions } from '../flow'
-import { APP_UI, DATE_PLACEHOLDER, fmt } from '../i18n'
+import { APP_UI, DATE_PLACEHOLDER, t } from '../i18n'
 import { OnboardingTop } from '../ui/Common'
 import { stagger } from '../ui/Presence'
 import { WeekScrubber } from '../ui/WeekScrubber'
@@ -38,13 +37,13 @@ export function WeekScreen() {
     <div className="app-onb">
       <OnboardingTop />
       <section className="app-onb-bottom app-scrim-bottom app-week" data-avoid="bottom">
-        <h1 className="app-title app-enter">{tr(APP_UI.weekTitle, lang)}</h1>
+        <h1 className="app-title app-enter">{t(APP_UI.weekTitle, lang)}</h1>
         <div className="app-week-readout app-enter" style={stagger(1)} aria-live="polite">
           <p className="app-display">
-            {age && age.day > 0 ? fmt(tr(APP_UI.weekNDay, lang), { n: age.weeks, d: age.day }) : fmt(tr(APP_UI.weekN, lang), { n: age ? age.weeks : completedWeeks(week) })}
+            {age && age.day > 0 ? t(APP_UI.weekNDay, lang, { n: age.weeks, d: age.day }) : t(APP_UI.weekN, lang, { n: age ? age.weeks : completedWeeks(week) })}
           </p>
           <p className="app-body app-muted">
-            {shownDue ? fmt(tr(APP_UI.dueAround, lang), { date: formatDate(shownDue, locale) }) : tr(APP_UI.weekCaption, lang)}
+            {shownDue ? t(APP_UI.dueAround, lang, { date: formatDate(shownDue, locale) }) : t(APP_UI.weekCaption, lang)}
           </p>
         </div>
         <div className="app-enter" style={stagger(2)}>
@@ -57,15 +56,15 @@ export function WeekScreen() {
           <div className="app-week-actions app-enter" style={stagger(3)}>
             {chosen && (
               <button className="app-btn app-btn--primary app-btn--wide" onClick={actions.finishOnboarding}>
-                {tr(APP_UI.continue, lang)}
+                {t(APP_UI.continue, lang)}
               </button>
             )}
             <div className="app-week-alt">
               <button className="app-btn app-btn--quiet" onClick={() => setTyping(true)}>
-                {tr(APP_UI.typeInstead, lang)}
+                {t(APP_UI.typeInstead, lang)}
               </button>
               <button className="app-btn app-btn--quiet" onClick={actions.chooseGuest}>
-                {tr(APP_UI.notPregnant, lang)}
+                {t(APP_UI.notPregnant, lang)}
               </button>
             </div>
           </div>
@@ -93,9 +92,9 @@ function TypedDueDate({ onClose, locale }: { onClose: () => void; locale: string
   const age = iso && plausible ? userAge(iso, today) : null
 
   let message = ''
-  if (iso && !plausible) message = tr(APP_UI.notPlausible, lang)
-  else if (age) message = `${formatDate(iso!, locale)}. ${fmt(tr(APP_UI.typedPreview, lang), { n: Math.max(0, age.weeks) })}`
-  else if (tried) message = tr(APP_UI.notADate, lang)
+  if (iso && !plausible) message = t(APP_UI.notPlausible, lang)
+  else if (age) message = `${formatDate(iso!, locale)}. ${t(APP_UI.typedPreview, lang, { n: Math.max(0, age.weeks) })}`
+  else if (tried) message = t(APP_UI.notADate, lang)
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault()
@@ -107,7 +106,7 @@ function TypedDueDate({ onClose, locale }: { onClose: () => void; locale: string
   return (
     <form className="app-typed app-enter" onSubmit={submit}>
       <label className="app-caption app-muted" htmlFor={`${msgId}-in`}>
-        {tr(APP_UI.dueDate, lang)}
+        {t(APP_UI.dueDate, lang)}
       </label>
       <div className="app-typed-row">
         <input
@@ -117,7 +116,7 @@ function TypedDueDate({ onClose, locale }: { onClose: () => void; locale: string
           inputMode="numeric"
           autoComplete="off"
           enterKeyHint="done"
-          placeholder={tr(DATE_PLACEHOLDER[order], lang)}
+          placeholder={t(DATE_PLACEHOLDER[order], lang)}
           value={text}
           onChange={(e) => setText(e.target.value)}
           aria-describedby={`${msgId}-msg`}
@@ -125,14 +124,14 @@ function TypedDueDate({ onClose, locale }: { onClose: () => void; locale: string
           autoFocus
         />
         <button className="app-btn app-btn--primary" type="submit">
-          {tr(APP_UI.useDate, lang)}
+          {t(APP_UI.useDate, lang)}
         </button>
       </div>
       <p id={`${msgId}-msg`} className="app-caption app-typed-msg" aria-live="polite">
         {message}
       </p>
       <button type="button" className="app-btn app-btn--quiet" onClick={onClose}>
-        {tr(APP_UI.cancel, lang)}
+        {t(APP_UI.cancel, lang)}
       </button>
     </form>
   )

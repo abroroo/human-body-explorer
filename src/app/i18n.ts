@@ -1,4 +1,5 @@
-import type { L10n } from '../core/types'
+import { tr, type L10n, type Lang } from '../core/types'
+import { typeset } from '../design/typeset'
 import type { BodyRegion } from '../shared/types'
 
 /**
@@ -153,3 +154,11 @@ export const TRIMESTER: Record<1 | 2 | 3, L10n> = { 1: APP_UI.trimester1, 2: APP
 
 /** Fills {placeholders}. */
 export const fmt = (s: string, vars: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (m, k: string) => (k in vars ? String(vars[k]) : m))
+
+/**
+ * Copy as it is shown: translated, placeholders filled, then typeset (a number stays with its word,
+ * "20-я неделя"; Russian short words stay with the next one). Non-breaking spaces only, so what a
+ * screen reader reads does not change.
+ */
+export const t = (text: L10n, lang: Lang, vars?: Record<string, string | number>) =>
+  typeset(vars ? fmt(tr(text, lang), vars) : tr(text, lang), lang)

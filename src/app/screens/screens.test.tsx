@@ -9,7 +9,7 @@ import { useProfile } from '../../shared/profile'
 import { MAX_WORDS_PER_SCREEN, wordCount } from '../../shared/text'
 import { BODY_REGIONS, KEY_WEEKS, PLATE_FOODS } from '../../shared/types'
 import { HOME, PLATE, WEEK_STEP } from '../flow'
-import { APP_UI, fmt, REGION_NAME } from '../i18n'
+import { APP_UI, fmt, REGION_NAME, t } from '../i18n'
 import { isAboutBaby, questionsFor } from '../regions'
 import { isOpen } from '../systemBack'
 import { WeekScrubber } from '../ui/WeekScrubber'
@@ -19,6 +19,8 @@ import { PlateScreen } from './PlateScreen'
 import { WeekScreen } from './WeekScreen'
 
 const LANGS: Lang[] = ['en', 'ru']
+/** text queries see typeset copy with its non-breaking spaces turned into plain ones */
+const plain = (s: string) => s.replace(/\u00a0/g, ' ')
 
 beforeEach(() => {
   const app = useApp.getState()
@@ -35,8 +37,8 @@ describe('the first run on screen', () => {
     for (const lang of LANGS) {
       act(() => useApp.getState().setLang(lang))
       render(<PlateScreen />)
-      for (const id of PLATE_FOODS) expect(screen.getByRole('button', { name: new RegExp(tr(FOODS[id].name, lang)) })).toBeTruthy()
-      expect(screen.getByRole('heading', { name: tr(APP_UI.plateTitle, lang) })).toBeTruthy()
+      for (const id of PLATE_FOODS) expect(screen.getByRole('button', { name: new RegExp(t(FOODS[id].name, lang)) })).toBeTruthy()
+      expect(screen.getByRole('heading', { name: t(APP_UI.plateTitle, lang) })).toBeTruthy()
       cleanup()
     }
   })
@@ -45,14 +47,14 @@ describe('the first run on screen', () => {
     act(() => useApp.getState().setLang('en'))
     useApp.getState().setFlow(WEEK_STEP)
     render(<WeekScreen />)
-    const slider = screen.getByRole('slider', { name: tr(APP_UI.weekSlider, 'en') })
+    const slider = screen.getByRole('slider', { name: t(APP_UI.weekSlider, 'en') })
     expect(slider.getAttribute('aria-valuenow')).toBe('20')
-    expect(screen.queryByRole('button', { name: tr(APP_UI.continue, 'en') })).toBeNull()
+    expect(screen.queryByRole('button', { name: t(APP_UI.continue, 'en') })).toBeNull()
     fireEvent.keyDown(slider, { key: 'ArrowRight' })
     expect(useProfile.getState()).toMatchObject({ mode: 'pregnant', dueDateSource: 'drag' })
     expect(useApp.getState().scrubWeek).toBeNull()
     expect(screen.getByText('Week 21')).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: tr(APP_UI.continue, 'en') }))
+    fireEvent.click(screen.getByRole('button', { name: t(APP_UI.continue, 'en') }))
     expect(useApp.getState().flow).toEqual(HOME)
     expect(useProfile.getState().onboarded).toBe(true)
   })
@@ -60,12 +62,12 @@ describe('the first run on screen', () => {
   it('the typed fallback reads the date back and refuses an implausible one calmly', () => {
     act(() => useApp.getState().setLang('en'))
     render(<WeekScreen />)
-    fireEvent.click(screen.getByRole('button', { name: tr(APP_UI.typeInstead, 'en') }))
-    const input = screen.getByLabelText(tr(APP_UI.dueDate, 'en'))
+    fireEvent.click(screen.getByRole('button', { name: t(APP_UI.typeInstead, 'en') }))
+    const input = screen.getByLabelText(t(APP_UI.dueDate, 'en'))
     fireEvent.change(input, { target: { value: '2031-01-01' } })
-    expect(screen.getByText(tr(APP_UI.notPlausible, 'en'))).toBeTruthy()
+    expect(screen.getByText(plain(t(APP_UI.notPlausible, 'en')))).toBeTruthy()
     fireEvent.change(input, { target: { value: '2027-05-06' } })
-    fireEvent.click(screen.getByRole('button', { name: tr(APP_UI.useDate, 'en') }))
+    fireEvent.click(screen.getByRole('button', { name: t(APP_UI.useDate, 'en') }))
     expect(useProfile.getState()).toMatchObject({ dueDate: '2027-05-06', dueDateSource: 'typed' })
   })
 
@@ -87,31 +89,31 @@ describe('home', () => {
   it('offers its three targets and the way to the red flags', () => {
     render(<Home card={{ kind: 'none' }} />)
     for (const name of [APP_UI.baby, APP_UI.yourBody, APP_UI.plate, APP_UI.somethingWrong])
-      expect(screen.getByRole('button', { name: new RegExp(tr(name, 'en')) })).toBeTruthy()
+      expect(screen.getByRole('button', { name: new RegExp(t(name, 'en')) })).toBeTruthy()
     expect(screen.getByText('Week 20')).toBeTruthy()
   })
 
   it('hides the baby, the plate and the week while week content is paused', () => {
     useProfile.getState().setPaused(true)
     render(<Home card={{ kind: 'none' }} />)
-    expect(screen.queryByRole('button', { name: tr(APP_UI.baby, 'en') })).toBeNull()
-    expect(screen.queryByRole('button', { name: tr(APP_UI.plate, 'en') })).toBeNull()
+    expect(screen.queryByRole('button', { name: t(APP_UI.baby, 'en') })).toBeNull()
+    expect(screen.queryByRole('button', { name: t(APP_UI.plate, 'en') })).toBeNull()
     expect(screen.queryByText('Week 20')).toBeNull()
-    expect(screen.getByText(tr(APP_UI.paused, 'en'))).toBeTruthy()
+    expect(screen.getByText(plain(t(APP_UI.paused, 'en')))).toBeTruthy()
   })
 
   it('a question about the baby shows when to call first, and the red flags are one tap away', () => {
     render(<BodyCard region="belly" dots={{ baby: false, questions: [] }} />)
     for (const q of questionsFor('belly', false).filter(isAboutBaby))
-      if (q.whenToCall) expect(screen.getByText(tr(q.whenToCall.text, 'en'))).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: tr(APP_UI.somethingWrong, 'en') }))
+      if (q.whenToCall) expect(screen.getByText(plain(t(q.whenToCall.text, 'en')))).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: t(APP_UI.somethingWrong, 'en') }))
     expect(useApp.getState().flow).toEqual({ kind: 'home', card: { kind: 'safety' } })
   })
 
   it('red flags show the urgent message and every flag, never a scene', () => {
     render(<SafetyCard />)
-    expect(screen.getByRole('heading', { name: tr(SAFETY.urgentMessage, 'en') })).toBeTruthy()
-    for (const f of SAFETY.redFlags) expect(screen.getByText(tr(f.label, 'en'))).toBeTruthy()
+    expect(screen.getByRole('heading', { name: t(SAFETY.urgentMessage, 'en') })).toBeTruthy()
+    for (const f of SAFETY.redFlags) expect(screen.getByText(plain(t(f.label, 'en')))).toBeTruthy()
     expect(useApp.getState().tour.id).toBeNull()
   })
 })

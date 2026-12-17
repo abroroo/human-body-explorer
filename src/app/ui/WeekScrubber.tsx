@@ -1,13 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { useApp } from '../../core/store'
-import { tr } from '../../core/types'
 import { damp } from '../../design/motion'
 import { feedback } from '../../feedback'
 import { getSceneWeek, useSceneWeek } from '../../shared/selectors'
 import { KEY_WEEKS } from '../../shared/types'
 import { clampWeek, WEEK_MAX, WEEK_MIN } from '../../shared/week'
 import { completedWeeks, detentAt, detentWeek } from '../derive'
-import { APP_UI, fmt } from '../i18n'
+import { APP_UI, t } from '../i18n'
 import './scrubber.css'
 
 const SPAN = WEEK_MAX - WEEK_MIN
@@ -93,11 +92,11 @@ export function WeekScrubber({ variant, onRelease }: { variant: 'hero' | 'compac
         className="app-scrub-track"
         role="slider"
         tabIndex={0}
-        aria-label={tr(APP_UI.weekSlider, lang)}
+        aria-label={t(APP_UI.weekSlider, lang)}
         aria-valuemin={WEEK_MIN}
         aria-valuemax={WEEK_MAX}
         aria-valuenow={shown}
-        aria-valuetext={fmt(tr(APP_UI.weekN, lang), { n: shown })}
+        aria-valuetext={t(APP_UI.weekN, lang, { n: shown })}
         onKeyDown={onKeyDown}
         onPointerDown={(e) => {
           e.currentTarget.setPointerCapture(e.pointerId)

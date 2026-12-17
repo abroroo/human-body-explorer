@@ -2,11 +2,11 @@ import { useEffect, useMemo, useRef } from 'react'
 import { JOURNEY_STOPS } from '../../content'
 import { fx } from '../../core/fx'
 import { useApp } from '../../core/store'
-import { tr, type L10n } from '../../core/types'
+import type { L10n } from '../../core/types'
 import type { Flow, Journey } from '../../shared/types'
 import { isTourDone } from '../../tours'
 import { actions } from '../flow'
-import { APP_UI, fmt } from '../i18n'
+import { APP_UI, t } from '../i18n'
 import { Icon } from './Icon'
 import './journey.css'
 
@@ -101,19 +101,19 @@ export function JourneyBar({ journey, flow }: { journey: Journey; flow: Flow }) 
     return () => window.removeEventListener('keydown', onKey)
   })
 
-  const position = fmt(tr(APP_UI.stopOf, lang), { n: current + 1, total: markers.length })
+  const position = t(APP_UI.stopOf, lang, { n: current + 1, total: markers.length })
   return (
-    <section className="app-journey app-panel app-enter" data-avoid="" aria-label={tr(journey.title, lang)}>
+    <section className="app-journey app-panel app-enter" data-avoid="" aria-label={t(journey.title, lang)}>
       <header className="app-journey-head">
         <p className="app-eyebrow">
-          {tr(journey.title, lang)} <span className="app-num">· {position}</span>
+          {t(journey.title, lang)} <span className="app-num">· {position}</span>
         </p>
         {!done && (
-          <button className="app-icon-btn app-journey-play" onClick={togglePlay} aria-label={tr(playing ? APP_UI.pause : APP_UI.play, lang)}>
+          <button className="app-icon-btn app-journey-play" onClick={togglePlay} aria-label={t(playing ? APP_UI.pause : APP_UI.play, lang)}>
             <Icon name={playing ? 'pause' : 'play'} />
           </button>
         )}
-        <button className="app-icon-btn app-journey-close" onClick={actions.closeTour} aria-label={tr(APP_UI.closeJourney, lang)}>
+        <button className="app-icon-btn app-journey-close" onClick={actions.closeTour} aria-label={t(APP_UI.closeJourney, lang)}>
           <Icon name="close" />
         </button>
       </header>
@@ -123,11 +123,11 @@ export function JourneyBar({ journey, flow }: { journey: Journey; flow: Flow }) 
         className="app-journey-track"
         role="slider"
         tabIndex={0}
-        aria-label={tr(APP_UI.stops, lang)}
+        aria-label={t(APP_UI.stops, lang)}
         aria-valuemin={1}
         aria-valuemax={markers.length}
         aria-valuenow={current + 1}
-        aria-valuetext={`${tr(markers[current].title, lang)}, ${position}`}
+        aria-valuetext={`${t(markers[current].title, lang)}, ${position}`}
         onKeyDown={(e) => {
           const d = e.key === 'ArrowRight' || e.key === 'ArrowUp' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowDown' ? -1 : 0
           if (!d) return
@@ -148,15 +148,15 @@ export function JourneyBar({ journey, flow }: { journey: Journey; flow: Flow }) 
         onPointerCancel={() => (dragId.current = -1)}
       >
         {markers.map((m, i) => (
-          <li key={i} className={i === current ? 'on' : i < current ? 'past' : ''} title={tr(m.title, lang)}>
+          <li key={i} className={i === current ? 'on' : i < current ? 'past' : ''} title={t(m.title, lang)}>
             <span ref={(el) => void (fills.current[i] = el)} />
           </li>
         ))}
       </ol>
 
       <div className="app-journey-text" aria-live="polite">
-        <h2 className="app-journey-title">{tr(step.title, lang)}</h2>
-        <p className="app-lead">{tr(step.caption, lang)}</p>
+        <h2 className="app-journey-title">{t(step.title, lang)}</h2>
+        <p className="app-lead">{t(step.caption, lang)}</p>
       </div>
 
       {journey.legend && journey.legend.length > 0 && (
@@ -164,7 +164,7 @@ export function JourneyBar({ journey, flow }: { journey: Journey; flow: Flow }) 
           {journey.legend.map((l, i) => (
             <li key={i}>
               <i style={{ background: l.color }} />
-              {tr(l.label, lang)}
+              {t(l.label, lang)}
             </li>
           ))}
         </ul>
@@ -174,19 +174,19 @@ export function JourneyBar({ journey, flow }: { journey: Journey; flow: Flow }) 
         <div className="app-journey-actions app-enter">
           <button className="app-btn app-btn--quiet" onClick={togglePlay}>
             <Icon name="replay" />
-            {tr(APP_UI.replay, lang)}
+            {t(APP_UI.replay, lang)}
           </button>
           {firstRun ? (
             <button className="app-btn app-btn--primary app-journey-next" onClick={actions.closeTour}>
-              {tr(APP_UI.nextYourWeek, lang)}
+              {t(APP_UI.nextYourWeek, lang)}
             </button>
           ) : journey.kind === 'meal' ? (
             <button className="app-btn app-btn--primary app-journey-next" onClick={actions.openGate}>
-              {tr(APP_UI.whatCrosses, lang)}
+              {t(APP_UI.whatCrosses, lang)}
             </button>
           ) : (
             <button className="app-btn app-btn--primary app-journey-next" onClick={actions.closeTour}>
-              {tr(APP_UI.done, lang)}
+              {t(APP_UI.done, lang)}
             </button>
           )}
         </div>

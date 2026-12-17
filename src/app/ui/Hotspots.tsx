@@ -1,13 +1,12 @@
 import { useEffect, useRef } from 'react'
 import { labelLayout } from '../../core/labels'
 import { useApp } from '../../core/store'
-import { tr } from '../../core/types'
 import { useSceneWeek } from '../../shared/selectors'
 import type { BodyRegion } from '../../shared/types'
 import { completedWeeks } from '../derive'
 import { actions } from '../flow'
 import { hotspotLayout, type HotspotId } from '../hotspots'
-import { APP_UI, fmt, REGION_NAME } from '../i18n'
+import { APP_UI, REGION_NAME, t } from '../i18n'
 import './hotspots.css'
 
 /**
@@ -45,7 +44,7 @@ export function Hotspots({ baby, regions, region, babyDot }: { baby: boolean; re
   return (
     <div className="app-hotspots">
       {baby && (
-        <button ref={bind('baby')} className="app-hotspot app-hotspot--baby" onClick={() => actions.openCard({ kind: 'baby' })} aria-label={fmt(tr(APP_UI.babyHotspot, lang), { n: week })}>
+        <button ref={bind('baby')} className="app-hotspot app-hotspot--baby" onClick={() => actions.openCard({ kind: 'baby' })} aria-label={t(APP_UI.babyHotspot, lang, { n: week })}>
           <span className="app-hotspot-glow" aria-hidden="true" />
           {babyDot && <span className="app-dot app-hotspot-dot" aria-hidden="true" />}
         </button>
@@ -59,7 +58,7 @@ export function Hotspots({ baby, regions, region, babyDot }: { baby: boolean; re
           aria-pressed={region === r}
         >
           <span className="app-hotspot-ring" aria-hidden="true" />
-          <span className="app-hotspot-label">{tr(REGION_NAME[r], lang)}</span>
+          <span className="app-hotspot-label">{t(REGION_NAME[r], lang)}</span>
         </button>
       ))}
     </div>

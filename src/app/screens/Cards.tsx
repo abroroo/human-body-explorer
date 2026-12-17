@@ -1,14 +1,13 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { SAFETY, weekContent } from '../../content'
 import { useApp } from '../../core/store'
-import { tr } from '../../core/types'
 import { useProfile } from '../../shared/profile'
 import { useSceneWeek } from '../../shared/selectors'
 import { FOOD_IDS, type BodyRegion, type WeekContent } from '../../shared/types'
 import { keyWeekFor } from '../../shared/week'
 import { completedWeeks, realSize, type NewDots } from '../derive'
 import { actions, weekSeenKey } from '../flow'
-import { APP_UI, fmt, REGION_NAME } from '../i18n'
+import { APP_UI, REGION_NAME, t } from '../i18n'
 import { isAboutBaby, questionsFor, regionsWithQuestions } from '../regions'
 import { FoodButton } from '../ui/Common'
 import { Icon } from '../ui/Icon'
@@ -29,18 +28,18 @@ export function BabyCard() {
   // opening the card is what "seen" means for this week's dot
   useEffect(() => useProfile.getState().markSeen(weekSeenKey(key)), [key])
 
-  const eyebrow = fmt(tr(mode === 'pregnant' ? APP_UI.babyEyebrow : APP_UI.babyEyebrowGuest, lang), { n: completedWeeks(week) })
+  const eyebrow = t(mode === 'pregnant' ? APP_UI.babyEyebrow : APP_UI.babyEyebrowGuest, lang, { n: completedWeeks(week) })
   return (
     <Sheet label={eyebrow} onClose={actions.closeCard}>
       <p className="app-eyebrow">{eyebrow}</p>
       {content && (
         <h2 className="app-lead app-baby-fact" tabIndex={-1} data-autofocus>
-          {tr(content.baby.text, lang)}
+          {t(content.baby.text, lang)}
         </h2>
       )}
       {content && <BabySize size={content.size} />}
       <button className="app-btn app-btn--wide app-enter" style={stagger(2)} onClick={actions.openGate}>
-        {tr(APP_UI.whatCrosses, lang)}
+        {t(APP_UI.whatCrosses, lang)}
         <Icon name="chevron" size={18} />
       </button>
     </Sheet>
@@ -78,7 +77,7 @@ function BabySize({ size }: { size: WeekContent['size'] }) {
   const fit = realSize(size.lengthCm, Math.max(0, width - 12))
   if (!(size.lengthCm > 0)) return null
   const grams = knownWeight(size.weightG)
-  const measure = tr(size.measure === 'crownRump' ? APP_UI.headToBottom : APP_UI.headToHeel, lang)
+  const measure = t(size.measure === 'crownRump' ? APP_UI.headToBottom : APP_UI.headToHeel, lang)
   return (
     <figure className="app-size app-enter" style={stagger(1)}>
       <div ref={box} className="app-size-stage" aria-hidden="true">
@@ -92,10 +91,10 @@ function BabySize({ size }: { size: WeekContent['size'] }) {
       </div>
       <figcaption>
         <span className="app-body app-num">
-          {fmt(tr(APP_UI.sizeCm, lang), { cm: formatCm(size.lengthCm, lang), measure })}
-          {grams !== null && ` · ${fmt(tr(APP_UI.sizeG, lang), { g: formatG(grams, lang) })}`}
+          {t(APP_UI.sizeCm, lang, { cm: formatCm(size.lengthCm, lang), measure })}
+          {grams !== null && ` · ${t(APP_UI.sizeG, lang, { g: formatG(grams, lang) })}`}
         </span>
-        {fit && <span className="app-caption app-muted">{tr(fit.kind === 'actual' ? APP_UI.actualSize : APP_UI.nextToHand, lang)}</span>}
+        {fit && <span className="app-caption app-muted">{t(fit.kind === 'actual' ? APP_UI.actualSize : APP_UI.nextToHand, lang)}</span>}
       </figcaption>
     </figure>
   )
@@ -120,7 +119,7 @@ function BabyLength({ width }: { width: number }) {
 /** Every food, each one tap from its journey to the baby. */
 export function PlateCard() {
   const lang = useApp((s) => s.lang)
-  const title = tr(APP_UI.plateCardTitle, lang)
+  const title = t(APP_UI.plateCardTitle, lang)
   return (
     <Sheet label={title} onClose={actions.closeCard}>
       <h2 className="app-title" tabIndex={-1} data-autofocus>
@@ -147,36 +146,36 @@ export function BodyCard({ region, dots }: { region: BodyRegion | null; dots: Ne
   const paused = useProfile((s) => s.paused)
   const regions = regionsWithQuestions(paused)
   const questions = region ? questionsFor(region, paused) : []
-  const title = region ? tr(REGION_NAME[region], lang) : tr(APP_UI.bodyTitle, lang)
+  const title = region ? t(REGION_NAME[region], lang) : t(APP_UI.bodyTitle, lang)
 
   return (
     <Sheet label={title} onClose={actions.closeCard}>
       <h2 className="app-title" tabIndex={-1} data-autofocus key={`title-${region ?? 'none'}`}>
         {title}
       </h2>
-      <div className="app-chips" role="group" aria-label={tr(APP_UI.bodyTitle, lang)}>
+      <div className="app-chips" role="group" aria-label={t(APP_UI.bodyTitle, lang)}>
         {regions.map((r) => (
           <button key={r} className={`app-chip ${r === region ? 'on' : ''}`} aria-pressed={r === region} onClick={() => actions.openCard({ kind: 'body', region: r })}>
-            {tr(REGION_NAME[r], lang)}
+            {t(REGION_NAME[r], lang)}
           </button>
         ))}
       </div>
-      {!region && <p className="app-body app-muted">{tr(APP_UI.bodyHint, lang)}</p>}
-      {region && questions.length === 0 && <p className="app-body app-muted">{tr(APP_UI.regionEmpty, lang)}</p>}
+      {!region && <p className="app-body app-muted">{t(APP_UI.bodyHint, lang)}</p>}
+      {region && questions.length === 0 && <p className="app-body app-muted">{t(APP_UI.regionEmpty, lang)}</p>}
       {questions.length > 0 && (
         <ul className="app-questions" key={`questions-${region}`}>
           {questions.map((q, i) => (
             <li key={q.id} className="app-enter" style={stagger(i)}>
               {isAboutBaby(q) && q.whenToCall && (
                 <div className="app-call">
-                  <p className="app-eyebrow">{tr(APP_UI.whenToCall, lang)}</p>
-                  <p className="app-body">{tr(q.whenToCall.text, lang)}</p>
+                  <p className="app-eyebrow">{t(APP_UI.whenToCall, lang)}</p>
+                  <p className="app-body">{t(q.whenToCall.text, lang)}</p>
                 </div>
               )}
               <button className="app-question" onClick={() => actions.askQuestion(q.id)}>
-                <span className="app-body">{tr(q.ask, lang)}</span>
+                <span className="app-body">{t(q.ask, lang)}</span>
                 {dots.questions.includes(q.id) && (
-                  <span className="app-dot" role="img" aria-label={tr(APP_UI.newDot, lang)} />
+                  <span className="app-dot" role="img" aria-label={t(APP_UI.newDot, lang)} />
                 )}
                 <Icon name="chevron" size={18} />
               </button>
@@ -185,7 +184,7 @@ export function BodyCard({ region, dots }: { region: BodyRegion | null; dots: Ne
         </ul>
       )}
       <button className="app-btn app-btn--quiet app-safety-link" onClick={() => actions.openCard({ kind: 'safety' })}>
-        {tr(APP_UI.somethingWrong, lang)}
+        {t(APP_UI.somethingWrong, lang)}
       </button>
     </Sheet>
   )
@@ -200,14 +199,14 @@ export function BodyCard({ region, dots }: { region: BodyRegion | null; dots: Ne
 export function SafetyCard() {
   const lang = useApp((s) => s.lang)
   return (
-    <Sheet label={tr(APP_UI.safetyTitle, lang)} onClose={actions.closeCard} className="app-sheet--safety">
+    <Sheet label={t(APP_UI.safetyTitle, lang)} onClose={actions.closeCard} className="app-sheet--safety">
       <h2 className="app-title app-urgent" tabIndex={-1} data-autofocus>
-        {tr(SAFETY.urgentMessage, lang)}
+        {t(SAFETY.urgentMessage, lang)}
       </h2>
       <ul className="app-flags">
         {SAFETY.redFlags.map((f) => (
           <li key={f.id} className="app-body">
-            {tr(f.label, lang)}
+            {t(f.label, lang)}
           </li>
         ))}
       </ul>

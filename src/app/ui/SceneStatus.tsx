@@ -2,9 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { onCameraJump } from '../../core/camera'
 import { UI } from '../../core/i18n'
 import { useApp } from '../../core/store'
-import { tr } from '../../core/types'
 import { useLoadStatus } from '../../shared/selectors'
-import { APP_UI } from '../i18n'
+import { APP_UI, t } from '../i18n'
 import './status.css'
 
 /** Whether this browser can draw the scene at all (checked once). */
@@ -28,8 +27,8 @@ export function SceneStatus() {
   if (!hasWebGL)
     return (
       <div className="app-status app-status--error" role="alert">
-        <p className="app-body">{tr(UI.noWebGL, lang)}</p>
-        <p className="app-caption app-muted">{tr(UI.noWebGLHint, lang)}</p>
+        <p className="app-body">{t(UI.noWebGL, lang)}</p>
+        <p className="app-caption app-muted">{t(UI.noWebGLHint, lang)}</p>
       </div>
     )
 
@@ -37,9 +36,9 @@ export function SceneStatus() {
     const offline = typeof navigator !== 'undefined' && navigator.onLine === false
     return (
       <div className="app-status app-status--error app-panel" role="alert">
-        <p className="app-body">{tr(offline ? APP_UI.offline : APP_UI.loadError, lang)}</p>
+        <p className="app-body">{t(offline ? APP_UI.offline : APP_UI.loadError, lang)}</p>
         <button className="app-btn app-btn--primary" onClick={() => window.location.reload()}>
-          {tr(APP_UI.tryAgain, lang)}
+          {t(APP_UI.tryAgain, lang)}
         </button>
       </div>
     )
@@ -55,7 +54,7 @@ export function SceneStatus() {
     <div className="app-status app-status--loading" role="status">
       <span className="app-status-glow" aria-hidden="true" />
       <p className="app-caption app-muted">
-        {tr(APP_UI.preparing, lang)} <span className="app-num">{amount}</span>
+        {t(APP_UI.preparing, lang)} <span className="app-num">{amount}</span>
       </p>
     </div>
   )
