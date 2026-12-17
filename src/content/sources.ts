@@ -49,6 +49,7 @@ const { refs, checks } = catalogue({
   // NHS: week-by-week guide (Best Start in Life)
   nhsWeek6: { org: 'NHS', title: '6 weeks pregnant guide', url: `${NHS_WEEKS}/1st-trimester/week-6/`, check: 'opened' },
   nhsWeek8: { org: 'NHS', title: '8 weeks pregnant guide', url: `${NHS_WEEKS}/1st-trimester/week-8/`, check: 'opened' },
+  nhsWeek10: { org: 'NHS', title: '10 weeks pregnant guide', url: `${NHS_WEEKS}/1st-trimester/week-10/`, check: 'opened' },
   nhsWeek12: { org: 'NHS', title: '12 weeks pregnant guide', url: `${NHS_WEEKS}/1st-trimester/week-12/`, check: 'opened' },
   nhsWeek14: { org: 'NHS', title: '14 weeks pregnant guide', url: `${NHS_WEEKS}/2nd-trimester/week-14/`, check: 'opened' },
   nhsWeek16: { org: 'NHS', title: '16 weeks pregnant guide', url: `${NHS_WEEKS}/2nd-trimester/week-16/`, check: 'opened' },

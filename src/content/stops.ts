@@ -9,7 +9,8 @@ import { SRC } from './sources'
  * vein (NIDDK); the villi and portal captions say so.
  *
  * `early` is used before week 12, while the placenta is still taking over from the yolk sac and its
- * maternal blood supply is still being set up.
+ * maternal blood supply is still being set up: on the uterine artery, the placenta and the cord, so
+ * the early story stays consistent from one stop to the next.
  */
 
 const EARLY_PLACENTA_NOTE =
@@ -108,6 +109,12 @@ export const JOURNEY_STOPS: Record<JourneyStopId, StopContent> = {
       'The umbilical cord links the placenta to the baby and carries on what crossed over {fromFood}.',
       'Пуповина соединяет плаценту с малышом и несёт к нему то, что пришло {fromFood}.',
       [SRC.nhsWeek14],
+    ),
+    early: fact(
+      'The umbilical cord links the baby to the placenta, which is still growing and getting ready to bring nutrients and oxygen.',
+      'Пуповина соединяет малыша с плацентой, которая ещё растёт и готовится доставлять питательные вещества и кислород.',
+      [SRC.nhsWeek8, SRC.nhsWeek10],
+      'Simplified for the early band (weeks 4 to 11): NHS shows the cord forming at 6 weeks and linking the baby to a developing placenta at 10, so in the first weeks of the band there is no cord yet.',
     ),
   },
   baby: {

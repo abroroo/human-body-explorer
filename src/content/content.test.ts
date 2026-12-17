@@ -307,8 +307,8 @@ describe('physiology traps', () => {
     }
   })
 
-  it('gives the placenta and its artery an early caption with sources', () => {
-    for (const id of ['uterineArtery', 'placenta'] as const) {
+  it('gives the uterine artery, placenta and cord an early caption with sources', () => {
+    for (const id of ['uterineArtery', 'placenta', 'cord'] as const) {
       const early = JOURNEY_STOPS[id].early
       expect(early, id).toBeDefined()
       expect(early!.sources.length).toBeGreaterThan(0)
