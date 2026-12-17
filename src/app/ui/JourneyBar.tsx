@@ -7,6 +7,7 @@ import type { Flow, Journey } from '../../shared/types'
 import { isTourDone } from '../../tours'
 import { actions } from '../flow'
 import { APP_UI, t } from '../i18n'
+import { journeyText, stepMagnification } from '../journeyText'
 import { Icon } from './Icon'
 import './journey.css'
 
@@ -88,8 +89,8 @@ export function JourneyBar({ journey, flow }: { journey: Journey; flow: Flow }) 
   // keyboard: space plays and pauses, arrows move between stops (Escape closes: the shell)
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      const t = e.target as HTMLElement | null
-      if (t && (t.tagName === 'INPUT' || t.getAttribute('role') === 'slider')) return
+      const el = e.target as HTMLElement | null
+      if (el && (el.tagName === 'INPUT' || el.getAttribute('role') === 'slider')) return
       if (e.key === ' ') {
         e.preventDefault()
         togglePlay()
@@ -102,7 +103,15 @@ export function JourneyBar({ journey, flow }: { journey: Journey; flow: Flow }) 
   })
 
   const position = t(APP_UI.stopOf, lang, { n: current + 1, total: markers.length })
+  const text = journeyText(journey, stepIndex, playing, done)
+  const mag = stepMagnification(step)
   return (
+    <>
+    {mag && (
+      <p className="app-mag app-enter" role="note">
+        <b className="app-num">{mag}</b> {t(APP_UI.notToScale, lang)}
+      </p>
+    )}
     <section className="app-journey app-panel app-enter" data-avoid="" aria-label={t(journey.title, lang)}>
       <header className="app-journey-head">
         <p className="app-eyebrow">
@@ -154,10 +163,21 @@ export function JourneyBar({ journey, flow }: { journey: Journey; flow: Flow }) 
         ))}
       </ol>
 
-      <div className="app-journey-text" aria-live="polite">
+      <div
+        className={`app-journey-text ${text.kind === 'glance' ? 'is-glance' : ''}`}
+        onClick={() => playing && !done && useApp.getState().setPlaying(false)}
+      >
         <h2 className="app-journey-title">{t(step.title, lang)}</h2>
-        <p className="app-lead">{t(step.caption, lang)}</p>
+        {text.kind === 'full' ? (
+          <p className="app-lead">{t(text.caption, lang)}</p>
+        ) : (
+          text.glance && <p className="app-lead app-journey-glance">{t(text.glance, lang)}</p>
+        )}
       </div>
+      {/* screen readers always hear the whole sentence of each step */}
+      <p className="app-visually-hidden" aria-live="polite">
+        {`${t(step.title, lang)}. ${t(step.caption, lang)}`}
+      </p>
 
       {journey.legend && journey.legend.length > 0 && (
         <ul className="app-journey-legend" aria-hidden="true">
@@ -191,5 +211,6 @@ export function JourneyBar({ journey, flow }: { journey: Journey; flow: Flow }) 
         </div>
       )}
     </section>
+    </>
   )
 }

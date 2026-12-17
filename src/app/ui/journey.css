@@ -135,3 +135,45 @@
     }
   }
 }
+
+/* while a stop plays: its title and one glanceable line; tap to pause and read the whole sentence */
+.app-journey-text {
+  cursor: default;
+}
+.app-journey-text.is-glance {
+  cursor: pointer;
+}
+.app-journey-glance {
+  color: var(--color-text-muted);
+}
+.app-journey-text .app-call {
+  margin-top: var(--space-sm);
+}
+
+/* the magnification of a close-up, above the scene */
+.app-mag {
+  position: absolute;
+  top: calc(env(safe-area-inset-top) + var(--space-md));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: var(--layer-chrome);
+  margin: 0;
+  padding: var(--space-xs) var(--space-md);
+  border-radius: var(--radius-pill);
+  background: var(--color-panel);
+  border: 1px solid var(--color-line);
+  -webkit-backdrop-filter: var(--backdrop-panel);
+  backdrop-filter: var(--backdrop-panel);
+  font-size: var(--type-caption-size);
+  line-height: var(--type-caption-line);
+  color: var(--color-text-muted);
+  white-space: nowrap;
+  pointer-events: none;
+}
+.app-mag b {
+  color: var(--color-text);
+  margin-right: var(--space-xs);
+}
+.app-journey-text.is-glance {
+  min-height: 0;
+}

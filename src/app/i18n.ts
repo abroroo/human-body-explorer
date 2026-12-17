@@ -34,6 +34,7 @@ export const APP_UI = {
   stopOf: { en: '{n} of {total}', ru: '{n} из {total}' },
   whatCrosses: { en: 'What crosses the placenta?', ru: 'Что проходит через плаценту?' },
   closeJourney: { en: 'Close the journey', ru: 'Закрыть путь' },
+  notToScale: { en: 'not to scale', ru: 'не в масштабе' },
 
   // first run: drag to now
   weekTitle: { en: 'Drag to where you are now', ru: 'Проведите пальцем до своего срока' },
