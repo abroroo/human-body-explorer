@@ -245,11 +245,11 @@ describe('weeks', () => {
       expect(w.size.lengthCm, `week ${w.week}`).toBeGreaterThan(last)
       last = w.size.lengthCm
       expect(w.size.measure).toBe(w.week < 20 ? 'crownRump' : 'crownHeel')
-      expect(w.size.weightG).toBeGreaterThanOrEqual(0)
-      if (w.size.weightG === 0) expect(w.size.needsReview, `week ${w.week}: unknown weight`).toBe(true)
+      const weight = w.size.weightG
+      if (weight === null || weight === 0) expect(w.size.needsReview, `week ${w.week}: unknown weight`).toBe(true)
       else {
-        expect(w.size.weightG, `week ${w.week}`).toBeGreaterThan(lastWeight)
-        lastWeight = w.size.weightG
+        expect(weight, `week ${w.week}`).toBeGreaterThan(lastWeight)
+        lastWeight = weight
       }
     }
   })
