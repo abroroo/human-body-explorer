@@ -62,8 +62,8 @@ export function createPregnantHullMaterial(field: FieldUniforms) {
         // soft form from a light above and to the left: the body (and the belly) reads face-on too
         float lit = max(0.0, dot(n, normalize(vec3(-0.35, 0.55, 0.75))));
         float shade = smoothstep(0.55, 1.0, lit) - 0.6 * smoothstep(0.35, 0.0, lit) * (1.0 - rim);
-        a += 0.05 * max(shade, 0.0);
-        col = mix(col, uRimColor, 0.25 * max(shade, 0.0));
+        a += 0.08 * max(shade, 0.0);
+        col = mix(col, uRimColor, 0.3 * max(shade, 0.0));
         // warm light through the belly
         vec3 q;
         float s = eggCoords(vW, q);
