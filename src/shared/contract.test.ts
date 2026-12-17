@@ -8,6 +8,7 @@ import { FOODS, GATE_FACTS, JOURNEY_STOPS, QUESTIONS, WEEKS } from '../content'
 import { line } from '../core/centerlines'
 import { useApp } from '../core/store'
 import { GATE_TOUR_ID, buildGateTour, placentaVillusAt } from '../gate'
+import { useGate } from '../gate/store'
 import { buildMealJourney, buildQuestionJourney, mealJourneyId, questionJourneyId } from '../journeys'
 import { pregnancyLayout } from '../pregnancy/layout'
 import { ORGANS } from '../systems/registry'
@@ -128,5 +129,18 @@ describe('state model across workstreams', () => {
     registerTour(gate)
     expect(appView(flow, GATE_TOUR_ID)).toMatchObject({ kind: 'journey', journey: { kind: 'gate' } })
     unregisterTour(GATE_TOUR_ID)
+  })
+
+  it('moves the gate only through its declared transitions', () => {
+    const g = useGate.getState()
+    g.reset()
+    g.drop(true)
+    expect(useGate.getState().state).toEqual({ kind: 'idle' })
+    g.pick('caffeine')
+    g.drop(true)
+    expect(useGate.getState().state).toEqual({ kind: 'crossing', substance: 'caffeine' })
+    g.pick('iron')
+    g.drop(false)
+    expect(useGate.getState().state).toEqual({ kind: 'idle' })
   })
 })

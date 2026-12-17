@@ -166,6 +166,15 @@ export type QualityTier = 'high' | 'low'
 export type LoadStatus = { kind: 'loading'; received: number; total: number } | { kind: 'ready' } | { kind: 'error'; message: string }
 
 /**
+ * The placenta gate's interaction (workstream D, src/gate/store.ts). The drag position itself is
+ * transient UI and lives outside this state.
+ */
+export type GateState =
+  | { kind: 'idle' }
+  | { kind: 'dragging'; substance: GateSubstanceId }
+  | { kind: 'crossing'; substance: GateSubstanceId }
+
+/**
  * A static view used while no tour is playing (home, onboarding): the same visibility language as
  * a tour step, minus timing and effects. Never stored: workstream A derives it from the flow and the
  * scene week (src/app/presets.ts scenePreset). Organs and pregnancy parts follow it; the camera
