@@ -87,8 +87,8 @@ export const WEEKS: Record<KeyWeek, WeekContent> = {
         fact(
           "The baby's nervous system is forming now. Folate {fromFood} helps, and a folic acid tablet is advised at least until week 12.",
           'Сейчас формируется нервная система малыша. Фолаты {fromFood} в этом помогают, а таблетки фолиевой кислоты советуют принимать как минимум до 12-й недели.',
-          [SRC.nhsWeek6, SRC.nhsVitamins],
-          'Regional difference: NHS advises folic acid for the first 12 weeks (longer does no harm); US advice is to continue through pregnancy (not checked: acog.org answered 402). "At least until week 12" holds for both. Also: NHS says this of folic acid tablets, so saying it of food folate is a simplification, and the neural tube closes early in this band (weeks 4 to 10).',
+          [SRC.nhsWeek6, SRC.nhsVitamins, SRC.acogHealthyEating],
+          'Regional difference: the NHS advises 400 mcg of folic acid "until at least week 12" (week 6 page) or "for the first 12 weeks", adding that longer "will not harm your baby". ACOG says that in pregnancy you need "600 micrograms of folic acid each day", with a prenatal vitamin of at least 400 mcg "during the first 12 weeks" (FAQ confirmed by the independent reviewer on 2026-12-17, not opened by the author). "At least until week 12" holds for both. Also: the NHS says this of folic acid tablets, so saying it of food folate is a simplification, and the neural tube closes early in this band (weeks 4 to 10).',
         ),
       ),
       use(
