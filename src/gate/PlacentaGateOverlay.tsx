@@ -373,10 +373,20 @@ export function PlacentaGateOverlay() {
     }
     measure()
     window.addEventListener('resize', measure)
+    // the panel slides in: measure again where it comes to rest, or the villus would shift later
+    const panel = panelEl.current
+    const settled = (e: AnimationEvent) => {
+      if (e.target === panel) {
+        idleGap = -1
+        measure()
+      }
+    }
+    panel?.addEventListener('animationend', settled)
     const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure)
-    if (ro && panelEl.current) ro.observe(panelEl.current)
+    if (ro && panel) ro.observe(panel)
     return () => {
       window.removeEventListener('resize', measure)
+      panel?.removeEventListener('animationend', settled)
       ro?.disconnect()
       gateView.free.ok = false
     }
