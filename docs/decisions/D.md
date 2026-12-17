@@ -18,16 +18,18 @@ Entries follow the format of `docs/DECISIONS.md`. Owner of all entries: D.
 
 ## D-002 · How each mode reads at a glance
 - Date: 2026-12-17 · Owner: D · Status: accepted
-- Decision: facilitated (glucose): ten small transporter rings on the cell layer, tidy queues,
-  one particle through each ring at an even beat: a steady stream. Active (amino acids, iron): four
-  larger pumps that beat on their own rhythm; particles gather at the mouth and go through in a
-  batch on the beat, and linger on the baby's side so it fills up. Selective (DHA): three dedicated
-  rings; particles are carried up past them by the mother's blood and visibly caught and pulled in.
-  Free (caffeine, alcohol): no rings at all, the whole layer shimmers faintly in the substance's
-  colour, particles wander through anywhere and some turn back (two-way). Caffeine slows almost to
-  a stop on the baby's side and stays there for about twelve seconds; alcohol is carried on.
+- Decision: facilitated (glucose): ten small, thin carrier rings on the cell layer, tidy queues,
+  one particle through each ring at an even beat: a steady stream. Active (amino acids): four thick
+  pump rings that beat with a swelling glow; particles gather at the mouth and go through in a
+  batch on the beat, and linger on the baby's side so it fills up. Iron: see D-013. Selective
+  (DHA): three open hooks facing the mother's blood; particles run up a lane past them and are
+  caught and pulled in. Free (caffeine, alcohol): no rings at all, the whole layer shimmers faintly
+  in the substance's colour, particles wander through anywhere, both ways (D-014). Caffeine slows
+  almost to a stop on the baby's side and stays there for about twelve seconds; alcohol is carried
+  on.
 - Why: the owner asked for modes that are recognisably different at a glance; each difference is
-  one table row's wording made visible.
+  one table row's wording made visible. Review of PR #6: in a still they must differ by form and
+  arrangement too, not only by motion (D-012).
 - State added: none.
 - Alternatives: one particle style with different speeds (too subtle on a phone).
 - Medical claims: none beyond the table. Simplifications are listed in the pull request.
@@ -45,18 +47,17 @@ Entries follow the format of `docs/DECISIONS.md`. Owner of all entries: D.
 - Medical claims: none.
 
 ## D-004 · A level glyph only where the table speaks about levels
-- Date: 2026-12-17 · Owner: D · Status: accepted (iron flagged for review)
-- Decision: two quiet bars, Mother and Baby, appear under the caption for `active` (amino acids,
-  iron: the baby's bar ends higher) and `free` (caffeine, alcohol: the baby's bar climbs close to
-  the mother's). Shapes over eight seconds, no numbers, hidden from assistive tech (the caption
-  carries the message). Glucose and DHA get none: their rows say nothing about levels.
+- Date: 2026-12-17 · Owner: D · Status: accepted (iron's bars removed in review, D-013)
+- Decision: two quiet bars, Mother and Baby, appear under the caption for amino acids (the baby's
+  bar ends higher: "pumped uphill") and for caffeine and alcohol (the baby's bar climbs close to the
+  mother's). Shapes over eight seconds, no numbers, hidden from assistive tech (the caption carries
+  the message). Glucose, iron and DHA get none: their rows and captions say nothing about levels.
 - Why: "pumped uphill" and "climbs close to the mother's" are hard to read from particle density
   alone on a phone; two bars make them legible without words.
 - State added: none (animation progress is local to the component).
 - Alternatives: no glyph (uphill invisible); numbers (would claim measurements).
-- Medical claims: iron's "ends higher" comes from the shared contract's definition of `active`
-  (`shared/types.ts`: "pumped uphill: the baby's level ends higher (amino acids, iron)"); the spec's
-  iron row says "actively taken, with the baby given priority". Listed for E and clinical review.
+- Medical claims: none beyond the table rows. Iron first inherited the bars from the contract's old
+  definition of `active`; no source backed them, so they were dropped (D-013).
 
 ## D-005 · The gate names its parts in a legend, not with leader lines
 - Date: 2026-12-17 · Owner: D · Status: accepted
@@ -69,15 +70,20 @@ Entries follow the format of `docs/DECISIONS.md`. Owner of all entries: D.
 - Alternatives: in-scene labels (crowded on phones); none at all (the colour code unexplained).
 - Medical claims: none (part names are UI strings).
 
-## D-006 · A tap without a drag shows where to drag; Enter sends it
-- Date: 2026-12-17 · Owner: D · Status: accepted
-- Decision: a pointer tap on a substance makes it hop and the villus glow, with the instruction
-  brightened; it does not cross. Keyboard and assistive-tech activation (a click with
-  `detail === 0`) sends the substance there: it flies to the villus in an arc and crosses.
-- Why: "the input is the visual" (no button standing in for the drag) while keeping a full
-  keyboard and screen-reader path.
+## D-006 · A tap without a drag shows where to drag; assistive tech sends it
+- Date: 2026-12-17 · Owner: D · Status: accepted (revised in review of PR #6)
+- Decision: a sighted tap on a substance makes it hop and the villus glow, with the instruction
+  brightened; it does not cross. Each substance also has an invisible native send button stacked
+  over it (`pointer-events: none`, so it never takes a sighted tap or drag); the visible substance is
+  `aria-hidden`. Activating the button (Enter, Space, a VoiceOver or TalkBack double-tap, switch
+  control) sends the substance: it flies to the villus in an arc and crosses. Keyboard focus draws
+  its ring round the visible substance.
+- Why: "the input is the visual" for sighted users, and a complete path for everyone else. The
+  first version told keyboard activation apart by `click.detail === 0`; VoiceOver on iOS delivers
+  its double-tap as a pointer tap, so screen-reader users on phones could only nudge.
 - State added: none.
-- Alternatives: tap to send (a button standing in for the drag); drag only (no keyboard path).
+- Alternatives: tap to send for everyone (a button standing in for the drag); a visible "send"
+  button (the same); `detail === 0` only (fails with VoiceOver).
 - Medical claims: none.
 
 ## D-007 · Journey close-ups draw other substances neutrally
@@ -134,3 +140,41 @@ Entries follow the format of `docs/DECISIONS.md`. Owner of all entries: D.
 - State added: none.
 - Alternatives: keep the living sway on real time (the scene would drift while paused).
 - Medical claims: none.
+
+## D-012 · Each mode readable in a single frame
+- Date: 2026-12-18 · Owner: D · Status: accepted
+- Decision: sites take a form per kind (thin ring: carrier; thick ring with a beating glow: pump;
+  open hook facing the mother's blood: dedicated carrier; none: free). Every particle draws a short
+  streak behind it along its motion, so a still shows queues standing, batches shooting through,
+  lanes being caught from and particles wandering in the wall. Once on the baby's side a particle
+  wears a soft ring in its own colour: it has arrived. A drop disperses within about half a second
+  so the mode's arrangement takes over.
+- Why: review of PR #6: in a still the six substances looked like the same coloured cloud, and the
+  arrival on the baby's side vanished against the warm core.
+- State added: none (velocity and arrival are simulation outputs; the streak is a shader).
+- Alternatives: labels naming the mode (words instead of the visual); motion only (invisible in a
+  screenshot, a thumbnail or to someone glancing).
+- Medical claims: none.
+
+## D-013 · Iron crosses through its carriers
+- Date: 2026-12-18 · Owner: D · Status: accepted
+- Decision: iron keeps the shared mechanism `active`, but its tuning (data) draws it as six carrier
+  rings passing one particle at a time, fewer and heavier than glucose's: no pump, no batch, no level
+  bars, no pile-up on the baby's side.
+- Why: E's sourced caption (WHO Europe) says carrier proteins in the placenta pass iron to the
+  baby, which is relatively protected; nothing sourced says it is pumped uphill or that the baby's
+  level ends higher. The lead split the `active` comment the same way.
+- State added: none.
+- Alternatives: the pump picture of amino acids (claims more than the source).
+- Medical claims: E's iron caption.
+
+## D-014 · Free diffusion goes both ways, in equal shares
+- Date: 2026-12-18 · Owner: D · Status: accepted
+- Decision: in `free` (and `diffusion`) about one particle in ten turns back on its way in, and
+  about as many diffuse back out from the baby's side; the rest cross. The baby's bar still climbs
+  close to the mother's.
+- Why: review of PR #6: with 28 % turning back on the mother's side only, alcohol could read as
+  "the placenta filters some out", false reassurance on the one real risk.
+- State added: none.
+- Alternatives: no turning back (hides that diffusion is two-way).
+- Medical claims: none beyond the table ("crosses freely; the baby's level follows").
