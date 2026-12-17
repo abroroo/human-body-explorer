@@ -123,3 +123,56 @@
 - State added: none (`pregnancyFx` is transient per-frame effect output, like `fx`).
 - Alternatives: a skinned mesh (heavier, and the stages already blend by vertex).
 - Medical claims: none; fetal breathing movements are drawn as gentle rhythm, not claimed.
+
+## B-008 · The baby's skin: warm translucency instead of matte clay, folds as deeper skin
+- Date: 2026-12-18 · Owner: B · Status: accepted
+- Decision: the baby uses a physical material with a velvety sheen, a warm fresnel rim, a warm
+  band where light bleeds past the terminator (the key light's direction in view space), inner
+  glow through thin parts, and a per-stage fold term baked in the mesher (a short SDF march along
+  each normal) that turns creases into deeper, redder, softly glowing skin. The back of a fold is
+  lit like its front, so a fold never shows as a dark slit.
+- Why: review round 1: matte "vinyl" skin and dark crease marks that read as cuts. A pregnant
+  viewer must never see something that looks like a wound.
+- State added: none (the fold term is part of each stage mesh).
+- Alternatives: a transmission pass (a second render of the scene, too heavy for phones); screen-space
+  AO (a post pass); hiding creases by smoothing (blurs head and limbs into dough).
+- Medical claims: none.
+
+## B-009 · Held translucency is blended over a depth pre-pass; the dissolve is only for fades
+- Date: 2026-12-18 · Owner: B · Status: accepted
+- Decision: the baby is opaque; while its opacity changes it dissolves (alpha hash); when a step
+  holds it translucent (C x-rays it at 0.3 to 0.6), it is blended over a depth-only twin drawn
+  after every other opaque object, so only its nearest surface shows, never its folds from inside,
+  and what lies behind it (placenta, organs) still shows through.
+- Why: the hash read as sand-like static when held; plain blending showed the inside of folds.
+- State added: none (the mode is derived each frame from the part's target and current opacity).
+- Medical claims: none.
+
+## B-010 · Framing data for the baby: fetusBounds(week)
+- Date: 2026-12-18 · Owner: B · Status: accepted
+- Decision: `fetusBounds(week)` (src/pregnancy/layout.ts) gives the baby's centre, a sphere radius
+  holding the whole curled body, and its face and head directions; the distance that fits it is
+  `radius / sin(min(fovY, fovX) / 2)`.
+- Why: review round 1: close-ups cropped the term baby; journeys frame it from data, not guesses.
+- State added: none (memo by week).
+- Medical claims: none.
+
+## B-011 · Paused week content shows a woman's body without a pregnancy
+- Date: 2026-12-18 · Owner: B (with the lead's SceneView) · Status: accepted
+- Decision: in scene mode 'body' (shared/selectors.ts), the displacement field is off (organs and
+  diaphragm at rest, `fx.deform` null), the pregnancy-only parts are hidden by the shared layer,
+  diaphragm, spine and pelvis stay, and the outline is a third derived shape: the woman's outline
+  with a flat belly (`hullShape`, `womanOutline`). No state of B's own.
+- Why: the spec's "pause or stop" for pregnancy loss: the scene must never show a pregnancy then.
+- Medical claims: none.
+
+## B-012 · An embryo that looks like one; late stages that read
+- Date: 2026-12-18 · Owner: B · Status: accepted
+- Decision: weeks 8 and 12 have a much larger head, a deep C-curl, paddle-like hands and feet and
+  no face; weeks 28 to 40 have less union smoothing, slimmer limbs and knees kept lower, so head,
+  back and folded limbs stay distinct. The placenta moved to the back wall (seen as posterior from
+  the side), lobed, warm and partly translucent with a pearly cord insertion; the cord is a soft,
+  translucent rope with a faint spiral of vessels.
+- Why: review round 1 (a miniature baby at 8 and 12, dough at 28 to 40, a dark lid of a placenta,
+  a hose of a cord).
+- Medical claims: none; proportions remain drawn approximations.
