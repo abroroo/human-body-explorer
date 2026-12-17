@@ -178,3 +178,50 @@ Entries follow the format of `docs/DECISIONS.md`. Owner of all entries: D.
 - State added: none.
 - Alternatives: no turning back (hides that diffusion is two-way).
 - Medical claims: none beyond the table ("crosses freely; the baby's level follows").
+
+## D-015 · The gate does not open while week content is paused
+- Date: 2026-12-18 · Owner: D · Status: accepted
+- Decision: `openPlacentaGate()` returns `{ opened: false, reason: 'paused' }` and builds, registers
+  and starts nothing while the scene mode is `body` (`getSceneMode()`); `preloadPlacentaGate()` loads
+  nothing then. Otherwise it returns `{ opened: true, tourId }`.
+- Why: the plan's pause rule (spec, Risks: pause or stop halts all week content, including after a
+  loss); C's start functions refuse the same way.
+- State added: none (reads the derived scene mode).
+- Alternatives: leave the check to the shell only (one caller forgetting it would show a pregnancy).
+- Medical claims: none.
+
+## D-016 · The villus lit as living tissue
+- Date: 2026-12-18 · Owner: D · Status: accepted
+- Decision: the tissue materials use the shared chunks (`GLSL_FRESNEL`, `GLSL_SUBSURFACE`) as B's
+  anatomy does: a rim from the rig's cool rim light, light coming through thin tissue, a soft
+  large-scale variation instead of fine grain, and a depth shade that darkens the back of the villus
+  and lets the edges by the cut catch the light. The cell layer in section is graded across its
+  thickness, luminous blue on the mother's side to violet on the baby's; its nuclei lie scattered
+  and clustered through it, and the microvilli are a fine, uneven brush.
+- Why: review: the core's brown read as muddy, the cell layer with its row of dots read as a dotted
+  line, and the light was flat.
+- State added: none.
+- Alternatives: a post-processing bloom (a whole extra pass on phones).
+- Medical claims: none.
+
+## D-017 · The villus is fitted to the free part of the screen
+- Date: 2026-12-18 · Owner: D · Status: accepted
+- Decision: the overlay measures the part of the screen its header and panel leave free; once the
+  camera has landed, the scene keeps the authored framing if the villus fits there (ordinary phones
+  never see it move), else it shrinks or grows and centres the villus there with a damped settle.
+  On short landscape screens the panel docks to the right. The backdrop follows without scaling.
+- Why: review: on short landscape screens the fixed framing let the panel cover the lower villus.
+- State added: none (the free area and the fit are transient, `gate/view.ts`).
+- Alternatives: a viewport-aware step camera (the shell owns the camera and scales its distance);
+  a smaller fixed framing (wastes the phone's height).
+- Medical claims: none.
+
+## D-018 · The gate owns its one close button
+- Date: 2026-12-18 · Owner: D · Status: accepted
+- Decision: the gate's header holds its title and its own close button (a native button, named in
+  both languages, in the tab order); Escape closes the gate, or first cancels a drag in progress.
+  The shell's extra close button is being removed by A.
+- Why: exactly one way out, reachable by touch, keyboard and screen reader.
+- State added: none.
+- Alternatives: the shell's button only (the gate's header and legend are its own; one owner).
+- Medical claims: none.
