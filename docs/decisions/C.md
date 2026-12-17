@@ -21,8 +21,9 @@ Format: `docs/DECISIONS.md`. Code: `src/journeys/`.
 - Date: 2026-12-17 · Owner: C · Status: accepted
 - Decision: the flows carry no colours of their own. A journey colours them with the Flow
   effect's `palette`, one colour per substance from `SUBSTANCE_INFO`, so one network serves every
-  food. New flows, all through `registerFlow`: `preg:uterine@w<W>` (aortic root → aorta → common
-  iliac → uterine artery → four spiral arteries per side over the placental bed),
+  food. New flows, all through `registerFlow`: `preg:uterine@w<W>` (aortic root → aorta, its gut
+  and kidney branches turning off → common iliac → uterine artery → four spiral arteries per side
+  over the placental bed; most particles go on down the legs),
   `preg:cord@w<W>` (veins of the placenta → cord → umbilicus), `preg:baby@w<W>:<part|body>`
   (umbilicus → the part, or a wide fan through the baby), `preg:lymph` (lacteals → intestinal
   lymph → cisterna chyli → thoracic duct → left venous angle → SVC → right atrium),
@@ -158,8 +159,12 @@ Format: `docs/DECISIONS.md`. Code: `src/journeys/`.
   carry the substance.
 - The uterine artery leaves the iliac centerline where B's layout says; the internal iliac
   artery itself is not drawn. Four spiral arteries per side open over the placental bed; their
-  number and places are illustrative. About a fifth of the arterial particles continue down the
-  iliac artery to show that not all blood goes to the womb; the share is not a measurement.
+  number and places are illustrative.
+- The uterine-artery stop shows the uterine arteries as one branch among several: the celiac,
+  superior mesenteric and renal arteries turn off above (fainter, ending in their organs) and at
+  each iliac 60 % of the particles go on down the leg, so about a quarter of the aorta's particles
+  reach the womb. These shares (`AORTA_BRANCHES`, `TO_UTERUS`) are illustrative, not measured
+  flows; the picture must not say that most of the mother's blood goes to the womb.
 - The cord carries the food's substances in the umbilical vein only; the two arteries returning
   to the placenta are not drawn. From the umbilicus to the part being built the baby's own
   circulation (liver, ductus venosus, heart, foramen ovale) is one arc (fetal circulation is spec

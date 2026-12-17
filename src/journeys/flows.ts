@@ -70,7 +70,24 @@ export function aorticBifurcation(): [number, number] {
   return bifurcationMemo
 }
 
-/** aortic root -> aorta -> common iliac -> uterine artery -> spiral arteries opening into the placenta */
+/**
+ * Branches of the abdominal aorta above the pelvis (centerline, share of the passing particles that
+ * turn off). Drawn fainter and ending in their organs, so the uterine arteries read as one branch
+ * among several. Shares are illustrative, not measured flows.
+ */
+export const AORTA_BRANCHES: readonly { line: string; share: number }[] = [
+  { line: 'celiac', share: 0.08 },
+  { line: 'smaStub', share: 0.1 },
+  { line: 'renalArteryLeft', share: 0.1 },
+  { line: 'renalArteryRight', share: 0.1 },
+]
+/** At each common iliac artery, the share that turns into the uterine artery; the rest goes on down the leg. */
+export const TO_UTERUS = 0.4
+
+/**
+ * aortic root -> aorta (its branches to the gut and kidneys turning off) -> common iliac ->
+ * uterine artery -> spiral arteries opening into the placenta; the rest down the legs
+ */
 export function uterineFlow(week: number): FlowDef {
   const L = pregnancyLayout(week)
   const lines = [line('aortaToRightIliac'), line('aortaToLeftIliac')]
@@ -106,18 +123,30 @@ export function uterineFlow(week: number): FlowDef {
     const artery = L.uterineArteries[i]
     const ln = lines[i]
     const u0 = bif[i]
-    const u1 = Math.min(1, Math.max(u0, L.uterineArteryOrigins[i].u))
+    // where the uterine artery leaves (at least a hair below the bifurcation, so there is a branch point)
+    const u1 = Math.min(1, Math.max(u0 + 0.003, L.uterineArteryOrigins[i].u))
     const art = push({ path: artery, next: spirals(artery, i), spread: 0.5, speed: 0.7 })
-    // the rest of the blood carries on down the iliac artery toward the leg
-    const onward = u1 < 0.995 ? push({ path: ln.slice(u1, 1), spread: 0.45, speed: 1.2 }) : -1
-    if (u1 - u0 < 0.002) return art
-    const next = onward >= 0 ? [art, onward] : [art]
-    return push({ path: ln.slice(u0, u1), next, weights: onward >= 0 ? [0.78, 0.22] : undefined, spread: 0.45, speed: 1.3 })
+    // most of the blood carries on: down the iliac artery and out toward the leg
+    const end = ln.end
+    const sx = Math.sign(end.x) || (i ? 1 : -1)
+    const leg = Path3.spline([end, [sx * 0.38, end.y - 0.45, end.z + 0.06], [sx * 0.44, -3.3, 0.12], [sx * 0.44, -3.85, 0.08]], ln.radiusAt(1), 0.012)
+    const onward = push({ path: Path3.concat([ln.slice(u1, 1), leg]), spread: 0.45, speed: 1.4 })
+    return push({ path: ln.slice(u0, u1), next: [art, onward], weights: [TO_UTERUS, 1 - TO_UTERUS], spread: 0.45, speed: 1.3 })
   })
-  // arterial blood rushes down the aorta and slows in the narrow uterine vessels, so the particles
-  // gather where the camera looks
-  const aorta = push({ path: lines[0].slice(0, bif[0]), next: trunks, spread: 0.45, speed: 2.4 })
-  return { segs, starts: [aorta] }
+
+  // the aorta, cut where each branch leaves: S0 -> branch 0 | S1 -> branch 1 | ... -> the iliacs.
+  // Arterial blood rushes down it (fast, so few particles linger there) and slows in the narrow
+  // uterine vessels, where the camera looks.
+  const R = lines[0]
+  const cuts = AORTA_BRANCHES.map((b) => ({ ...b, path: line(b.line), u: R.nearestU(line(b.line).start) }))
+    .filter((b) => b.u > 0 && b.u < bif[0])
+    .sort((a, b) => a.u - b.u)
+  let below = push({ path: R.slice(cuts.length ? cuts[cuts.length - 1].u : 0, bif[0]), next: trunks, spread: 0.45, speed: 2.4 })
+  for (let k = cuts.length - 1; k >= 0; k--) {
+    const branch = push({ path: cuts[k].path, spread: 0.45, speed: 1.2, size: 0.7 })
+    below = push({ path: R.slice(k ? cuts[k - 1].u : 0, cuts[k].u), next: [below, branch], weights: [1 - cuts[k].share, cuts[k].share], spread: 0.45, speed: 2.4 })
+  }
+  return { segs, starts: [below] }
 }
 
 // ---------------------------------------------------------------------------------------------

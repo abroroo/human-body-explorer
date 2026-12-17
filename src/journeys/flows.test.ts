@@ -6,7 +6,7 @@ import { pregnancyLayout } from '../pregnancy/layout'
 import { BABY_PARTS } from '../shared/types'
 import { portalBranches, portalTrunk, RA } from '../systems/circulatory/routes'
 import { flow, type FlowDef } from '../tours/flows'
-import { ensureFlow } from './flows'
+import { AORTA_BRANCHES, ensureFlow, TO_UTERUS } from './flows'
 import { FLOW, type BabyTarget } from './ids'
 
 const v = (p: readonly number[]) => new THREE.Vector3(p[0], p[1], p[2])
@@ -25,6 +25,21 @@ function expectWellFormed(def: FlowDef) {
 
 /** ends of the network: segments nothing continues from */
 const deadEnds = (def: FlowDef) => def.segs.filter((s) => !s.next?.length)
+
+/** share of the particles that pass through each segment, from the start segments (the network is a tree) */
+function throughput(def: FlowDef) {
+  const share = new Map<number, number>()
+  const starts = def.starts ?? []
+  const visit = (i: number, m: number) => {
+    share.set(i, (share.get(i) ?? 0) + m)
+    const next = def.segs[i].next ?? []
+    const w = def.segs[i].weights ?? next.map(() => 1)
+    const sum = w.reduce((a, b) => a + b, 0)
+    next.forEach((n, k) => visit(n, (m * w[k]) / sum))
+  }
+  for (const s of starts) visit(s, 1 / starts.length)
+  return share
+}
 
 describe('flow ids', () => {
   it('carry the integer week, and the target of the last leg', () => {
@@ -54,6 +69,14 @@ describe('the pregnancy route', () => {
       expect(uterine.segs[uterine.starts![0]].path.start.distanceTo(line('aortaToRightIliac').start)).toBeLessThan(1e-3)
       // both uterine arteries are on the route, and every delivering end lies on the placental bed
       for (const a of L.uterineArteries) expect(uterine.segs.some((s) => s.path === a)).toBe(true)
+      // the uterine arteries are one branch among several: the gut and kidney branches turn off above,
+      // and at each iliac at least half goes on down the leg, so most arterial blood never reaches the womb
+      for (const b of AORTA_BRANCHES) expect(uterine.segs.some((s) => s.path === line(b.line) && !s.next?.length)).toBe(true)
+      expect(TO_UTERUS).toBeLessThanOrEqual(0.5)
+      const share = throughput(uterine)
+      const toWomb = L.uterineArteries.reduce((a, p) => a + (share.get(uterine.segs.findIndex((s) => s.path === p)) ?? 0), 0)
+      expect(toWomb).toBeLessThan(0.35)
+      expect([...share.values()].every((m) => m <= 1 + 1e-9)).toBe(true)
       const spirals = deadEnds(uterine).filter((s) => s.path.end.distanceTo(v(L.placenta.center)) < L.placenta.radius * 1.2)
       expect(spirals.length).toBeGreaterThanOrEqual(8)
 

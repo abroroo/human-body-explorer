@@ -1,3 +1,4 @@
+import { line } from '../core/centerlines'
 import { placentaVillusAt } from '../gate'
 import { pregnancyLayout } from '../pregnancy/layout'
 import { SUBSTANCE_INFO } from '../shared/substances'
@@ -8,7 +9,7 @@ import absorptionTour from '../tours/data/02-absorption'
 import portalTour from '../tours/data/03-portal'
 import circulationTour from '../tours/data/04-circulation'
 import type { EffectSpec, TourStep } from '../tours/types'
-import { ensureFlow } from './flows'
+import { AORTA_BRANCHES, ensureFlow } from './flows'
 import { boxAround, boxOf, displaced, FLIGHT_SMOOTH, frameBox, samplePath, unionBoxes } from './framing'
 import { JOURNEY_UI } from './i18n'
 import { FLOW, journeyWeek, mealJourneyId, type BabyTarget } from './ids'
@@ -209,9 +210,9 @@ export const STOP_RECIPES: Record<JourneyStopId, StopRecipe> = {
     weight: 1.05,
     steps: (c) => {
       const L = c.layout
-      // both arteries, the placenta, and the end of the aorta above where they branch off
-      const origin = L.uterineArteries[0].start
-      const box = boxOf([...samplePath(L.uterineArteries[0]), ...samplePath(L.uterineArteries[1]), L.placenta.center, [0, origin.y + 0.5, origin.z]])
+      // both arteries and the placenta, with the aorta's other branches above them in view
+      const branchOrigins = AORTA_BRANCHES.map((b) => samplePath(line(b.line), 1)[0])
+      const box = boxOf([...samplePath(L.uterineArteries[0]), ...samplePath(L.uterineArteries[1]), L.placenta.center, ...branchOrigins])
       const lumen = (L.uterineArteries[0].radiusAt(0.5) + L.uterineArteries[1].radiusAt(0.5)) / 2
       const size = clamp(lumen * 0.55, 0.006, 0.018)
       // before about week 12 the placenta's blood supply is still forming: a trickle, not a stream
@@ -221,9 +222,11 @@ export const STOP_RECIPES: Record<JourneyStopId, StopRecipe> = {
         {
           camera: frameBox(box, [0.45, 0.12, 1], 0.72),
           systems: ['circulatory'],
-          hide: ['heart', 'spleen', 'pulmonaryArteries', 'pulmonaryVeins', 'portalVein', 'mesentericVeins', 'splenicVein', 'hepaticVeins', 'gutArteries', 'renalVessels', ...PREGNANCY_CONTEXT],
+          show: ['kidneys'],
+          hide: ['heart', 'spleen', 'pulmonaryArteries', 'pulmonaryVeins', 'portalVein', 'mesentericVeins', 'splenicVein', 'hepaticVeins', ...PREGNANCY_CONTEXT],
           focus: ['aorta', 'uterineArteries', 'placenta'],
-          xray: { venaCava: 0.15, uterus: 0.2, fetus: 0.3, cord: 0.3 },
+          // the aorta's other branches stay faint: the uterine arteries are one branch among several
+          xray: { venaCava: 0.15, gutArteries: 0.22, renalVessels: 0.22, kidneys: 0.14, uterus: 0.2, fetus: 0.3, cord: 0.3 },
           ghost: 0.12,
           body: 0.3,
           labels: ['uterineArteries', 'placenta'],
