@@ -152,7 +152,7 @@ component; anything else needs the lead's approval through your pull request.
 | `lang` | `useApp` | `'en' \| 'ru'` | A (settings) | `localStorage` |
 | `ready` | `useApp` | organ meshes built | B (`Organs.tsx`, once) | no |
 | model download (`received, total, error`) | `useModelProgress` (`core/model.ts`) | progress numbers or an error | the loader | no |
-| `ProfileData` (`mode, dueDate, dueDateSource, onboarded, paused, region, seen, feedback, updatedAt`) | `useProfile` (`shared/profile.ts`) | see `src/shared/types.ts` | A's screens, through the profile actions | IndexedDB |
+| `ProfileData` (`mode, dueDate, dueDateSource, onboarded, paused, region, seen, feedback, updatedAt`); `feedback` is the mute control for sound and vibration | `useProfile` (`shared/profile.ts`) | see `src/shared/types.ts` | A's screens, through the profile actions | IndexedDB |
 | `hydrated` | `useProfile` | storage read (or failed) | A's storage | no |
 | `GateState` | `useGate` (`src/gate/store.ts`) | `idle`, `dragging(substance)`, `crossing(substance)` | D | no |
 | legacy explore state (`labels, systems, selected, hovered, isolated`) | `useApp` | as before | legacy UI and organ picking | no |
@@ -239,7 +239,8 @@ the gate closes.
 | --- | --- |
 | `fx.clock.playing` and `fx.clock.speed` copied `useApp.tour.playing/speed` every frame | **Collapsed now**: readers (`ParticleFlow`, `Motion.tsx`) read the store; the copy is gone. |
 | `cam.follow` mirrored the active step's `camera.follow` | **Collapsed now**: `CameraRig` derives it from `activeStep()` each frame. |
-| My own first draft stored `week`, `screen` and a `preset` | **Replaced now** by `flow`, `scrubWeek`, `today`; the week, the view and the preset are derived. |
+| The first foundation (`0c053ed`) stored `useApp.week` next to `useProfile.dueDate`: two sources for one fact (the user's week) | **Collapsed now**: `week` is gone. `dueDate` is the only anchor; the week is derived from it and `today`. Only a deliberate scrub is stored (`scrubWeek`), because that is a different fact (the week the user is looking at), and it is null otherwise. |
+| The same foundation encoded one flow three ways: `screen`, a stored `preset`, and the tour state | **Collapsed now**: one `Flow` union is the flow; `preset` is derived from it (`scenePreset(flow, week)`), and the tour state stays the engine's, layered on top (journeys, questions and the gate are tours, not flow states). What is on screen is derived (`appView`). |
 | Mode was implied by `tour.id`, `preset`, `isolated` and `selected` together | **Resolved**: step, else preset derived from `flow`, else explore rules, and explore rules apply only in `flow.kind === 'explore'`. |
 | Loading split over `useModelProgress` and `useApp.ready` | **Kept** (two different facts, two writers) and **read as one** `LoadStatus` union through `loadStatus()`. A uses only the union. |
 | `fx.clock.duration` caches the active step's duration, read by 7 legacy effects | **Kept** as a listed single-writer cache; replacing it with a step-progress helper is a mechanical change across frozen effects, scheduled for the lead at integration. |
