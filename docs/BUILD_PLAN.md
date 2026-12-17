@@ -231,15 +231,24 @@ boot: profile hydrated ─ ?explore=1 ──────────────
 
 onboarding{plate}  ── pick food ──► (tour: meal journey plays on top)
                    ── that tour ends, finished or closed ──► onboarding{week}
-onboarding{week}   ── drag released ─► setDueDate(drag), scrubWeek = null ─┐
-                   ── valid typed date ─► setDueDate(typed) ───────────────┤
-                   ── "I'm not pregnant" ─► setGuest ──────────────────────┴► completeOnboarding ► home{none}
+onboarding{week}   ── drag released ─► setDueDate(drag), scrubWeek = null ─┐   (stays in onboarding{week};
+                   ── valid typed date ─► setDueDate(typed) ───────────────┘    a new drag or date replaces it)
+                   ── Continue, once a date is set ─► completeOnboarding ► home{none}
+                   ── "I'm not pregnant" ─► setGuest ─► completeOnboarding ► home{none}
 home{card}         ── tap baby | plate | body region | "something feels wrong?" ──► home{baby | plate | body(region) | safety}
                    ── close card ──► home{none}
                    ── start journey / question / gate ──► (tour on top; card stays, user returns to it)
 home               ── settings ──► settings ── back ──► home{none}
 settings           ── delete everything ──► profile reset, storage cleared ──► onboarding{plate}
 ```
+
+**First run ends on Continue** (A-001, accepted at the review of #11). Releasing the drag, or a
+valid typed date, sets the due date at once: it is stored, so a reload keeps the week. The first
+run completes only with one Continue tap; until then the screen shows the week, the day and the due
+date, and dragging again replaces the date, so a slip of the finger is never final. Closing the app
+before Continue replays the first run from the plate (`onboarded` is still false) with the week
+already known from the stored due date. "A date is set" is derived (`dueDate !== null` while in
+`onboarding{week}`); no state is added.
 
 **Tour layer** (unchanged engine): none → playing(id, step) ⇄ paused; step changes; done when the
 last step has played (`isTourDone()`); exit → none. Starting a tour sets `selected` and `isolated`
