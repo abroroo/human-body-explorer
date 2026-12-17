@@ -1,0 +1,390 @@
+import { placentaVillusAt } from '../gate'
+import { pregnancyLayout } from '../pregnancy/layout'
+import { SUBSTANCE_INFO } from '../shared/substances'
+import { fillL10n, wordCount } from '../shared/text'
+import { JOURNEY_STOP_IDS, type Fact, type Food, type Journey, type JourneyStopId, type L10n, type PregnancyLayout, type StopContent, type SubstanceId } from '../shared/types'
+import foodTour from '../tours/data/01-food-journey'
+import absorptionTour from '../tours/data/02-absorption'
+import portalTour from '../tours/data/03-portal'
+import circulationTour from '../tours/data/04-circulation'
+import type { EffectSpec, TourStep } from '../tours/types'
+import { ensureFlow } from './flows'
+import { boxAround, boxOf, displaced, FLIGHT_SMOOTH, frameBox, samplePath, unionBoxes } from './framing'
+import { JOURNEY_UI } from './i18n'
+import { FLOW, journeyWeek, mealJourneyId, type BabyTarget } from './ids'
+import { AWAY_FROM_BABY, BLOOD_RICH, LYMPH_COLOR, LYMPH_LABEL, LYMPH_LABEL_AT, PREGNANCY_CONTEXT, VILLUS_CENTRE, VILLUS_MAG, VILLUS_VIEW } from './look'
+import { colorsOf, isEarly, onRoute, type Ending } from './routes'
+import { adaptEffect, type JourneyFlowSpec, type JourneyVesselsSpec, type JourneyVillusSpec } from './specs'
+
+/**
+ * The meal journey generator: a food and a week in, a Journey (a Tour with stop markers) out,
+ * played by the existing tour engine. Pure: every step, route and caption is a function of the
+ * food, the week and E's content. One recipe per JourneyStopId (STOP_RECIPES); a recipe returns
+ * null when its stop does not apply to the food (no substance on that road), so adding a food, a
+ * substance or a stop is data, not a new code path.
+ *
+ * Stomach to heart reuse the steps of tours 1 to 4 (camera, organs, engine effects) with the
+ * journey's timing, captions and colours; uterine artery to baby are new steps on the pregnancy
+ * route (flows.ts), the placental villus is D's scene and the baby close-up B's.
+ */
+
+/** Total length of a meal journey at 1x (spec: 15 to 25 s, "a 20-second journey"). */
+export const MEAL_SECONDS = 24
+/** Extra relative weight per caption word, so longer sentences get more of the time. */
+const WORD_WEIGHT = 0.03
+
+/** A step before the journey's words and timing are added; `weight` is its relative share of the time. */
+type Draft = Omit<TourStep, 'title' | 'caption' | 'duration'> & { weight?: number }
+
+interface MealContext {
+  food: Food
+  week: number
+  early: boolean
+  layout: PregnancyLayout
+  /** food.journey, most notable first */
+  substances: SubstanceId[]
+  /** the ones that leave the gut by the portal vein, and by the lymph */
+  portal: SubstanceId[]
+  lymph: SubstanceId[]
+  ending: Ending
+}
+
+interface StopRecipe {
+  /** relative share of the journey's time (split between its steps), before captions are counted */
+  weight: number
+  /** the steps of this stop, or null when it does not apply to this food */
+  steps: (c: MealContext) => Draft[] | null
+}
+
+// --- reused engine steps (tours 1 to 4 are frozen; indices point at the steps named) -------------
+
+const REUSED = {
+  /** tour 1, "Chewing and saliva" */
+  chew: foodTour.steps[1],
+  /** tour 1, "The stomach churns" */
+  stomach: foodTour.steps[4],
+  /** tour 3, "The portal vein" */
+  portal: portalTour.steps[2],
+  /** tour 3, "Into the liver" */
+  liver: portalTour.steps[3],
+  /** tour 4, "Left heart to the body" */
+  heart: circulationTour.steps[4],
+}
+/** tour 4's bloodstream and heartbeat */
+const BLOODSTREAM = circulationTour.steps[4].effects.find((e) => e.type === 'flow')!
+const HEARTBEAT = circulationTour.steps[4].effects.find((e) => e.type === 'pulse')!
+/** tour 2's villus close-up ("Sugars and amino acids go into the blood"): the gut-villus framing every journey uses */
+const VILLUS_STEP = absorptionTour.steps[4]
+
+/** an engine step as a journey draft: its own words and timing dropped (the real-time clock label too), effects adapted */
+function reuse(step: TourStep, week: number, over: Partial<Draft> = {}): Draft {
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const { title, caption, duration, clock, ...rest } = step
+  const draft: Draft = { ...rest, ...over }
+  // micro scenes sit at fixed world points; everything else moves with the pregnancy
+  draft.camera = { ...(draft.micro ? draft.camera : displaced(draft.camera, week)), smooth: FLIGHT_SMOOTH }
+  draft.effects = draft.effects.map(adaptEffect)
+  return draft
+}
+
+/** a step in the mother's gut or chest: the uterus a faint ghost, the rest of the pregnancy hidden */
+const awayFromBaby = (d: Draft): Draft => ({
+  ...d,
+  hide: [...(d.hide ?? []), ...AWAY_FROM_BABY.hide],
+  xray: { ...AWAY_FROM_BABY.xray, ...d.xray },
+})
+
+/** particles of the food's substances on a named flow, one colour each */
+function substanceFlow(flow: string, subs: SubstanceId[], o: Partial<JourneyFlowSpec> & { perSubstance: number }): JourneyFlowSpec {
+  const { perSubstance, ...rest } = o
+  return { type: 'journey:flow', flow, palette: colorsOf(subs), count: perSubstance * subs.length, emissive: 0.75, prewarm: true, ...rest }
+}
+
+/** the lymph road, drawn as vessels with its substances inside; `named` anchors its label */
+function lymphRoad(subs: SubstanceId[], named = true): EffectSpec[] {
+  const vessels: JourneyVesselsSpec = { type: 'journey:vessels', flow: FLOW.lymph, color: LYMPH_COLOR, ...(named ? { anchors: { [LYMPH_LABEL]: LYMPH_LABEL_AT } } : {}) }
+  return [vessels, substanceFlow(FLOW.lymph, subs, { perSubstance: 45, size: 0.019, speed: 0.42 })]
+}
+
+const portalRoad = (subs: SubstanceId[]) => substanceFlow(FLOW.portal, subs, { perSubstance: 110, size: 0.017, speed: 0.4 })
+
+const clamp = (x: number, a: number, b: number) => Math.min(b, Math.max(a, x))
+
+// --- one recipe per stop ---------------------------------------------------------------------------
+
+export const STOP_RECIPES: Record<JourneyStopId, StopRecipe> = {
+  mouth: {
+    weight: 0.8,
+    // a softer angle than tour 1's side view, so the flight down to the stomach is short and calm
+    steps: (c) => [awayFromBaby(reuse(REUSED.chew, c.week, { camera: { ...REUSED.chew.camera, dir: [0.55, 0.22, 1] } }))],
+  },
+
+  stomach: {
+    weight: 0.95,
+    steps: (c) => [awayFromBaby(reuse(REUSED.stomach, c.week, { camera: { ...REUSED.stomach.camera, distance: 5.2 } }))],
+  },
+
+  villi: {
+    weight: 1.25,
+    steps: (c) => {
+      const gut = [...c.portal, ...c.lymph]
+      if (!gut.length) return null
+      const villus: JourneyVillusSpec = { type: 'journey:villus', substances: gut }
+      return [
+        reuse(VILLUS_STEP, c.week, {
+          camera: { target: VILLUS_CENTRE, ...VILLUS_VIEW },
+          // the cells, plus the vessel each road enters
+          labels: ['mCells', ...(c.portal.length ? ['mCapillaries'] : []), ...(c.lymph.length ? ['mLacteal'] : [])],
+          // the engine's villus without its own fixed-colour nutrients; the journey's colours on top
+          effects: [{ type: 'micro', scene: 'villus', mag: VILLUS_MAG, absorb: [] }, villus],
+        }),
+      ]
+    },
+  },
+
+  portal: {
+    weight: 0.85,
+    steps: (c) => {
+      if (!c.portal.length) return null
+      return [
+        awayFromBaby(
+          reuse(REUSED.portal, c.week, {
+            camera: { ...REUSED.portal.camera, distance: 3.9 },
+            focus: ['portalVein', 'mesentericVeins'],
+            labels: ['portalVein', ...(c.lymph.length ? [LYMPH_LABEL] : [])],
+            // fats, DHA and vitamin D are not in the portal vein: they take the lymph road beside it
+            effects: [portalRoad(c.portal), ...(c.lymph.length ? lymphRoad(c.lymph) : [])],
+          }),
+        ),
+      ]
+    },
+  },
+
+  liver: {
+    weight: 0.8,
+    steps: (c) => {
+      if (!c.portal.length) return null
+      return [
+        awayFromBaby(
+          reuse(REUSED.liver, c.week, {
+            camera: { ...REUSED.liver.camera, distance: 4.6 },
+            labels: ['liver'],
+            effects: [portalRoad(c.portal)],
+          }),
+        ),
+      ]
+    },
+  },
+
+  heart: {
+    weight: 0.95,
+    steps: (c) => {
+      const viaVeins = c.portal
+      const viaAtrium = c.substances.filter((s) => !viaVeins.includes(s))
+      const lymph = c.lymph
+      return [
+        awayFromBaby(
+          reuse(REUSED.heart, c.week, {
+            camera: { ...REUSED.heart.camera, distance: 5.6 },
+            // the lungs' vessels stay faint: the heart is the one idea, the food's colours ride through it
+            hide: (REUSED.heart.hide ?? []).filter((h) => h !== 'pulmonaryArteries'),
+            xray: { ...REUSED.heart.xray, heart: 0.34, pulmonaryArteries: 0.1, pulmonaryVeins: 0.12, aorta: 0.4, venaCava: 0.22 },
+            ghost: 0.08,
+            focus: ['heart', 'aorta'],
+            labels: ['heart'],
+            effects: [
+              { ...BLOODSTREAM, count: 240, size: 0.016, emissive: 0.3 },
+              ...(viaVeins.length ? [substanceFlow(FLOW.heart, viaVeins, { perSubstance: 80, size: 0.026, speed: 0.55 })] : []),
+              ...(lymph.length ? lymphRoad(lymph, false) : []),
+              ...(viaAtrium.length ? [substanceFlow(FLOW.heartFromAtrium, viaAtrium, { perSubstance: 60, size: 0.026, speed: 0.55 })] : []),
+              HEARTBEAT,
+            ],
+          }),
+        ),
+      ]
+    },
+  },
+
+  uterineArtery: {
+    weight: 1.05,
+    steps: (c) => {
+      const L = c.layout
+      // both arteries, the placenta, and the end of the aorta above where they branch off
+      const origin = L.uterineArteries[0].start
+      const box = boxOf([...samplePath(L.uterineArteries[0]), ...samplePath(L.uterineArteries[1]), L.placenta.center, [0, origin.y + 0.5, origin.z]])
+      const lumen = (L.uterineArteries[0].radiusAt(0.5) + L.uterineArteries[1].radiusAt(0.5)) / 2
+      const size = clamp(lumen * 0.55, 0.006, 0.018)
+      // before about week 12 the placenta's blood supply is still forming: a trickle, not a stream
+      const flowScale = c.early ? 0.45 : 1
+      const speed = c.early ? 0.5 : 0.85
+      return [
+        {
+          camera: frameBox(box, [0.45, 0.12, 1], 0.72),
+          systems: ['circulatory'],
+          hide: ['heart', 'spleen', 'pulmonaryArteries', 'pulmonaryVeins', 'portalVein', 'mesentericVeins', 'splenicVein', 'hepaticVeins', 'gutArteries', 'renalVessels', ...PREGNANCY_CONTEXT],
+          focus: ['aorta', 'uterineArteries', 'placenta'],
+          xray: { venaCava: 0.15, uterus: 0.2, fetus: 0.3, cord: 0.3 },
+          ghost: 0.12,
+          body: 0.3,
+          labels: ['uterineArteries', 'placenta'],
+          effects: [
+            { type: 'journey:flow', flow: FLOW.uterine(c.week), color: BLOOD_RICH, geometry: 'disc', count: Math.round(260 * flowScale), size, speed, emissive: 0.4, prewarm: true, deform: false } satisfies JourneyFlowSpec,
+            substanceFlow(FLOW.uterine(c.week), c.substances, { perSubstance: Math.round(60 * flowScale), size: size * 1.25, speed, deform: false }),
+          ],
+        },
+      ]
+    },
+  },
+
+  placenta: {
+    weight: 1.3,
+    steps: (c) => [
+      {
+        camera: { target: placentaVillusAt(c.week), ...VILLUS_VIEW, smooth: FLIGHT_SMOOTH },
+        micro: 'placenta',
+        effects: [{ type: 'gate:villus', substances: c.substances, mag: VILLUS_MAG }],
+      },
+    ],
+  },
+
+  cord: {
+    weight: 0.95,
+    steps: (c) => {
+      const L = c.layout
+      // the whole cord, from the placenta's disc to the baby's belly
+      const box = unionBoxes([boxOf([...samplePath(L.cord), L.fetus.umbilicus]), boxAround(L.placenta.center, [L.placenta.radius, L.placenta.radius, L.placenta.radius])])
+      const size = clamp(L.cord.radiusAt(0.5) * 0.5, 0.004, 0.016)
+      return [
+        {
+          camera: frameBox(box, [0.3, 0.1, 1], 0.8),
+          systems: [],
+          hide: ['uterineArteries', ...PREGNANCY_CONTEXT],
+          focus: ['cord', 'placenta'],
+          xray: { uterus: 0.15, fetus: 0.5 },
+          body: 0.12,
+          labels: ['cord', 'placenta'],
+          effects: [substanceFlow(FLOW.cord(c.week), c.substances, { perSubstance: 60, size, speed: 0.45, deform: false })],
+        },
+      ]
+    },
+  },
+
+  baby: {
+    weight: 2.6,
+    steps: (c) => {
+      const L = c.layout
+      const size = clamp(L.fetus.length * 0.007, 0.003, 0.012)
+      const half = L.fetus.length * 0.5
+      const whole = frameBox(boxAround(L.fetus.center, [half, half, half]), [0.25, 0.1, 1], 0.85)
+      // the ending pushes in on the part the baby is building, where the named substance arrives
+      const close = { ...whole, target: L.fetus.parts[c.ending.babyPart], distance: Number(Math.max(0.45, (whole.distance ?? 1) * 0.6).toFixed(3)) }
+      const target: BabyTarget = c.ending.substance ? c.ending.babyPart : 'body'
+      const arriving = c.ending.substance ? [c.ending.substance] : c.substances
+      const inside: Draft = {
+        camera: whole,
+        systems: [],
+        hide: ['uterineArteries', ...PREGNANCY_CONTEXT],
+        focus: ['fetus'],
+        xray: { uterus: 0.1, placenta: 0.35, cord: 0.6 },
+        body: 0.08,
+        labels: [],
+        effects: [],
+      }
+      const cord = substanceFlow(FLOW.cord(c.week), c.substances, { perSubstance: 30, size, speed: 0.45, deform: false })
+      return [
+        // E's sentence for the stop: the baby's own blood carries it through the body
+        { ...inside, weight: 1, effects: [cord, substanceFlow(FLOW.baby(c.week, 'body'), c.substances, { perSubstance: 60, size, speed: 0.4, deform: false })] },
+        // the ending (last step): close on the part, lit by B's babyFocus
+        {
+          ...inside,
+          weight: 1.6,
+          camera: close,
+          effects: [
+            { type: 'anatomy:babyFocus', part: c.ending.babyPart, ...(c.ending.substance ? { substance: c.ending.substance } : {}) },
+            cord,
+            substanceFlow(FLOW.baby(c.week, target), arriving, { perSubstance: 70, size, speed: 0.35, deform: false }),
+          ],
+        },
+      ]
+    },
+  },
+}
+
+// --- the generator ------------------------------------------------------------------------------
+
+export interface MealInputs {
+  food: Food
+  /** any week; the journey is built for journeyWeek(week) */
+  week: number
+  /** E's sentence for a stop at a week (content: stopCaption); undefined when the content has none */
+  caption: (id: JourneyStopId, week: number) => Fact | undefined
+  /** E's ending for this food and week (content: journeyEnding) */
+  ending: Ending
+  /** stop titles (content: JOURNEY_STOPS) */
+  stops: Record<JourneyStopId, Pick<StopContent, 'title'>>
+}
+
+const EMPTY: L10n = { en: '', ru: '' }
+
+/** Pure: a meal journey from data. buildMealJourney() feeds it E's content and lookups. */
+export function composeMealJourney({ food, week: rawWeek, caption, ending, stops }: MealInputs): Journey {
+  const week = journeyWeek(rawWeek)
+  const substances = [...food.journey]
+  const ctx: MealContext = {
+    food,
+    week,
+    early: isEarly(week),
+    layout: pregnancyLayout(week),
+    substances,
+    portal: onRoute(substances, 'portal'),
+    lymph: onRoute(substances, 'lymph'),
+    ending,
+  }
+  const fill = (f: Fact | undefined) => (f ? fillL10n(f.text, { fromFood: food.fromFood }) : EMPTY)
+  const endingText = fill(ending.fact)
+
+  // the stops that apply, each with its steps and its sentence
+  const planned = JOURNEY_STOP_IDS.flatMap((id) => {
+    const drafts = STOP_RECIPES[id].steps(ctx)
+    return drafts?.length ? [{ id, drafts, sentence: fill(caption(id, week)) }] : []
+  })
+  const drafts = planned.flatMap((p, i) =>
+    p.drafts.map((d, k) => {
+      const last = i === planned.length - 1 && k === p.drafts.length - 1
+      // the ending is the last step's sentence (BUILD_PLAN 5.6)
+      const text = last ? endingText : p.sentence
+      const weight = (d.weight ?? 1) * (STOP_RECIPES[p.id].weight / p.drafts.reduce((a, x) => a + (x.weight ?? 1), 0)) + WORD_WEIGHT * wordCount(text.en)
+      return { stop: p.id, first: k === 0, draft: d, text, weight }
+    }),
+  )
+
+  // time: each step's weight, scaled to MEAL_SECONDS; rounding goes to the last step
+  const total = drafts.reduce((a, d) => a + d.weight, 0)
+  const markers: Journey['stops'] = []
+  const steps: TourStep[] = drafts.map(({ stop, first, draft, text, weight }, i) => {
+    if (first) markers.push({ id: stop, step: i })
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    const { weight: _w, ...step } = draft
+    return { ...step, title: stops[stop].title, caption: text, duration: round((MEAL_SECONDS * weight) / total) }
+  })
+  const sum = steps.reduce((a, s) => a + s.duration, 0)
+  steps[steps.length - 1].duration = round(steps[steps.length - 1].duration + MEAL_SECONDS - sum)
+
+  for (const s of steps) for (const e of s.effects) if (typeof e.flow === 'string') ensureFlow(e.flow)
+
+  return {
+    id: mealJourneyId(food.id, week),
+    kind: 'meal',
+    week,
+    foodId: food.id,
+    icon: food.emoji,
+    title: food.name,
+    summary: JOURNEY_UI.mealJourney,
+    legend: substances.map((s) => ({ color: SUBSTANCE_INFO[s].color, label: SUBSTANCE_INFO[s].name })),
+    stops: markers,
+    ending: { text: endingText, babyPart: ending.babyPart, ...(ending.substance ? { substance: ending.substance } : {}) },
+    steps,
+  }
+}
+
+const round = (s: number) => Math.round(s * 100) / 100

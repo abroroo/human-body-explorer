@@ -1,12 +1,13 @@
 import type { BabyPart, FoodId, QuestionId } from '../shared/types'
+import { clampWeek } from '../shared/week'
 
 /**
  * Ids of everything workstream C generates. Each id encodes every input of the pure function that
  * builds it, so the tour registry and the flow cache (both keyed by name) stay correct memos.
  */
 
-/** Integer week a journey is built for. */
-export const journeyWeek = (week: number) => Math.round(week)
+/** Integer week a journey is built for: the scene's range, and the default week for a week that is not a number. */
+export const journeyWeek = (week: number) => Math.round(clampWeek(week))
 
 export const mealJourneyId = (foodId: FoodId, week: number) => `meal:${foodId}:w${journeyWeek(week)}`
 export const questionJourneyId = (id: QuestionId, week: number) => `question:${id}:w${journeyWeek(week)}`
