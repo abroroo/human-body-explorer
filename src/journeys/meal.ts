@@ -15,7 +15,7 @@ import { boxAround, boxOf, displaced, FLIGHT_SMOOTH, frameBox, organBox, sampleP
 import { JOURNEY_UI } from './i18n'
 import { FLOW, journeyWeek, mealJourneyId, type BabyTarget } from './ids'
 import { AWAY_FROM_BABY, BLOOD_RICH, HEART_LOOK, LYMPH_COLOR, LYMPH_LABEL, LYMPH_LABEL_AT, PREGNANCY_CONTEXT, VILLUS_CENTRE, VILLUS_MAG, VILLUS_VIEW } from './look'
-import { READING, stepSeconds } from './reading'
+import { readSeconds } from './reading'
 import { colorsOf, isEarly, onRoute, type Ending } from './routes'
 import { adaptEffect, type JourneyCueSpec, type JourneyFlowSpec, type JourneyVesselsSpec, type JourneyVillusSpec } from './specs'
 
@@ -33,6 +33,14 @@ import { adaptEffect, type JourneyCueSpec, type JourneyFlowSpec, type JourneyVes
 
 /** Total length of a meal journey at 1x (spec: 15 to 25 s, "a 20-second journey"). */
 export const MEAL_SECONDS = 24
+/**
+ * Pacing of a meal journey within MEAL_SECONDS (C-018). A stop shown by its title alone gets
+ * `minStep` (the camera's flight and a beat); the ending, held on screen until dismissed, gets
+ * `endingStep`. Glances are then shown stop by stop, most important first (`glancePriority`),
+ * each with at least its full reading time (reading.ts), while the budget lasts; what is left is
+ * shared by the stops' pictures (`weight`).
+ */
+export const MEAL_PACING = { minStep: 1.5, endingStep: 2 } as const
 
 /** A step before the journey's words and timing are added; `weight` is its relative share of the time. */
 type Draft = Omit<TourStep, 'title' | 'caption' | 'duration'> & { weight?: number }
@@ -51,8 +59,13 @@ interface MealContext {
 }
 
 interface StopRecipe {
-  /** relative share of the journey's time (split between its steps), before captions are counted */
+  /** relative share of the time left once the glances are read (split between its steps) */
   weight: number
+  /**
+   * how much the stop's glance matters to the story (higher first). The turning points come first:
+   * the placenta (the bloods never mix), where the food is absorbed, the baby, the heart.
+   */
+  glancePriority: number
   /** the steps of this stop, or null when it does not apply to this food */
   steps: (c: MealContext) => Draft[] | null
 }
@@ -115,17 +128,20 @@ const clamp = (x: number, a: number, b: number) => Math.min(b, Math.max(a, x))
 export const STOP_RECIPES: Record<JourneyStopId, StopRecipe> = {
   mouth: {
     weight: 0.8,
+    glancePriority: 1,
     // a softer angle than tour 1's side view, so the flight down to the stomach is short and calm
     steps: (c) => [awayFromBaby(reuse(REUSED.chew, c.week, { camera: { ...REUSED.chew.camera, dir: [0.55, 0.22, 1] } }))],
   },
 
   stomach: {
     weight: 0.95,
+    glancePriority: 3,
     steps: (c) => [awayFromBaby(reuse(REUSED.stomach, c.week, { camera: { ...REUSED.stomach.camera, distance: 5.2 } }))],
   },
 
   villi: {
     weight: 1.25,
+    glancePriority: 9,
     steps: (c) => {
       const gut = [...c.portal, ...c.lymph]
       if (!gut.length) return null
@@ -144,6 +160,7 @@ export const STOP_RECIPES: Record<JourneyStopId, StopRecipe> = {
 
   portal: {
     weight: 0.85,
+    glancePriority: 5,
     steps: (c) => {
       if (!c.portal.length) return null
       return [
@@ -162,6 +179,7 @@ export const STOP_RECIPES: Record<JourneyStopId, StopRecipe> = {
 
   liver: {
     weight: 0.8,
+    glancePriority: 2,
     steps: (c) => {
       if (!c.portal.length) return null
       return [
@@ -178,6 +196,7 @@ export const STOP_RECIPES: Record<JourneyStopId, StopRecipe> = {
 
   heart: {
     weight: 0.95,
+    glancePriority: 7,
     steps: (c) => {
       // one idea (E's sentence): the heart pumps this blood out through the aorta. Framed on the
       // whole heart and the aortic arch above it, in the mother's body (reuse displaces the target)
@@ -210,6 +229,7 @@ export const STOP_RECIPES: Record<JourneyStopId, StopRecipe> = {
 
   uterineArtery: {
     weight: 1.05,
+    glancePriority: 6,
     steps: (c) => {
       const L = c.layout
       // both arteries and the placenta, with the aorta's other branches above them in view
@@ -243,6 +263,7 @@ export const STOP_RECIPES: Record<JourneyStopId, StopRecipe> = {
 
   placenta: {
     weight: 1.3,
+    glancePriority: 10,
     steps: (c) => [
       {
         camera: { target: placentaVillusAt(c.week), ...VILLUS_VIEW, smooth: FLIGHT_SMOOTH },
@@ -254,6 +275,7 @@ export const STOP_RECIPES: Record<JourneyStopId, StopRecipe> = {
 
   cord: {
     weight: 0.95,
+    glancePriority: 4,
     steps: (c) => {
       const L = c.layout
       // the whole cord, from the placenta's disc to the baby's belly
@@ -276,6 +298,7 @@ export const STOP_RECIPES: Record<JourneyStopId, StopRecipe> = {
 
   baby: {
     weight: 2.6,
+    glancePriority: 8,
     steps: (c) => {
       const L = c.layout
       const size = clamp(L.fetus.length * 0.007, 0.003, 0.012)
@@ -360,20 +383,18 @@ export function composeMealJourney({ food, week: rawWeek, caption, glance, endin
     p.drafts.map((d, k) => {
       // the ending is the last step's sentence (BUILD_PLAN 5.6), in full and held: it has no glance
       const ending = i === planned.length - 1 && k === p.drafts.length - 1
-      const text = ending ? endingText : p.sentence
-      // each step's own time is its picture (the recipe's share, in settle times) plus reading what
-      // shows while playing: the glance (or the title alone), the ending in full (reading.ts)
-      const share = ((d.weight ?? 1) * STOP_RECIPES[p.id].weight) / p.drafts.reduce((a, x) => a + (x.weight ?? 1), 0)
-      const weight = stepSeconds(ending ? text : p.glance, READING.settle * share)
-      return { stop: p.id, first: k === 0, draft: d, text, glance: ending ? undefined : p.glance, ending, weight }
+      const recipe = STOP_RECIPES[p.id]
+      const share = ((d.weight ?? 1) * recipe.weight) / p.drafts.reduce((a, x) => a + (x.weight ?? 1), 0)
+      // a stop's glance belongs to its first step (the baby stop's second step is the ending)
+      const line = k === 0 && !ending ? p.glance : undefined
+      return { stop: p.id, first: k === 0, draft: d, text: ending ? endingText : p.sentence, line, ending, share, priority: recipe.glancePriority }
     }),
   )
+  const time = paceMeal(drafts)
 
-  // time: each step's own time, scaled to MEAL_SECONDS (the spec's 15 to 25 s); rounding goes to the last step
-  const total = drafts.reduce((a, d) => a + d.weight, 0)
   const markers: Journey['stops'] = []
   const lastStop = planned.length - 1
-  const steps: TourStep[] = drafts.map(({ stop, first, draft, text, glance: line, ending: isEnding, weight }, i) => {
+  const steps: TourStep[] = drafts.map(({ stop, first, draft, text, ending: isEnding }, i) => {
     if (first) markers.push({ id: stop, step: i })
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const { weight: _w, ...step } = draft
@@ -384,19 +405,19 @@ export function composeMealJourney({ food, week: rawWeek, caption, glance, endin
         : first
           ? { type: 'journey:cue', cue: 'stop', progress: lastStop > 0 ? round((markers.length - 1) / lastStop) : 0 }
           : null
+    const shown = time.glances[i]
     return {
       ...step,
       title: stops[stop].title,
       caption: text,
       role: isEnding ? 'ending' : 'stop',
-      ...(line ? { glance: line } : {}),
+      // the glance only where it is shown while playing; elsewhere the title alone, and the caption on pause or tap
+      ...(shown ? { glance: shown } : {}),
       ...(isEnding ? { hold: true as const } : {}),
-      duration: round((MEAL_SECONDS * weight) / total),
+      duration: time.seconds[i],
       effects: cue ? [...step.effects, cue] : step.effects,
     }
   })
-  const sum = steps.reduce((a, s) => a + s.duration, 0)
-  steps[steps.length - 1].duration = round(steps[steps.length - 1].duration + MEAL_SECONDS - sum)
 
   for (const s of steps) for (const e of s.effects) if (typeof e.flow === 'string') ensureFlow(e.flow)
 
@@ -416,3 +437,39 @@ export function composeMealJourney({ food, week: rawWeek, caption, glance, endin
 }
 
 const round = (s: number) => Math.round(s * 100) / 100
+
+/** what pacing needs to know about one step */
+interface PacedStep {
+  /** the stop's glance this step may show while playing */
+  line?: L10n
+  ending: boolean
+  /** the step's share of its pictures (recipe weight) */
+  share: number
+  priority: number
+}
+
+/**
+ * Pure: each step's seconds and the glance it shows while playing, within MEAL_SECONDS (C-018).
+ * Every step starts at its floor; glances are added greedily by priority (then route order), each
+ * raised to its full reading time if the budget allows, a glance that does not fit is skipped so a
+ * cheaper, less important one may still fit; the time left goes to the pictures by weight.
+ */
+export function paceMeal(steps: readonly PacedStep[]): { seconds: number[]; glances: (L10n | undefined)[] } {
+  const seconds: number[] = steps.map((s) => (s.ending ? MEAL_PACING.endingStep : MEAL_PACING.minStep))
+  const glances: (L10n | undefined)[] = steps.map(() => undefined)
+  let left = MEAL_SECONDS - seconds.reduce((a, b) => a + b, 0)
+  const order = steps.map((s, i) => ({ s, i })).filter(({ s }) => s.line).sort((a, b) => b.s.priority - a.s.priority || a.i - b.i)
+  for (const { s, i } of order) {
+    const need = Math.max(seconds[i], readSeconds(s.line))
+    if (need - seconds[i] > left + 1e-9) continue
+    left -= need - seconds[i]
+    seconds[i] = need
+    glances[i] = s.line
+  }
+  // the rest of the budget (negative only if even the floors do not fit) goes to the pictures
+  const shares = steps.reduce((a, s) => a + s.share, 0)
+  const out = seconds.map((t, i) => round(left > 0 ? t + (left * steps[i].share) / shares : (t * MEAL_SECONDS) / (MEAL_SECONDS - left)))
+  // rounding goes to the ending, the last step
+  out[out.length - 1] = round(out[out.length - 1] + MEAL_SECONDS - out.reduce((a, b) => a + b, 0))
+  return { seconds: out, glances }
+}

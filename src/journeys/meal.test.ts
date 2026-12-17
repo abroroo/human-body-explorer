@@ -8,8 +8,8 @@ import { flow } from '../tours/flows'
 import type { EffectSpec } from '../tours/types'
 import { buildMealJourney, journeyFromId, journeyStep, mealJourneyId } from './index'
 import { FLOW } from './ids'
-import { composeMealJourney, MEAL_SECONDS, STOP_RECIPES, type MealInputs } from './meal'
-import { READING } from './reading'
+import { composeMealJourney, MEAL_PACING, MEAL_SECONDS, paceMeal, STOP_RECIPES, type MealInputs } from './meal'
+import { charsIn, READING } from './reading'
 import { onRoute, type Ending } from './routes'
 import { particlesOf } from './specs'
 import { MICRO_SCENE_PARTICLES, PARTICLE_BUDGET } from './tier'
@@ -152,68 +152,98 @@ describe('meal journeys: every food at every week', () => {
   })
 })
 
-describe('timing', () => {
-  const line = (en: string, ru: string) => ({ en, ru })
-  const liverTime = (g: { en: string; ru: string } | undefined) => {
-    const j = compose(FOODS.oats, 24, { glance: (id, w) => (id === 'liver' ? g : stopGlance(id, w)) })
-    return j.steps[j.stops.find((m) => m.id === 'liver')!.step].duration
-  }
+describe('pacing: glances at the turning points, each with its full reading time (C-018)', () => {
+  const read = (t: { en: string; ru: string }) => charsIn(t) / READING.charsPerSecond
 
-  it('gives a stop more of the journey for a longer line, counted in characters', () => {
-    expect(liverTime(line('x'.repeat(60), 'x'))).toBeGreaterThan(liverTime(line('x'.repeat(10), 'x')))
-    expect(liverTime(undefined)).toBeLessThan(liverTime(line('x'.repeat(10), 'x')))
+  for (const id of FOOD_IDS)
+    it(`${id}: 24 s, no step under its floor, every shown glance readable`, () => {
+      for (const w of [8, 11, 24, 40]) {
+        const j = buildMealJourney(id, w)
+        expect(j.steps.reduce((a, s) => a + s.duration, 0)).toBeCloseTo(MEAL_SECONDS, 5)
+        for (const s of j.steps) expect(s.duration).toBeGreaterThanOrEqual(Math.min(MEAL_PACING.minStep, MEAL_PACING.endingStep) - 1e-9)
+        const shown = j.steps.filter((s) => s.glance)
+        expect(shown.length).toBeGreaterThanOrEqual(3)
+        expect(shown.length).toBeLessThanOrEqual(7)
+        for (const s of shown) expect(s.duration).toBeGreaterThanOrEqual(read(s.glance!) - 0.011)
+        // a stop shown by its title alone still has its full sentence for pause or tap
+        for (const s of j.steps) expect(s.caption.en.length).toBeGreaterThan(0)
+      }
+    })
+
+  it("shows the story's turning points first", () => {
+    const j = buildMealJourney('salmon', 24)
+    const shownStops = j.stops.filter((m) => j.steps[m.step].glance).map((m) => m.id)
+    const top = [...j.stops].sort((a, b) => STOP_RECIPES[b.id].glancePriority - STOP_RECIPES[a.id].glancePriority)[0].id
+    expect(shownStops).toContain(top)
+    expect(shownStops).toEqual(expect.arrayContaining(['placenta', 'villi']))
+  })
+
+  it('shows more glances when a food has fewer stops', () => {
+    const mixed = compose(food(['dha', 'aminoAcids']), 24)
+    const lymphOnly = compose(food(['dha']), 24)
+    expect(lymphOnly.steps.length).toBeLessThan(mixed.steps.length)
+    expect(lymphOnly.steps.filter((s) => s.glance).length).toBeGreaterThanOrEqual(mixed.steps.filter((s) => s.glance).length)
   })
 
   it('counts the language with more characters, whichever it is', () => {
-    expect(liverTime(line('x'.repeat(50), 'y'))).toBeCloseTo(liverTime(line('y', 'x'.repeat(50))), 5)
+    const at = (g: { en: string; ru: string }) => {
+      const j = compose(FOODS.oats, 24, { glance: (id, w) => (id === 'placenta' ? g : stopGlance(id, w)) })
+      return j.steps[j.stops.find((m) => m.id === 'placenta')!.step].duration
+    }
+    expect(at({ en: 'x'.repeat(50), ru: 'y' })).toBeCloseTo(at({ en: 'y', ru: 'x'.repeat(50) }), 5)
   })
 
-  it('shares the journey by picture and reading time in the same proportion as a question beat', () => {
-    // two stops whose pictures weigh the same take times in proportion to settle + characters / 15
-    const j = compose(FOODS.oats, 24, { glance: (id) => (id === 'portal' ? line('x'.repeat(30), 'x') : id === 'liver' ? line('x'.repeat(75), 'x') : undefined) })
-    const at = (id: JourneyStopId) => j.steps[j.stops.find((m) => m.id === id)!.step].duration
-    const { settle, charsPerSecond } = READING
-    const w = (id: JourneyStopId) => STOP_RECIPES[id].weight
-    const expected = (settle * w('portal') + 30 / charsPerSecond) / (settle * w('liver') + 75 / charsPerSecond)
-    expect(at('portal') / at('liver')).toBeCloseTo(expected, 1)
+  describe('paceMeal', () => {
+    const line = (n: number) => ({ en: 'x'.repeat(n), ru: 'x' })
+    const step = (o: Partial<{ line: { en: string; ru: string }; ending: boolean; share: number; priority: number }> = {}) => ({ ending: false, share: 1, priority: 0, ...o })
+
+    it('raises glances by priority, skips one that does not fit and lets a cheaper one in', () => {
+      // floors: 3 x 1.5 + 2 = 6.5; budget 24 -> 17.5 left
+      const big = line(15 * 17) // 17 s, costs 15.5
+      const huge = line(15 * 30) // 30 s: never fits
+      const small = line(15 * 3) // 3 s, costs 1.5
+      const r = paceMeal([step({ line: huge, priority: 9 }), step({ line: big, priority: 5 }), step({ line: small, priority: 1 }), step({ ending: true })])
+      expect(r.glances).toEqual([undefined, big, small, undefined])
+      expect(r.seconds[1]).toBeGreaterThanOrEqual(17)
+      expect(r.seconds[2]).toBeGreaterThanOrEqual(3)
+      expect(r.seconds.reduce((a, b) => a + b, 0)).toBeCloseTo(MEAL_SECONDS, 5)
+    })
+
+    it('shares what is left by the pictures', () => {
+      const r = paceMeal([step({ share: 1 }), step({ share: 3 }), step({ ending: true, share: 0 })])
+      const left = MEAL_SECONDS - 2 * MEAL_PACING.minStep - MEAL_PACING.endingStep
+      expect(r.seconds[0]).toBeCloseTo(MEAL_PACING.minStep + left / 4, 2)
+      expect(r.seconds[1]).toBeCloseTo(MEAL_PACING.minStep + (3 * left) / 4, 2)
+    })
   })
 })
 
 describe('glance lines and the held ending (L-016)', () => {
-  it("puts E's short line for each stop beside its full sentence, from the same week", () => {
+  it("shows E's own short line, from the same week as the caption, where a glance is shown", () => {
     for (const id of FOOD_IDS)
       for (const w of [8, 11, 12, 24, 40]) {
         const j = buildMealJourney(id, w)
-        j.stops.forEach((m, i) => {
-          const end = i + 1 < j.stops.length ? j.stops[i + 1].step : j.steps.length
-          for (let k = m.step; k < end; k++) {
-            const step = journeyStep(j, k)!
-            if (step.role === 'ending') continue
-            expect(step.role).toBe('stop')
-            const line = stopGlance(m.id, w)
-            if (!line) expect(step.glance).toBeUndefined()
-            else {
-              expect(step.glance).toEqual(fillL10n(line, { fromFood: FOODS[id].fromFood }))
-              for (const l of LANGS) {
-                expect(step.glance![l]).not.toContain('{fromFood}')
-                expect(wordCount(step.glance![l])).toBeLessThanOrEqual(GLANCE_MAX_WORDS)
-              }
-            }
-            expect(step.hold).toBeUndefined()
+        j.stops.forEach((m) => {
+          const step = journeyStep(j, m.step)!
+          if (step.role === 'ending') return
+          expect(step.role).toBe('stop')
+          expect(step.hold).toBeUndefined()
+          if (!step.glance) return
+          const line = stopGlance(m.id, w)
+          expect(step.glance).toEqual(fillL10n(line!, { fromFood: FOODS[id].fromFood }))
+          for (const l of LANGS) {
+            expect(step.glance[l]).not.toContain('{fromFood}')
+            expect(wordCount(step.glance[l])).toBeLessThanOrEqual(GLANCE_MAX_WORDS)
           }
         })
       }
   })
 
   it('takes the early short line before week 12, where the stop has one', () => {
-    for (const id of JOURNEY_STOP_IDS) {
-      const early = stopGlance(id, 8)
-      const late = stopGlance(id, 24)
-      const j8 = buildMealJourney('oats', 8)
-      const marker = j8.stops.find((m) => m.id === id)
-      if (marker && early) expect(journeyStep(j8, marker.step)!.glance).toEqual(fillL10n(early, { fromFood: FOODS.oats.fromFood }))
-      if (id === 'placenta') expect(early).not.toEqual(late)
-    }
+    const j8 = buildMealJourney('oats', 8)
+    const placenta = journeyStep(j8, j8.stops.find((m) => m.id === 'placenta')!.step)!
+    expect(placenta.glance).toEqual(fillL10n(stopGlance('placenta', 8)!, { fromFood: FOODS.oats.fromFood }))
+    expect(stopGlance('placenta', 8)).not.toEqual(stopGlance('placenta', 24))
   })
 
   it('shows the title alone while playing when a stop has no short line', () => {
