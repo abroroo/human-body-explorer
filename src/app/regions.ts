@@ -4,10 +4,10 @@
  * questions' beats), so a new question needs no change here; a new region needs one entry, which
  * the Record type demands.
  */
-import { QUESTIONS } from '../content'
+import { questionsForRegion } from '../content'
 import type { Vec3 } from '../core/types'
 import { pregnancyLayout } from '../pregnancy/layout'
-import { BODY_REGIONS, QUESTION_IDS, type BodyQuestion, type BodyRegion, type SceneTargetId } from '../shared/types'
+import { BODY_REGIONS, type BodyQuestion, type BodyRegion, type SceneTargetId } from '../shared/types'
 import type { CameraSpec } from '../tours/types'
 
 /** Structures that are the baby: questions that show them are hidden while week content is paused. */
@@ -50,11 +50,12 @@ export const REGION_VIEW: Record<BodyRegion, RegionView> = {
   },
 }
 
+/** Whether a question is about the baby (its scene shows the baby). */
+export const isAboutBaby = (q: BodyQuestion) => q.beats.some((b) => b.targets.some((t) => BABY_TARGETS.includes(t)))
+
 /** The questions of a region, in the content's order; without the baby's while paused. */
 export function questionsFor(region: BodyRegion, paused: boolean): BodyQuestion[] {
-  return QUESTION_IDS.map((id) => QUESTIONS[id]).filter(
-    (q) => q.region === region && !(paused && q.beats.some((b) => b.targets.some((t) => BABY_TARGETS.includes(t)))),
-  )
+  return questionsForRegion(region).filter((q) => !!q && !(paused && isAboutBaby(q)))
 }
 
 /** The regions that have at least one question to show. */

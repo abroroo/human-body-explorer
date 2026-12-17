@@ -88,8 +88,8 @@ export function newDots(p: ProfileView, today: string): NewDots {
   const week = sceneWeek(null, p.dueDate, today)
   const baby = !p.seen.includes(weekSeenKey(keyWeekFor(week)))
   const questions = QUESTION_IDS.filter((id) => {
-    const q = QUESTIONS[id]
-    return !!q.weeks && week >= q.weeks[0] && week <= q.weeks[1] && !p.seen.includes(questionSeenKey(id))
+    const q = QUESTIONS[id] as (typeof QUESTIONS)[typeof id] | undefined
+    return !!q?.weeks && week >= q.weeks[0] && week <= q.weeks[1] && !p.seen.includes(questionSeenKey(id))
   })
   return { baby, questions }
 }
