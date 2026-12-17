@@ -30,9 +30,9 @@ const fixed = (preset: ScenePreset): Recipe => ({ key: preset.id, byWeek: false,
 /** The first screen: a softly lit body above the plate, organs faint, the baby glowing through. */
 const PLATE = fixed({
   id: 'plate',
-  ghost: 0.26,
+  ghost: 0.18,
   focus: ['fetus'],
-  camera: { target: [0, -1.05, 0.15], dir: [0.5, 0.12, 1], distance: 15 },
+  camera: { target: [0, -0.9, 0.15], dir: [0.5, 0.12, 1], distance: 19.5 },
 })
 
 /** "Drag to now": a side view where the belly, uterus and baby visibly grow under the finger. */
@@ -44,7 +44,7 @@ const WEEK = fixed({
 })
 
 /** Home: one living scene; the baby is the brightest thing in it. */
-const HOME = fixed({ id: 'home', ghost: 0.24, focus: ['fetus'], camera: TORSO })
+const HOME = fixed({ id: 'home', ghost: 0.2, focus: ['fetus'], camera: TORSO })
 
 /** Following a meal: the gut in front, everything else faint. */
 const HOME_PLATE = fixed({
@@ -55,11 +55,12 @@ const HOME_PLATE = fixed({
   camera: { target: [0.1, -0.9, 0.2], dir: [0.35, 0.1, 1], distance: 13 },
 })
 
-/** "Where do you feel it?": the torso, front enough that every region shows. */
+/** "Where do you feel it?": the torso from the side and front, so the back, the belly, the chest and
+ *  the bladder each have their own place on screen. */
 const HOME_BODY = fixed({
   id: 'home:body',
   ghost: 0.2,
-  camera: { target: [0, -0.85, 0], dir: [0.4, 0.06, 1], distance: 14 },
+  camera: { target: [0, -1.1, 0], dir: [0.95, 0.06, 0.85], distance: 17 },
 })
 
 /** The baby close-up: the uterus wall goes almost clear, the hull fades. */
