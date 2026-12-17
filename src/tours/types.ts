@@ -45,7 +45,18 @@ export interface TourStep {
   /** id of a microscopic scene to show instead of the body */
   micro?: string
   effects: EffectSpec[]
+
+  // --- Inside Nine journeys (generated tours); the legacy tours leave these out --------------------
+  /** what the caption is: a meal stop's sentence, the ending, a question's beat, or when to call */
+  role?: StepRole
+  /** the short line the journey bar shows while the journey plays (E's glance, filled); absent: the title alone */
+  glance?: L10n
+  /** present: show the caption in full as soon as the step starts and keep it until the user dismisses it */
+  hold?: true
 }
+
+/** The kinds of journey caption (BUILD_PLAN 5.6, DECISIONS L-016). */
+export type StepRole = 'stop' | 'ending' | 'beat' | 'whenToCall'
 
 export interface TimelineStage {
   label: L10n
