@@ -352,6 +352,14 @@ export interface StopContent {
   caption: Fact
   /** used instead of `caption` before week 12, where the early placenta works differently (E decides, with sources) */
   early?: Fact
+  /**
+   * Shown while the journey plays: at most 8 words, readable in the ~2 s a stop is on screen. It says
+   * no more than `caption` (the full caption shows on pause or tap) and shares its sources and review
+   * status. May contain {fromFood}.
+   */
+  glance?: L10n
+  /** the glance for `early`, under the same rules; present only when `early` is */
+  earlyGlance?: L10n
 }
 
 export interface GateFact {
