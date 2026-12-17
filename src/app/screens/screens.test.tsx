@@ -14,7 +14,8 @@ import { BODY_REGIONS, KEY_WEEKS, PLATE_FOODS } from '../../shared/types'
 import { actions, HOME, PLATE, WEEK_STEP } from '../flow'
 import { APP_UI, fmt, REGION_NAME, t } from '../i18n'
 import { isAboutBaby, questionsFor } from '../regions'
-import { isOpen } from '../systemBack'
+import { GATE_TOUR_ID, openPlacentaGate } from '../../gate'
+import { closeTop, isOpen, startSystemBack } from '../systemBack'
 import { JourneyBar } from '../ui/JourneyBar'
 import { WeekScrubber } from '../ui/WeekScrubber'
 import { BodyCard, SafetyCard } from './Cards'
@@ -202,6 +203,23 @@ describe('one idea per screen (about 40 words: title plus caption)', () => {
 })
 
 describe('the system back gesture', () => {
+  it('leaves Escape to the placenta gate, and hands it an Escape on back', () => {
+    const stop = startSystemBack()
+    openPlacentaGate()
+    expect(useApp.getState().tour.id).toBe(GATE_TOUR_ID)
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    // the shell did not close the gate from outside (its overlay closes itself)
+    expect(useApp.getState().tour.id).toBe(GATE_TOUR_ID)
+    const seen: string[] = []
+    const spy = (e: KeyboardEvent) => seen.push(e.key)
+    window.addEventListener('keydown', spy)
+    closeTop()
+    window.removeEventListener('keydown', spy)
+    expect(seen).toEqual(['Escape'])
+    useApp.getState().exitTour()
+    stop()
+  })
+
   it('knows when something is open above the root of the flow', () => {
     const tour = { id: null, step: 0, playing: false, speed: 1, epoch: 0 }
     expect(isOpen({ flow: HOME, tour })).toBe(false)

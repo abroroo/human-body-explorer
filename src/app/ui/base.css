@@ -323,14 +323,6 @@
   pointer-events: none;
 }
 
-/* the way out of the placenta gate (D draws the tray) */
-.app-gate-close {
-  position: absolute;
-  z-index: var(--layer-chrome);
-  top: calc(env(safe-area-inset-top) + var(--space-md));
-  left: calc(env(safe-area-inset-left) + var(--space-lg));
-}
-
 /* an app update is ready (PWA, registerType: prompt) */
 .app-update {
   position: absolute;

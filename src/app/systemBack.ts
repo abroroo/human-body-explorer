@@ -4,6 +4,7 @@
  * is open; it is derived from the flow and the tour each time, never stored as a second state.
  */
 import { useApp } from '../core/store'
+import { GATE_TOUR_ID } from '../gate'
 import { actions } from './flow'
 
 type Snapshot = ReturnType<typeof useApp.getState>
@@ -12,10 +13,15 @@ type Snapshot = ReturnType<typeof useApp.getState>
 export const isOpen = (s: Pick<Snapshot, 'flow' | 'tour'>) =>
   !!s.tour.id || s.flow.kind === 'settings' || (s.flow.kind === 'home' && s.flow.card.kind !== 'none')
 
-/** Closes the top-most open thing: the tour, else the card or settings. */
+/**
+ * Closes the top-most open thing: the tour, else the card or settings. The placenta gate closes
+ * itself (workstream D: it resets its own state and plays its own cue) on Escape, so the back
+ * gesture hands it an Escape rather than closing it from outside.
+ */
 export function closeTop() {
   const s = useApp.getState()
-  if (s.tour.id) actions.closeTour()
+  if (s.tour.id === GATE_TOUR_ID) window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+  else if (s.tour.id) actions.closeTour()
   else if (s.flow.kind === 'settings') actions.closeSettings()
   else if (s.flow.kind === 'home' && s.flow.card.kind !== 'none') actions.closeCard()
 }
@@ -49,6 +55,8 @@ export function startSystemBack(): () => void {
 
   const onKey = (e: KeyboardEvent) => {
     if (e.key !== 'Escape' || e.defaultPrevented) return
+    // the gate handles its own Escape (a drag in progress first, then closing)
+    if (useApp.getState().tour.id === GATE_TOUR_ID) return
     if (isOpen(useApp.getState())) {
       e.preventDefault()
       closeTop()
