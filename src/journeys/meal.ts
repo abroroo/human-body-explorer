@@ -16,7 +16,7 @@ import { JOURNEY_UI } from './i18n'
 import { FLOW, journeyWeek, mealJourneyId, type BabyTarget } from './ids'
 import { AWAY_FROM_BABY, BLOOD_RICH, LYMPH_COLOR, LYMPH_LABEL, LYMPH_LABEL_AT, PREGNANCY_CONTEXT, VILLUS_CENTRE, VILLUS_MAG, VILLUS_VIEW } from './look'
 import { colorsOf, isEarly, onRoute, type Ending } from './routes'
-import { adaptEffect, type JourneyCueSpec, type JourneyFlowSpec, type JourneyVesselsSpec, type JourneyVillusSpec } from './specs'
+import { adaptEffect, type JourneyCueSpec, type JourneyFlowSpec, type JourneyStep, type JourneyVesselsSpec, type JourneyVillusSpec } from './specs'
 
 /**
  * The meal journey generator: a food and a week in, a Journey (a Tour with stop markers) out,
@@ -324,6 +324,8 @@ export interface MealInputs {
   week: number
   /** E's sentence for a stop at a week (content: stopCaption); undefined when the content has none */
   caption: (id: JourneyStopId, week: number) => Fact | undefined
+  /** E's short line for a stop at the same week, shown while playing (content: stopGlance) */
+  glance: (id: JourneyStopId, week: number) => L10n | undefined
   /** E's ending for this food and week (content: journeyEnding) */
   ending: Ending
   /** stop titles (content: JOURNEY_STOPS) */
@@ -333,7 +335,7 @@ export interface MealInputs {
 const EMPTY: L10n = { en: '', ru: '' }
 
 /** Pure: a meal journey from data. buildMealJourney() feeds it E's content and lookups. */
-export function composeMealJourney({ food, week: rawWeek, caption, ending, stops }: MealInputs): Journey {
+export function composeMealJourney({ food, week: rawWeek, caption, glance, ending, stops }: MealInputs): Journey {
   const week = journeyWeek(rawWeek)
   const substances = [...food.journey]
   const ctx: MealContext = {
@@ -349,18 +351,21 @@ export function composeMealJourney({ food, week: rawWeek, caption, ending, stops
   const fill = (f: Fact | undefined) => (f ? fillL10n(f.text, { fromFood: food.fromFood }) : EMPTY)
   const endingText = fill(ending.fact)
 
-  // the stops that apply, each with its steps and its sentence
+  // the stops that apply, each with its steps, its sentence and its short line (the same week for both)
   const planned = JOURNEY_STOP_IDS.flatMap((id) => {
     const drafts = STOP_RECIPES[id].steps(ctx)
-    return drafts?.length ? [{ id, drafts, sentence: fill(caption(id, week)) }] : []
+    const line = glance(id, week)
+    return drafts?.length ? [{ id, drafts, sentence: fill(caption(id, week)), glance: line && fillL10n(line, { fromFood: food.fromFood }) }] : []
   })
   const drafts = planned.flatMap((p, i) =>
     p.drafts.map((d, k) => {
-      const last = i === planned.length - 1 && k === p.drafts.length - 1
-      // the ending is the last step's sentence (BUILD_PLAN 5.6)
-      const text = last ? endingText : p.sentence
-      const weight = (d.weight ?? 1) * (STOP_RECIPES[p.id].weight / p.drafts.reduce((a, x) => a + (x.weight ?? 1), 0)) + WORD_WEIGHT * wordCount(text.en)
-      return { stop: p.id, first: k === 0, draft: d, text, weight }
+      // the ending is the last step's sentence (BUILD_PLAN 5.6), in full and held: it has no glance
+      const ending = i === planned.length - 1 && k === p.drafts.length - 1
+      const text = ending ? endingText : p.sentence
+      // time goes by what is read while playing: the glance (or the title alone), the ending in full
+      const read = ending ? text.en : (p.glance?.en ?? '')
+      const weight = (d.weight ?? 1) * (STOP_RECIPES[p.id].weight / p.drafts.reduce((a, x) => a + (x.weight ?? 1), 0)) + WORD_WEIGHT * wordCount(read)
+      return { stop: p.id, first: k === 0, draft: d, text, glance: ending ? undefined : p.glance, ending, weight }
     }),
   )
 
@@ -368,7 +373,7 @@ export function composeMealJourney({ food, week: rawWeek, caption, ending, stops
   const total = drafts.reduce((a, d) => a + d.weight, 0)
   const markers: Journey['stops'] = []
   const lastStop = planned.length - 1
-  const steps: TourStep[] = drafts.map(({ stop, first, draft, text, weight }, i) => {
+  const steps: JourneyStep[] = drafts.map(({ stop, first, draft, text, glance: line, ending: isEnding, weight }, i) => {
     if (first) markers.push({ id: stop, step: i })
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const { weight: _w, ...step } = draft
@@ -379,7 +384,16 @@ export function composeMealJourney({ food, week: rawWeek, caption, ending, stops
         : first
           ? { type: 'journey:cue', cue: 'stop', progress: lastStop > 0 ? round((markers.length - 1) / lastStop) : 0 }
           : null
-    return { ...step, title: stops[stop].title, caption: text, duration: round((MEAL_SECONDS * weight) / total), effects: cue ? [...step.effects, cue] : step.effects }
+    return {
+      ...step,
+      title: stops[stop].title,
+      caption: text,
+      role: isEnding ? 'ending' : 'stop',
+      ...(line ? { glance: line } : {}),
+      ...(isEnding ? { hold: true as const } : {}),
+      duration: round((MEAL_SECONDS * weight) / total),
+      effects: cue ? [...step.effects, cue] : step.effects,
+    }
   })
   const sum = steps.reduce((a, s) => a + s.duration, 0)
   steps[steps.length - 1].duration = round(steps[steps.length - 1].duration + MEAL_SECONDS - sum)

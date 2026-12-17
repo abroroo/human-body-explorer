@@ -163,6 +163,20 @@ Format: `docs/DECISIONS.md`. Code: `src/journeys/`.
 - Alternatives: the whole double circulation (C-002's first version), which is tour 4's subject.
 - Medical claims: none of C's own.
 
+## C-014 · Each step carries its glance line; the ending is held
+- Date: 2026-12-18 · Owner: C · Status: accepted
+- Decision: every step of a meal journey carries `role`, the full `caption` (E's `stopCaption`)
+  and, when E has one, `glance` (E's `stopGlance` for the same week, filled with `fillL10n`, so the
+  early variant goes with the early caption). The last step is the ending: the full
+  `journeyEnding` sentence, no glance, `hold: true`. Step time is shared by what is read while
+  playing (the glance, or the title alone; the ending in full). These fields ride on the step as
+  `JourneyStep` (`specs.ts`, read with `journeyStep()`), since `TourStep` is frozen.
+- Why: L-016 (a glance while playing, the full sentence on pause, the ending held until dismissed);
+  A renders, C only passes E's text through.
+- State added: none (A derives which text to show from the engine's `playing`).
+- Change request (lead): add `glance`, `role` and `hold` to `TourStep`.
+- Medical claims: none of C's own; the glance lines are E's.
+
 ## Route simplifications (for the clinical and anatomy reviews)
 
 - The lymph vessels (intestinal trunks, cisterna chyli, thoracic duct, its arch into the left
