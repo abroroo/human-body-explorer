@@ -1,0 +1,136 @@
+.app-journey {
+  position: absolute;
+  left: var(--space-sm);
+  right: var(--space-sm);
+  bottom: calc(env(safe-area-inset-bottom) + var(--space-sm));
+  padding: var(--space-md) var(--space-lg) var(--space-lg);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+.app-journey-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  margin-right: calc(var(--space-sm) * -1);
+}
+.app-journey-head .app-eyebrow {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.app-journey-head .app-icon-btn {
+  background: transparent;
+  border-color: transparent;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.app-journey-play {
+  color: var(--color-text);
+}
+.app-journey-close {
+  color: var(--color-text-muted);
+}
+
+/* the stops: one segment each, filling as the journey moves; the whole strip is the control */
+.app-journey-track {
+  display: flex;
+  gap: 3px;
+  margin: 0;
+  padding: 16px 0;
+  margin: calc(var(--space-md) * -1) 0 calc(var(--space-xs) * -1);
+  list-style: none;
+  touch-action: none;
+  cursor: pointer;
+  border-radius: var(--radius-sm);
+}
+.app-journey-track li {
+  position: relative;
+  flex: 1;
+  height: 4px;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--color-text) 14%, transparent);
+  overflow: hidden;
+  transition: height var(--dur-quick) var(--ease-standard);
+}
+.app-journey-track li.on {
+  height: 6px;
+  margin-top: -1px;
+}
+.app-journey-track li span {
+  position: absolute;
+  inset: 0;
+  transform-origin: left center;
+  transform: scaleX(0);
+  background: var(--color-baby);
+}
+.app-journey-track:focus-visible {
+  outline-offset: 0;
+}
+
+.app-journey-text {
+  min-height: calc(var(--type-lead-size) * var(--type-lead-line) * 2 + var(--type-title-size) * var(--type-title-line));
+}
+.app-journey-title {
+  margin: 0 0 var(--space-xs);
+  font-size: var(--type-title-size);
+  line-height: var(--type-title-line);
+  font-weight: var(--type-title-weight);
+  letter-spacing: -0.01em;
+}
+
+.app-journey-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs) var(--space-lg);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--type-caption-size);
+  color: var(--color-text-muted);
+}
+.app-journey-legend i {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: var(--space-sm);
+  border-radius: 50%;
+  vertical-align: 0;
+}
+
+.app-journey-actions {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  margin-top: var(--space-xs);
+}
+.app-journey-actions .app-btn--quiet {
+  padding: 0 var(--space-md);
+  margin-left: calc(var(--space-md) * -1);
+}
+.app-journey-next {
+  flex: 1;
+  max-width: 260px;
+}
+
+@media (min-width: 900px) {
+  .app-journey {
+    left: 50%;
+    right: auto;
+    width: 560px;
+    transform: translateX(-50%);
+    bottom: var(--space-xl);
+  }
+  .app-journey.app-enter {
+    animation-name: app-journey-in;
+  }
+  @keyframes app-journey-in {
+    from {
+      opacity: 0;
+      transform: translate(-50%, var(--space-lg));
+    }
+  }
+}

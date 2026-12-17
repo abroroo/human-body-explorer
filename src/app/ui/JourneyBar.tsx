@@ -1,0 +1,196 @@
+import { useEffect, useMemo, useRef } from 'react'
+import { JOURNEY_STOPS } from '../../content'
+import { fx } from '../../core/fx'
+import { useApp } from '../../core/store'
+import { tr, type L10n } from '../../core/types'
+import type { Flow, Journey } from '../../shared/types'
+import { isTourDone } from '../../tours'
+import { actions } from '../flow'
+import { APP_UI, fmt } from '../i18n'
+import { Icon } from './Icon'
+import './journey.css'
+
+interface Marker {
+  step: number
+  title: L10n
+}
+
+/** Stop markers from journey.stops; a journey without stops (a body question) marks each beat. */
+export function journeyMarkers(j: Journey): Marker[] {
+  if (j.stops.length) return j.stops.map((s) => ({ step: s.step, title: JOURNEY_STOPS[s.id].title }))
+  return j.steps.map((s, i) => ({ step: i, title: s.title }))
+}
+
+/** Index of the marker a step belongs to. */
+export const markerAt = (markers: Marker[], step: number) => {
+  let m = 0
+  markers.forEach((x, i) => {
+    if (x.step <= step) m = i
+  })
+  return m
+}
+
+/**
+ * The bar of a meal journey or a body question: where we are (stop markers, tap or drag to jump),
+ * the one sentence of this step, pause, close. When the journey has played to the end it offers
+ * what comes next. The caption is a live region, so the journey reads aloud step by step.
+ */
+export function JourneyBar({ journey, flow }: { journey: Journey; flow: Flow }) {
+  const lang = useApp((s) => s.lang)
+  const stepIndex = useApp((s) => s.tour.step)
+  const playing = useApp((s) => s.tour.playing)
+  const step = journey.steps[stepIndex] ?? journey.steps[0]
+  const markers = useMemo(() => journeyMarkers(journey), [journey])
+  const current = markerAt(markers, stepIndex)
+  const done = isTourDone()
+  const firstRun = flow.kind === 'onboarding'
+  const fills = useRef<(HTMLSpanElement | null)[]>([])
+  const track = useRef<HTMLOListElement>(null)
+  const dragId = useRef(-1)
+
+  // progress inside the current stop, every frame (a progress bar: linear by nature)
+  useEffect(() => {
+    let raf = 0
+    const tick = () => {
+      const s = useApp.getState().tour.step
+      const at = markerAt(markers, s)
+      const from = markers[at].step
+      const to = at + 1 < markers.length ? markers[at + 1].step : journey.steps.length
+      const inStep = Math.min(1, fx.clock.t / Math.max(0.001, fx.clock.duration))
+      const k = (s - from + inStep) / Math.max(1, to - from)
+      fills.current.forEach((el, i) => {
+        if (el) el.style.transform = `scaleX(${i < at ? 1 : i > at ? 0 : Math.min(1, k).toFixed(4)})`
+      })
+      raf = requestAnimationFrame(tick)
+    }
+    raf = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(raf)
+  }, [journey, markers])
+
+  const goTo = (i: number) => {
+    const m = markers[Math.max(0, Math.min(markers.length - 1, i))]
+    const app = useApp.getState()
+    if (m.step !== app.tour.step) app.setStep(m.step)
+    if (!app.tour.playing) app.setPlaying(true)
+  }
+
+  const markerFromX = (x: number) => {
+    const r = track.current!.getBoundingClientRect()
+    return Math.floor(((x - r.left) / Math.max(1, r.width)) * markers.length)
+  }
+
+  const togglePlay = () => {
+    const app = useApp.getState()
+    if (isTourDone()) app.startTour(journey.id)
+    else app.setPlaying(!app.tour.playing)
+  }
+
+  // keyboard: space plays and pauses, arrows move between stops (Escape closes: the shell)
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement | null
+      if (t && (t.tagName === 'INPUT' || t.getAttribute('role') === 'slider')) return
+      if (e.key === ' ') {
+        e.preventDefault()
+        togglePlay()
+      }
+      if (e.key === 'ArrowRight') goTo(markerAt(markers, useApp.getState().tour.step) + 1)
+      if (e.key === 'ArrowLeft') goTo(markerAt(markers, useApp.getState().tour.step) - 1)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  })
+
+  const position = fmt(tr(APP_UI.stopOf, lang), { n: current + 1, total: markers.length })
+  return (
+    <section className="app-journey app-panel app-enter" data-avoid="" aria-label={tr(journey.title, lang)}>
+      <header className="app-journey-head">
+        <p className="app-eyebrow">
+          {tr(journey.title, lang)} <span className="app-num">· {position}</span>
+        </p>
+        {!done && (
+          <button className="app-icon-btn app-journey-play" onClick={togglePlay} aria-label={tr(playing ? APP_UI.pause : APP_UI.play, lang)}>
+            <Icon name={playing ? 'pause' : 'play'} />
+          </button>
+        )}
+        <button className="app-icon-btn app-journey-close" onClick={actions.closeTour} aria-label={tr(APP_UI.closeJourney, lang)}>
+          <Icon name="close" />
+        </button>
+      </header>
+
+      <ol
+        ref={track}
+        className="app-journey-track"
+        role="slider"
+        tabIndex={0}
+        aria-label={tr(APP_UI.stops, lang)}
+        aria-valuemin={1}
+        aria-valuemax={markers.length}
+        aria-valuenow={current + 1}
+        aria-valuetext={`${tr(markers[current].title, lang)}, ${position}`}
+        onKeyDown={(e) => {
+          const d = e.key === 'ArrowRight' || e.key === 'ArrowUp' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowDown' ? -1 : 0
+          if (!d) return
+          e.preventDefault()
+          goTo(current + d)
+        }}
+        onPointerDown={(e) => {
+          e.currentTarget.setPointerCapture(e.pointerId)
+          dragId.current = e.pointerId
+          goTo(markerFromX(e.clientX))
+        }}
+        onPointerMove={(e) => {
+          if (e.pointerId !== dragId.current) return
+          const i = markerFromX(e.clientX)
+          if (i !== markerAt(markers, useApp.getState().tour.step)) goTo(i)
+        }}
+        onPointerUp={() => (dragId.current = -1)}
+        onPointerCancel={() => (dragId.current = -1)}
+      >
+        {markers.map((m, i) => (
+          <li key={i} className={i === current ? 'on' : i < current ? 'past' : ''} title={tr(m.title, lang)}>
+            <span ref={(el) => void (fills.current[i] = el)} />
+          </li>
+        ))}
+      </ol>
+
+      <div className="app-journey-text" aria-live="polite">
+        <h2 className="app-journey-title">{tr(step.title, lang)}</h2>
+        <p className="app-lead">{tr(step.caption, lang)}</p>
+      </div>
+
+      {journey.legend && journey.legend.length > 0 && (
+        <ul className="app-journey-legend" aria-hidden="true">
+          {journey.legend.map((l, i) => (
+            <li key={i}>
+              <i style={{ background: l.color }} />
+              {tr(l.label, lang)}
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {done && (
+        <div className="app-journey-actions app-enter">
+          <button className="app-btn app-btn--quiet" onClick={togglePlay}>
+            <Icon name="replay" />
+            {tr(APP_UI.replay, lang)}
+          </button>
+          {firstRun ? (
+            <button className="app-btn app-btn--primary app-journey-next" onClick={actions.closeTour}>
+              {tr(APP_UI.nextYourWeek, lang)}
+            </button>
+          ) : journey.kind === 'meal' ? (
+            <button className="app-btn app-btn--primary app-journey-next" onClick={actions.openGate}>
+              {tr(APP_UI.whatCrosses, lang)}
+            </button>
+          ) : (
+            <button className="app-btn app-btn--primary app-journey-next" onClick={actions.closeTour}>
+              {tr(APP_UI.done, lang)}
+            </button>
+          )}
+        </div>
+      )}
+    </section>
+  )
+}
