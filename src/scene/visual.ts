@@ -1,8 +1,8 @@
 import { scenePreset } from '../app/presets'
 import type { useApp } from '../core/store'
 import type { SystemId } from '../core/types'
-import { getSceneWeek } from '../shared/selectors'
-import type { ScenePreset } from '../shared/types'
+import { getSceneMode, getSceneWeek } from '../shared/selectors'
+import { PREGNANCY_PART_IDS, type Flow, type SceneMode, type ScenePreset } from '../shared/types'
 import type { TourStep } from '../tours/types'
 import type { OrganDef } from '../systems/types'
 
@@ -22,12 +22,42 @@ const HIDDEN: Readonly<OrganVisual> = { visible: false, opacity: 0, highlight: 0
 const NEUTRAL: ScenePreset = { id: 'neutral' }
 
 /**
+ * A's scenePreset with the scene mode as a third argument. A function that declares only (flow,
+ * week) still fits this type, so A can start reading `mode` whenever it is ready.
+ */
+const presetFor: (flow: Flow, week: number, mode: SceneMode) => ScenePreset | null = scenePreset
+
+const isPart = (id: string) => (PREGNANCY_PART_IDS as readonly string[]).includes(id)
+
+/** Label or target ids without the pregnancy parts (body mode). */
+export const withoutParts = (ids: string[] | undefined) => ids?.filter((id) => !isPart(id))
+
+const stripped = new WeakMap<ScenePreset, ScenePreset>()
+
+/**
+ * The same preset without any pregnancy part in show, focus, labels or xray (body mode). Memoized
+ * per preset object, so a memoized preset stays one object per frame.
+ */
+export function withoutPregnancyParts(p: ScenePreset): ScenePreset {
+  let out = stripped.get(p)
+  if (!out) {
+    const xray = p.xray && Object.fromEntries(Object.entries(p.xray).filter(([id]) => !isPart(id)))
+    out = { ...p, show: withoutParts(p.show), focus: withoutParts(p.focus), labels: withoutParts(p.labels), xray }
+    stripped.set(p, out)
+  }
+  return out
+}
+
+/**
  * The scene preset in force, derived (never stored): none while a tour plays (its step rules) or in
- * the legacy explorer (its own rules); otherwise A's preset for the flow at the scene week.
+ * the legacy explorer (its own rules); otherwise A's preset for the flow at the scene week. While
+ * week content is paused (scene mode 'body') no pregnancy part survives in it, whatever A returns.
  */
 export function activePreset(s: AppSnapshot): ScenePreset | null {
   if (s.tour.id || s.flow.kind === 'explore') return null
-  return scenePreset(s.flow, getSceneWeek()) ?? NEUTRAL
+  const mode = getSceneMode()
+  const p = presetFor(s.flow, getSceneWeek(), mode) ?? NEUTRAL
+  return mode === 'body' ? withoutPregnancyParts(p) : p
 }
 
 /** `system` null = not filtered by step.systems (pregnancy parts). */
@@ -69,11 +99,13 @@ export function organVisual(o: OrganDef, s: AppSnapshot, step: TourStep | null):
 
 /**
  * Inside Nine: how a pregnancy part (uterus, placenta, cord, fetus, ...; workstream B) should look.
- * Same rules as organs, except that `systems` is ignored; hidden in the legacy explorer.
+ * Same rules as organs, except that `systems` is ignored; hidden in the legacy explorer and while
+ * week content is paused.
  * Never pickable: taps on the baby go to the shell's hotspots.
  */
 export function partVisual(id: string, base: number, s: AppSnapshot, step: TourStep | null): OrganVisual {
-  if (s.flow.kind === 'explore') return { ...HIDDEN }
+  // the legacy explorer is not pregnant, and nothing of the pregnancy shows while week content is paused
+  if (s.flow.kind === 'explore' || getSceneMode() === 'body') return { ...HIDDEN }
   const spec = step ?? activePreset(s)
   const v = spec ? specVisual(id, null, base, spec) : { visible: true, opacity: base, highlight: 0, pickable: false }
   v.pickable = false

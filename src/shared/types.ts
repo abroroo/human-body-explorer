@@ -165,6 +165,15 @@ export type AppView =
 /** Rendering tier. Starts from device hints, can only go down during a session (A's frame monitor). */
 export type QualityTier = 'high' | 'low'
 
+/**
+ * What the 3D body shows. Derived from `ProfileData.paused` and the scene week
+ * (shared/selectors.ts getScene), never stored: the pregnancy at a week, or the body without it
+ * while week content is paused (spec: Risks, "pause or stop"). The legacy explorer stays the
+ * flow's business (`flow.kind === 'explore'`).
+ */
+export type SceneView = { mode: 'pregnancy'; week: number } | { mode: 'body' }
+export type SceneMode = SceneView['mode']
+
 /** Loading of the anatomy model. Derived from core/model.ts and useApp.ready (selectors.ts), never stored. */
 export type LoadStatus = { kind: 'loading'; received: number; total: number } | { kind: 'ready' } | { kind: 'error'; message: string }
 

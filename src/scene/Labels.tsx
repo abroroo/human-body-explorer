@@ -7,7 +7,8 @@ import { useApp } from '../core/store'
 import { ORGAN_BY_ID, ORGANS } from '../systems/registry'
 import { activeStep } from '../tours'
 import { microAnchors } from '../micro/common'
-import { activePreset } from './visual'
+import { getSceneMode } from '../shared/selectors'
+import { activePreset, withoutParts } from './visual'
 
 const v = new THREE.Vector3()
 const tmpT = new THREE.Vector3()
@@ -38,6 +39,8 @@ export function Labels() {
           organMeshes(o.id).some((m) => m.visible && (m.material as THREE.Material).opacity > 0.3),
       ).map((o) => o.id)
     }
+    // while week content is paused no pregnancy part is drawn, so none is labelled
+    if (getSceneMode() === 'body') ids = withoutParts(ids) ?? []
 
     const prev = useLabelIds.getState().ids
     if (prev.length !== ids.length || prev.some((p, i) => p !== ids[i])) useLabelIds.getState().set(ids)

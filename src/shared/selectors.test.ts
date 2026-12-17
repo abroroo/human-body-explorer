@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { useApp } from '../core/store'
 import { useProfile } from './profile'
-import { appView, getSceneWeek, loadStatus, userAge } from './selectors'
+import { appView, getScene, getSceneMode, getSceneWeek, loadStatus, sceneView, userAge } from './selectors'
 import { DEFAULT_WEEK } from './week'
 
 describe('derived state', () => {
@@ -34,5 +34,24 @@ describe('derived state', () => {
     expect(loadStatus({ received: 5, total: 10, error: null }, false)).toEqual({ kind: 'loading', received: 5, total: 10 })
     expect(loadStatus({ received: 10, total: 10, error: null }, true)).toEqual({ kind: 'ready' })
     expect(loadStatus({ received: 1, total: 10, error: 'HTTP 404' }, false)).toEqual({ kind: 'error', message: 'HTTP 404' })
+  })
+
+  it('shows no pregnancy while week content is paused, and the current week again on resume', () => {
+    const app = useApp.getState()
+    app.setToday('2026-12-17')
+    app.setScrubWeek(null)
+    useProfile.getState().reset()
+    useProfile.getState().setDueDate('2027-05-06', 'drag')
+    expect(getScene()).toEqual({ mode: 'pregnancy', week: 20 })
+    expect(getScene()).toBe(getScene())
+    useProfile.getState().setPaused(true)
+    expect(getScene()).toEqual({ mode: 'body' })
+    expect(getSceneMode()).toBe('body')
+    // the week keeps moving underneath (it is derived): resuming later shows the week of that day
+    app.setToday('2027-01-14')
+    useProfile.getState().setPaused(false)
+    expect(getScene()).toEqual({ mode: 'pregnancy', week: 24 })
+    expect(sceneView(true, 30)).toEqual({ mode: 'body' })
+    useProfile.getState().reset()
   })
 })

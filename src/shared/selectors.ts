@@ -10,7 +10,7 @@ import { useModelProgress } from '../core/model'
 import { useApp } from '../core/store'
 import { TOUR_BY_ID } from '../tours'
 import { useProfile } from './profile'
-import { isJourney, type AppView, type Flow, type LoadStatus } from './types'
+import { isJourney, type AppView, type Flow, type LoadStatus, type SceneMode, type SceneView } from './types'
 import { gestationalAge, parseIsoDate, sceneWeek, type GestationalAge } from './week'
 
 // --- scene week ----------------------------------------------------------------------------------
@@ -32,6 +32,36 @@ export function useSceneWeek(): number {
   const due = useProfile((s) => s.dueDate)
   return sceneWeek(scrub, due, today)
 }
+
+// --- what the body shows -------------------------------------------------------------------------
+
+/** Pure: the pregnancy at the scene week, or the body without it while week content is paused. */
+export const sceneView = (paused: boolean, week: number): SceneView => (paused ? { mode: 'body' } : { mode: 'pregnancy', week })
+
+export const sceneMode = (paused: boolean): SceneMode => (paused ? 'body' : 'pregnancy')
+
+let lastScene: { paused: boolean; week: number; value: SceneView } | null = null
+
+/**
+ * What the 3D body shows now; the same object while nothing changes (cheap in useFrame). Anything
+ * that draws or frames the pregnancy reads this, so a paused profile can never show one.
+ */
+export function getScene(): SceneView {
+  const paused = useProfile.getState().paused
+  const week = getSceneWeek()
+  if (!lastScene || lastScene.paused !== paused || lastScene.week !== week) lastScene = { paused, week, value: sceneView(paused, week) }
+  return lastScene.value
+}
+
+export const getSceneMode = (): SceneMode => sceneMode(useProfile.getState().paused)
+
+export function useScene(): SceneView {
+  const paused = useProfile((s) => s.paused)
+  const week = useSceneWeek()
+  return sceneView(paused, week)
+}
+
+export const useSceneMode = (): SceneMode => sceneMode(useProfile((s) => s.paused))
 
 /** The user's own gestational age today; null for guests and before a week is set. */
 export function userAge(dueDate: string | null, today: string): GestationalAge | null {
