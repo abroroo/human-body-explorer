@@ -172,7 +172,7 @@ export function buildPregnancyScene(quality: MeshQuality): PregnancyScene {
   })
 
   // --- the baby ---------------------------------------------------------------------------------
-  const fetusMat = track(createFetusMaterial())
+  const fetusMat = track(createFetusMaterial({ detailed: high }))
   const fu = fetusMat.userData.uniforms as FetusUniforms
   // depth pre-pass twin: when a step holds the baby translucent, only its nearest surface is blended
   const fetusDepthMat = track(createFetusMaterial({ uniforms: fu, depthOnly: true }))

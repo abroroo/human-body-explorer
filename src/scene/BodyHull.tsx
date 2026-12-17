@@ -66,6 +66,13 @@ export function BodyHull() {
     syncLive()
     const { mesh, mat, geo, target, shown } = hull
     const u = mat.uniforms
+    // quality 'low': no form shading (cheaper fragments)
+    const detailed = useApp.getState().quality !== 'low'
+    if (detailed !== ('DETAILED' in mat.defines)) {
+      if (detailed) mat.defines.DETAILED = ''
+      else delete mat.defines.DETAILED
+      mat.needsUpdate = true
+    }
     // which outline: the explorer's original, a woman's with a flat belly (paused), or the week's
     const shape = hullShape(!live.drawn, live.active ? 'pregnancy' : 'body', live.week)
     let i = -1, j = -1, t = 0
