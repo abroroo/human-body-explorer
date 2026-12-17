@@ -321,3 +321,22 @@ first entry).
 - Alternatives: test with the gaps listed as known issues (rejected: the harm happens during the
   test itself).
 - Medical claims: none.
+
+## L-024 · Meal-journey glance lines at a few key stops, each with its full reading time
+- Date: 2026-12-18 · Owner: lead (decision), C (implementation) · Status: default, awaiting owner
+- Problem: measured on the merged code, the fixed 24 s meal journey squeezes every step, so an
+  8-word glance line (L-016) is on screen for 1.6 to 2.4 s, against the 3 s or more it needs to be
+  read.
+- Default taken: show a glance at about five key stops, chosen by data (a flag in the stop table,
+  not a branch on a stop id), and the stop's title alone everywhere else; each glance that is shown
+  gets its full reading time inside the 24 s, taken from the stops that show only a title.
+- Why: it keeps the spec's 15 to 25 s journey and the first value under 30 s, and every line that
+  appears can actually be read; the full sentence is still one tap away (pause), as in L-016.
+- Options for the owner: (1) let meal journeys run about 35 s (breaks the spec's 15 to 25 s and
+  the 30-second first value); (2) the default; (3) accept that playing is only a glance and
+  pausing is where reading happens (every glance shown, most too briefly to read).
+- State added: none (which stops show a glance is data; the timing is derived from it).
+- Alternatives: see the options.
+- Medical claims: none (the glance lines are E's sourced content; this entry decides only where
+  and how long they show).
+
