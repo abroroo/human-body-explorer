@@ -149,6 +149,17 @@ export const actions = {
     useApp.getState().setFlow(HOME)
   },
 
+  /**
+   * "Pause week content" on or off (settings, and the paused home's way back). Pausing ends a tour
+   * that is playing: nothing about the pregnancy stays on screen.
+   */
+  setWeekContentPaused(paused: boolean) {
+    feedback('tap', 'tap')
+    const app = useApp.getState()
+    if (paused && app.tour.id) app.exitTour()
+    useProfile.getState().setPaused(paused)
+  },
+
   backToNow() {
     feedback('tap', 'tap')
     useApp.getState().setScrubWeek(null)

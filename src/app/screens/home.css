@@ -138,3 +138,19 @@
     transform: none;
   }
 }
+
+/* week content paused: a calm, complete screen around the body at rest */
+.app-wordmark--rest::before {
+  background: var(--color-text-muted);
+  box-shadow: none;
+}
+.app-paused {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  padding: var(--space-xl);
+  border-radius: var(--radius-xl);
+}
+.app-paused .app-btn {
+  margin-top: var(--space-sm);
+}
