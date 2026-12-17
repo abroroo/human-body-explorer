@@ -98,7 +98,7 @@ export const JOURNEY_STOPS: Record<JourneyStopId, StopContent> = {
     early: fact(
       'The placenta is still growing into the wall of the womb. Until about week 12, the yolk sac helps feed the baby.',
       'Плацента ещё врастает в стенку матки. Примерно до 12-й недели питать малыша помогает желточный мешок.',
-      [SRC.nhsWeek8, SRC.nhsWeek12],
+      [SRC.nhsWeek8, SRC.nhsWeek11, SRC.nhsWeek12],
       EARLY_PLACENTA_NOTE,
     ),
   },
@@ -111,10 +111,10 @@ export const JOURNEY_STOPS: Record<JourneyStopId, StopContent> = {
       [SRC.nhsWeek14],
     ),
     early: fact(
-      'The umbilical cord links the baby to the placenta, which is still growing and getting ready to bring nutrients and oxygen.',
-      'Пуповина соединяет малыша с плацентой, которая ещё растёт и готовится доставлять питательные вещества и кислород.',
-      [SRC.nhsWeek8, SRC.nhsWeek10],
-      'Simplified for the early band (weeks 4 to 11): NHS shows the cord forming at 6 weeks and linking the baby to a developing placenta at 10, so in the first weeks of the band there is no cord yet.',
+      "The umbilical cord forms from the baby's own blood vessels and carries what the baby needs from the placenta, which is still forming.",
+      'Пуповина образуется из собственных кровеносных сосудов малыша и доставляет ему всё нужное от плаценты, которая ещё формируется.',
+      [SRC.nhsWeek5, SRC.nhsWeek8, SRC.nhsWeek11],
+      'Sourced (NHS main text): week 5 says a string of the baby\'s own blood vessels "will make up the umbilical cord", which "delivers everything it needs from the placenta", and that the placenta is "being created now"; week 8 says the placenta "is getting ready to provide nutrients and oxygen"; week 11 says it is "about to take over" from the yolk sac. Not sourced: when the cord is complete, so at weeks 4 to 5 of this band it is only starting to form.',
     ),
   },
   baby: {
