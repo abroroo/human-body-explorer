@@ -62,7 +62,7 @@ const FALLBACK = fact(
 const acog = (grams: number) => ({ grams, source: SRC.acogFetalGrowth })
 
 const weight = (w: KeyWeek, wording: string) =>
-  `Weight converted from ACOG "by the end of week ${w}, the fetus ... weighs ${wording}" and rounded; ACOG measures at the end of the week, the NHS during it. The infographic answered 402 to automated fetch, so it was seen only in a search excerpt. Length is checked on the NHS page.`
+  `Weight converted from ACOG "by the end of week ${w}, the fetus ... weighs ${wording}" and rounded; the infographic was confirmed by the independent reviewer on 2026-12-17, not opened by the author. Stays under review because ACOG gives the weight at the end of the week while the NHS length is for the week itself. Length is checked on the NHS page.`
 
 export const WEEKS: Record<KeyWeek, WeekContent> = {
   8: {
