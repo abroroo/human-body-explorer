@@ -1,12 +1,12 @@
 import type { Vec3 } from '../core/types'
 import { pregnancyLayout } from '../pregnancy/layout'
 import { wordCount } from '../shared/text'
-import type { BodyQuestion, BodyRegion, Journey, SceneTargetId } from '../shared/types'
-import type { EffectSpec, TourStep } from '../tours/types'
+import type { BodyQuestion, BodyRegion, Journey, L10n, SceneTargetId } from '../shared/types'
+import type { EffectSpec } from '../tours/types'
 import { FLIGHT_SMOOTH, frameBox, targetBox, unionBoxes, type Box } from './framing'
 import { journeyWeek, questionJourneyId } from './ids'
 import { PREGNANCY_CONTEXT } from './look'
-import { adaptEffect } from './specs'
+import { adaptEffect, type JourneyStep } from './specs'
 
 /**
  * Body-question scenes on the same generator path as meal journeys: a question and a week in, a
@@ -15,9 +15,14 @@ import { adaptEffect } from './specs'
  * the motion that shows a region's mechanism from REGION_MOTION, never from the question's id.
  */
 
-/** Length of a body-question scene at 1x (spec: a 15-second "why"). */
-export const QUESTION_SECONDS = 15
-const WORD_WEIGHT = 0.04
+/**
+ * Pacing of a body question: each beat stays long enough to read its sentence, about 2 s plus
+ * 0.3 s a word (so three beats of 7 to 23 words take about 15 to 25 s). Counted in the language
+ * with more words, so the same journey (whose id carries no language) reads well in both.
+ */
+export const BEAT_PACE = { base: 2, perWord: 0.3 } as const
+const wordsIn = (t: L10n) => Math.max(wordCount(t.en), wordCount(t.ru))
+export const beatSeconds = (t: L10n) => Math.round((BEAT_PACE.base + BEAT_PACE.perWord * wordsIn(t)) * 100) / 100
 const DEFAULT_VIEW: Vec3 = [0.35, 0.12, 1]
 
 interface TargetLook {
@@ -56,7 +61,7 @@ function mergeXray(looks: TargetLook[]) {
   return out
 }
 
-function beatStep(q: BodyQuestion, beat: BodyQuestion['beats'][number], week: number, duration: number): TourStep {
+function beatStep(q: BodyQuestion, beat: BodyQuestion['beats'][number], week: number): JourneyStep {
   const L = pregnancyLayout(week)
   const looks = beat.targets.map((t) => TARGET_LOOKS[t] ?? {})
   const view = looks.find((l) => l.view)?.view ?? DEFAULT_VIEW
@@ -66,7 +71,10 @@ function beatStep(q: BodyQuestion, beat: BodyQuestion['beats'][number], week: nu
   return {
     title: q.label,
     caption: beat.text,
-    duration,
+    role: 'beat',
+    // a beat is paced to be read whole while it plays: its own sentence is its line
+    glance: beat.text,
+    duration: beatSeconds(beat.text),
     camera,
     focus: [...beat.targets],
     labels: [...beat.targets],
@@ -82,12 +90,14 @@ function beatStep(q: BodyQuestion, beat: BodyQuestion['beats'][number], week: nu
 /** Pure: a body-question journey from E's question at a week. */
 export function composeQuestionJourney(q: BodyQuestion, rawWeek: number): Journey {
   const week = journeyWeek(rawWeek)
-  const weights = q.beats.map((b) => 1 + WORD_WEIGHT * wordCount(b.text.en))
-  const total = weights.reduce((a, b) => a + b, 0)
-  const steps = q.beats.map((b, i) => beatStep(q, b, week, Math.round(((QUESTION_SECONDS * weights[i]) / total) * 100) / 100))
-  // rounding goes to the last beat, so the scene lasts exactly QUESTION_SECONDS
-  const last = steps[steps.length - 1]
-  last.duration = Math.round((last.duration + QUESTION_SECONDS - steps.reduce((a, s) => a + s.duration, 0)) * 100) / 100
+  const steps = q.beats.map((b) => beatStep(q, b, week))
+  // when to call the midwife or doctor closes the scene, in full and held until dismissed, over the
+  // last beat's still picture (its motion stops)
+  if (q.whenToCall) {
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    const { glance: _beatLine, ...still } = steps[steps.length - 1]
+    steps.push({ ...still, caption: q.whenToCall.text, role: 'whenToCall', hold: true, duration: beatSeconds(q.whenToCall.text), effects: [] })
+  }
   return {
     id: questionJourneyId(q.id, week),
     kind: 'question',

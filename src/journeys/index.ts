@@ -1,6 +1,6 @@
-import { FOODS, JOURNEY_STOPS, journeyEnding, QUESTIONS, stopCaption, weekContent } from '../content'
+import { FOODS, JOURNEY_STOPS, journeyEnding, QUESTIONS, stopCaption, stopGlance, weekContent } from '../content'
 import { useApp } from '../core/store'
-import { FOOD_IDS, QUESTION_IDS, type Fact, type FoodId, type Journey, type JourneyStopId, type QuestionId } from '../shared/types'
+import { FOOD_IDS, QUESTION_IDS, type Fact, type FoodId, type Journey, type JourneyStopId, type L10n, type QuestionId } from '../shared/types'
 import { WEEK_MAX, WEEK_MIN } from '../shared/week'
 import { registerTour } from '../tours'
 import { journeyWeek } from './ids'
@@ -15,6 +15,7 @@ import type { Ending } from './routes'
  * E's content; the tour registry entry is a memo keyed by the id, which encodes them.
  */
 export { journeyWeek, mealJourneyId, questionJourneyId } from './ids'
+export { journeyStep, type JourneyStep } from './specs'
 
 /** A content lookup that may throw or come back empty for an id it does not know. */
 function safely<T>(lookup: () => T | undefined): T | undefined {
@@ -34,16 +35,17 @@ function endingFor(foodId: FoodId, week: number): Ending {
 }
 
 const captionFor = (id: JourneyStopId, week: number): Fact | undefined => safely(() => stopCaption(id, week))
+const glanceFor = (id: JourneyStopId, week: number): L10n | undefined => safely(() => stopGlance(id, week))
 
 /** A meal journey: plate to baby in about 24 seconds (spec: 15 to 25). */
 export function buildMealJourney(foodId: FoodId, week: number): Journey {
   const food = FOODS[foodId]
   if (!food) throw new Error(`Unknown food ${foodId}`)
   const w = journeyWeek(week)
-  return composeMealJourney({ food, week: w, caption: captionFor, ending: endingFor(foodId, w), stops: JOURNEY_STOPS })
+  return composeMealJourney({ food, week: w, caption: captionFor, glance: glanceFor, ending: endingFor(foodId, w), stops: JOURNEY_STOPS })
 }
 
-/** A body question: a ~15-second scene, one step per beat. */
+/** A body question: one step per beat, each paced by its length, then when to call, held. */
 export function buildQuestionJourney(id: QuestionId, week: number): Journey {
   const q = QUESTIONS[id]
   if (!q) throw new Error(`Unknown question ${id}`)

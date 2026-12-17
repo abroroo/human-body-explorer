@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { FOODS, JOURNEY_STOPS, journeyEnding, stopCaption } from '../content'
+import { FOODS, GLANCE_MAX_WORDS, JOURNEY_STOPS, journeyEnding, stopCaption, stopGlance } from '../content'
 import { SUBSTANCE_INFO } from '../shared/substances'
 import { fillL10n, MAX_WORDS_PER_SCREEN, wordCount } from '../shared/text'
 import { FOOD_IDS, JOURNEY_STOP_IDS, KEY_WEEKS, type Fact, type Food, type Journey, type JourneyStopId, type SubstanceId } from '../shared/types'
 import { EFFECTS } from '../tours/effects'
 import { flow } from '../tours/flows'
 import type { EffectSpec } from '../tours/types'
-import { buildMealJourney, journeyFromId, mealJourneyId } from './index'
+import { buildMealJourney, journeyFromId, journeyStep, mealJourneyId } from './index'
 import { FLOW } from './ids'
 import { composeMealJourney, MEAL_SECONDS, type MealInputs } from './meal'
 import { onRoute, type Ending } from './routes'
@@ -25,7 +25,7 @@ function sentenceFor(id: JourneyStopId, week: number, f: Food) {
   return fillL10n(c!.text, { fromFood: f.fromFood })
 }
 const compose = (f: Food, week: number, over: Partial<MealInputs> = {}) =>
-  composeMealJourney({ food: f, week, caption: stopCaption, ending: { fact: fact('the ending {fromFood}'), babyPart: 'brain' }, stops: JOURNEY_STOPS, ...over })
+  composeMealJourney({ food: f, week, caption: stopCaption, glance: stopGlance, ending: { fact: fact('the ending {fromFood}'), babyPart: 'brain' }, stops: JOURNEY_STOPS, ...over })
 
 /** the steps of one stop */
 function stopSteps(j: Journey, id: JourneyStopId) {
@@ -151,6 +151,59 @@ describe('meal journeys: every food at every week', () => {
   })
 })
 
+describe('glance lines and the held ending (L-016)', () => {
+  it("puts E's short line for each stop beside its full sentence, from the same week", () => {
+    for (const id of FOOD_IDS)
+      for (const w of [8, 11, 12, 24, 40]) {
+        const j = buildMealJourney(id, w)
+        j.stops.forEach((m, i) => {
+          const end = i + 1 < j.stops.length ? j.stops[i + 1].step : j.steps.length
+          for (let k = m.step; k < end; k++) {
+            const step = journeyStep(j, k)!
+            if (step.role === 'ending') continue
+            expect(step.role).toBe('stop')
+            const line = stopGlance(m.id, w)
+            if (!line) expect(step.glance).toBeUndefined()
+            else {
+              expect(step.glance).toEqual(fillL10n(line, { fromFood: FOODS[id].fromFood }))
+              for (const l of LANGS) {
+                expect(step.glance![l]).not.toContain('{fromFood}')
+                expect(wordCount(step.glance![l])).toBeLessThanOrEqual(GLANCE_MAX_WORDS)
+              }
+            }
+            expect(step.hold).toBeUndefined()
+          }
+        })
+      }
+  })
+
+  it('takes the early short line before week 12, where the stop has one', () => {
+    for (const id of JOURNEY_STOP_IDS) {
+      const early = stopGlance(id, 8)
+      const late = stopGlance(id, 24)
+      const j8 = buildMealJourney('oats', 8)
+      const marker = j8.stops.find((m) => m.id === id)
+      if (marker && early) expect(journeyStep(j8, marker.step)!.glance).toEqual(fillL10n(early, { fromFood: FOODS.oats.fromFood }))
+      if (id === 'placenta') expect(early).not.toEqual(late)
+    }
+  })
+
+  it('shows the title alone while playing when a stop has no short line', () => {
+    const j = compose(FOODS.oats, 24, { glance: (id, w) => (id === 'liver' ? undefined : stopGlance(id, w)) })
+    expect(journeyStep(j, j.stops.find((m) => m.id === 'liver')!.step)!.glance).toBeUndefined()
+  })
+
+  it('ends on the full ending, with no short line, held until dismissed', () => {
+    for (const id of FOOD_IDS) {
+      const j = buildMealJourney(id, 32)
+      const last = journeyStep(j, j.steps.length - 1)!
+      expect(last).toMatchObject({ role: 'ending', hold: true, caption: j.ending!.text })
+      expect(last.glance).toBeUndefined()
+      expect(j.steps.filter((s) => (s as typeof last).hold)).toHaveLength(1)
+    }
+  })
+})
+
 describe('the heart stop', () => {
   it('shows the food leaving the heart through the aorta, with only a little faint blood', () => {
     const heart = stopSteps(buildMealJourney('lentils', 24), 'heart')[0]
@@ -162,6 +215,10 @@ describe('the heart stop', () => {
     expect(Number(blood.count)).toBeLessThanOrEqual(60)
     expect(Number(food.count)).toBeGreaterThan(Number(blood.count))
     expect(Number(food.size)).toBeGreaterThan(Number(blood.size))
+    // thin tissue, so it does not tint the food's colours red (choline's pink on the aorta)
+    expect(heart.xray!.heart).toBeLessThanOrEqual(0.15)
+    expect(heart.xray!.aorta).toBeLessThanOrEqual(0.15)
+    expect(Number(food.emissive)).toBeGreaterThan(1)
   })
 })
 

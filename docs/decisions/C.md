@@ -43,12 +43,13 @@ Format: `docs/DECISIONS.md`. Code: `src/journeys/`.
 - Decision: the villi stop shows the engine's villus with no `absorb` route of its own, and
   `journey:villus` draws the journey's substances on top: portal substances through a cell into
   the capillary loops and down the venule, lymph substances into the lacteal as larger packed
-  droplets. The geometry mirrors `micro/Villus.tsx`, whose constants are private.
+  droplets, on the vessels `micro/Villus.tsx` exports (`villusVessels`, `VILLUS_SHAPE`,
+  `villusPoint`, `villusRadiusAt`), so the particles run inside what the scene draws.
 - Why: the engine villus paints sugars gold and amino acids violet whatever the food; iron and
   folate would have changed colour between the gut and the placenta.
 - State added: none.
 - Alternatives: the engine's fixed colours (breaks the colour rule).
-- Change request: export the villus' arcs, venule and lacteal from `micro/Villus.tsx`.
+- Change request (done by the lead): export the villus' vessels; C's mirrored copy is gone.
 - Medical claims: none beyond E's villi sentence ("most goes into the blood; fats go into the
   lymph").
 
@@ -112,7 +113,7 @@ Format: `docs/DECISIONS.md`. Code: `src/journeys/`.
 
 ## C-009 · Body questions on the same path; motion keyed by region
 - Date: 2026-12-17 · Owner: C · Status: accepted
-- Decision: `composeQuestionJourney` makes one step per beat (15 s, shared by words), framing the
+- Decision: `composeQuestionJourney` makes one step per beat (paced by length, C-015), framing the
   beat's targets; `TARGET_LOOKS` says how a target is seen (x-ray, camera side) and
   `REGION_MOTION` which motion shows a region's mechanism (the baby moves for the belly, the
   stomach churns for the chest).
@@ -153,15 +154,45 @@ Format: `docs/DECISIONS.md`. Code: `src/journeys/`.
 
 ## C-013 · The heart stop shows one idea: the heart pumping the blood out through the aorta
 - Date: 2026-12-17 · Owner: C · Status: accepted
-- Decision: the heart stop is framed from the left ventricle to the aortic arch, with the lungs'
-  vessels hidden, about 60 faint blood particles and the food's particles larger and brighter on
-  `journey:outflow` (left atrium → left ventricle → aorta and its arch branches). The way the
-  blood took through the right heart and the lungs is not drawn.
+- Decision: the heart stop is framed on the whole heart and the aortic arch, with the lungs'
+  vessels hidden, about 60 small, dim blood particles and the food's particles larger and brighter
+  on `journey:outflow` (left atrium → left ventricle → aorta and its arch branches). The heart and
+  the aorta are drawn thin (`HEART_LOOK`, `look.ts`): translucent red tissue tints what is inside it,
+  which drowned choline's pink in the Russian eggs run. The way the blood took through the right
+  heart and the lungs is not drawn.
 - Why: review of the first screenshots: 240 bloodstream particles, the pulmonary vessels and the
   food's colours together hid the food; E's sentence is about the aorta.
 - State added: none.
 - Alternatives: the whole double circulation (C-002's first version), which is tour 4's subject.
 - Medical claims: none of C's own.
+
+## C-014 · Each step carries its glance line; the ending is held
+- Date: 2026-12-18 · Owner: C · Status: accepted
+- Decision: every step of a meal journey carries `role`, the full `caption` (E's `stopCaption`)
+  and, when E has one, `glance` (E's `stopGlance` for the same week, filled with `fillL10n`, so the
+  early variant goes with the early caption). The last step is the ending: the full
+  `journeyEnding` sentence, no glance, `hold: true`. Step time is shared by what is read while
+  playing (the glance, or the title alone; the ending in full). These fields ride on the step as
+  `JourneyStep` (`specs.ts`, read with `journeyStep()`), since `TourStep` is frozen.
+- Why: L-016 (a glance while playing, the full sentence on pause, the ending held until dismissed);
+  A renders, C only passes E's text through.
+- State added: none (A derives which text to show from the engine's `playing`).
+- Change request (lead): add `glance`, `role` and `hold` to `TourStep`.
+- Medical claims: none of C's own; the glance lines are E's.
+
+## C-015 · Body-question beats are paced by their length; when to call closes the scene
+- Date: 2026-12-18 · Owner: C · Status: accepted
+- Decision: each beat lasts 2 s plus 0.3 s a word of its sentence (`BEAT_PACE`), counted in the
+  language with more words; beats carry their own sentence as the line shown while playing.
+  A question with `whenToCall` ends on one more step: that sentence in full, `hold: true`, over
+  the last beat's picture with its motion stopped.
+- Why: beats run 7 to 23 words; at 5 s each the longer ones could not be read. Three beats now
+  take about 15 to 25 s. The language with more words sets the pace because the journey id (and
+  so the registered tour) carries no language: one journey must read well in both.
+- State added: none.
+- Alternatives: the active language's count (the id would need the language, or the tour would
+  change under a language switch).
+- Medical claims: none of C's own; `whenToCall` is E's.
 
 ## Route simplifications (for the clinical and anatomy reviews)
 
