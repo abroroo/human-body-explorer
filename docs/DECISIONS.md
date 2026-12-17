@@ -302,3 +302,22 @@ first entry).
 - Alternatives: see the options.
 - Medical claims: the red flags and the urgent message are E's sourced `SAFETY` content; this entry
   decides only whether one of them shows.
+
+## L-023 · The pause is a hard gate before any user testing
+- Date: 2026-12-18 · Owner: lead · Status: accepted
+- Decision: no user testing, with pregnant users or anyone else, starts until the pause is complete:
+  a paused profile shows no pregnancy anywhere, in any view, and starts no pregnancy scene.
+  Remaining gaps and their owners:
+  - A: while paused, offer no body questions (every question scene shows the uterus) and frame the
+    scene for a body without the pregnancy (no baby close-up camera; `scenePreset`'s `mode`).
+  - B: the hull's belly and the organ displacement follow `getScene()`, so a paused body is a
+    non-pregnant woman's body with the organs at rest (today they still follow the scene week).
+  - C: done in pull request #12 (no journey starts while paused).
+  - D: `openPlacentaGate()` refuses to open while paused.
+- Why: the pause exists for people who need the pregnancy to stop, including after a loss (spec,
+  Risks); a gap here would hurt exactly the users the feature is for, and testing would expose them
+  to it.
+- State added: none.
+- Alternatives: test with the gaps listed as known issues (rejected: the harm happens during the
+  test itself).
+- Medical claims: none.
