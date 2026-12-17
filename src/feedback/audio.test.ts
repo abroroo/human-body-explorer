@@ -187,6 +187,24 @@ describe('audio gating', () => {
     expect(ctx().started).toBe(4)
   })
 
+  it('the heartbeat waits for the week the content gives, and keeps a slow pace', async () => {
+    const { audio, ctx } = await load()
+    const { SCENE_FACTS } = await import('../content')
+    const from = SCENE_FACTS.heartbeatStarts.fromWeek!
+    audio.unlockAudio()
+    await flush()
+    audio.playCue('heartbeat', { week: from - 1 })
+    expect(ctx().started).toBe(0)
+    audio.playCue('heartbeat', { week: from })
+    expect(ctx().started).toBe(2)
+    ctx().currentTime = 0.5
+    audio.playCue('heartbeat', { week: from })
+    expect(ctx().started).toBe(2)
+    ctx().currentTime = 2.1
+    audio.playCue('heartbeat', { week: from })
+    expect(ctx().started).toBe(4)
+  })
+
   it('asks iOS for an ambient session, so cues never pause the user’s music', async () => {
     const session = { type: 'auto' }
     Object.defineProperty(navigator, 'audioSession', { configurable: true, value: session })

@@ -168,6 +168,11 @@ export interface CueOptions {
   gain?: number
   /** 0 to 1: where in a sequence this cue sits; cues with `rise` climb the scale with it */
   progress?: number
+  /**
+   * The week the cue speaks about, for cues gated by a developmental fact (gates.ts); defaults to
+   * the scene week. Rendering ignores it.
+   */
+  week?: number
 }
 
 /** A scheduled cue: its output (to fade it early), when it is silent, and the voice that ends last. */

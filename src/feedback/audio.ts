@@ -17,11 +17,13 @@
  * State: the AudioContext's own state is the only audio state (running or not); nothing is
  * mirrored into a store. The on/off preference is useProfile().feedback. Kept here as engine
  * internals, never app state: the context and its master bus, the last cue (time, priority,
- * output node) for the one-cue-per-action rule, and the end times of the cues still sounding.
+ * output node) for the one-cue-per-action rule, the end times of the cues still sounding, and
+ * when each cue last started (the heartbeat's slow pace, gates.ts).
  */
 import { useProfile } from '../shared/profile'
 import type { CueId } from '../shared/types'
 import { CUES } from './cues'
+import { CUE_MIN_GAP, cueFitsWeek } from './gates'
 import { buildMaster, scheduleCue, type CueOptions, type MasterBus } from './synth'
 
 /** Two cues closer than this (s) count as one action. */
@@ -36,6 +38,8 @@ let bus: MasterBus | null = null
 let last: { at: number; priority: number; out: GainNode } | null = null
 /** end times of the cues still sounding (by the context clock, so nothing can get stuck) */
 let ends: number[] = []
+/** when each cue last started (context clock), for the cues that must wait after themselves */
+const lastStart: Partial<Record<CueId, number>> = {}
 
 const visible = () => typeof document === 'undefined' || document.visibilityState !== 'hidden'
 
@@ -96,7 +100,8 @@ export const audioRunning = () => ctx?.state === 'running'
 /**
  * Plays a cue now if allowed; otherwise does nothing. Never throws.
  * `gain` (0 to 1) only ever lowers the designed level; `progress` (0 to 1) lets a cue with a rise
- * (the journey `stop`) climb the scale with the journey.
+ * (the journey `stop`) climb the scale with the journey; `week` (default: the scene week) silences
+ * a cue that stands for a fact not yet true at that week (the heartbeat, gates.ts).
  */
 export function playCue(id: CueId, opts: CueOptions = {}) {
   if (!ctx || !bus || ctx.state !== 'running') return
@@ -104,8 +109,11 @@ export function playCue(id: CueId, opts: CueOptions = {}) {
   if (!visible()) return
   try {
     const recipe = CUES[id]
-    if (!recipe) return
+    if (!recipe || !cueFitsWeek(id, opts.week)) return
     const now = ctx.currentTime
+    const gap = CUE_MIN_GAP[id]
+    const prevStart = lastStart[id]
+    if (gap !== undefined && prevStart !== undefined && now - prevStart < gap) return
     if (last && now - last.at < ACTION_WINDOW) {
       if (recipe.priority <= last.priority) return
       fadeOut(last.out, now)
@@ -115,6 +123,7 @@ export function playCue(id: CueId, opts: CueOptions = {}) {
     const cue = scheduleCue(ctx, bus.input, id, now + LEAD, opts, recipe)
     if (!cue) return
     last = { at: now, priority: recipe.priority, out: cue.out }
+    lastStart[id] = now
     ends.push(cue.end)
     cue.lastSource.onended = () => {
       try {
