@@ -20,7 +20,7 @@ const use = (substance: SubstanceId, part: BabyPart, text: Fact): NutrientUse =>
 // Uses that hold at every key week; week entries below reuse them or give a week-specific line.
 const IRON_BLOOD = fact(
   'Iron {fromFood} helps make red blood cells, for you and for the baby.',
-  'Железо {fromFood} помогает образовывать эритроциты и вам, и малышу.',
+  'Железо {fromFood} нужно для образования эритроцитов — и у вас, и у малыша.',
   [SRC.nhsVitamins],
 )
 const AMINO_CELLS = fact(
@@ -41,23 +41,16 @@ const DHA_NERVES = fact(
   [SRC.nhsFish],
 )
 
-const IODINE_NOTE =
-  'MedlinePlus and NHS confirm iodine makes thyroid hormones and that the need rises in pregnancy; the link to the baby\'s brain is ACOG\'s, seen only in a search excerpt (acog.org refused fetch, 402).'
+// NIDDK: the thyroid uses iodine to make thyroid hormone, the baby gets iodine from your diet, and
+// thyroid hormones are crucial for the baby's brain and nervous system.
 const IODINE_BRAIN = fact(
   "Iodine {fromFood} helps make thyroid hormones, which the baby's brain needs to develop.",
   'Йод {fromFood} нужен для выработки гормонов щитовидной железы, а они необходимы для развития мозга малыша.',
-  [SRC.mlpIodine, SRC.nhsIodine, SRC.acogNutrition],
-  IODINE_NOTE,
+  [SRC.niddkThyroidPregnancy, SRC.mlpIodine],
 )
 
-const CHOLINE_NOTE =
-  "ACOG lists choline for the fetus's brain and spinal cord; seen only in a search excerpt (acog.org refused fetch, 402). Trials on children's outcomes are mixed."
-const CHOLINE_BRAIN = fact(
-  "Choline {fromFood} helps the baby's brain and spinal cord develop.",
-  'Холин {fromFood} помогает развиваться головному и спинному мозгу малыша.',
-  [SRC.acogNutrition],
-  CHOLINE_NOTE,
-)
+// Choline has no use here: the only allowed source saying what it does for the baby (ACOG) could
+// not be opened, so eggs end on their amino acids instead. Eggs still carry choline particles.
 
 const FALLBACK = fact(
   'Through the cord, what crossed the placenta {fromFood} now reaches the baby.',
@@ -65,8 +58,11 @@ const FALLBACK = fact(
   [SRC.nhsWeek14],
 )
 
-const weight = (w: KeyWeek, acog: string) =>
-  `Length from the NHS page. Weight converted from ACOG "by the end of week ${w}, the fetus ... weighs ${acog}" (infographic refused fetch, 402; seen in a search excerpt), rounded; ACOG measures at the end of the week, the NHS during it.`
+/** A weight read from ACOG's "Changes during pregnancy" infographic. */
+const acog = (grams: number) => ({ grams, source: SRC.acogFetalGrowth })
+
+const weight = (w: KeyWeek, wording: string) =>
+  `Weight converted from ACOG "by the end of week ${w}, the fetus ... weighs ${wording}" and rounded; ACOG measures at the end of the week, the NHS during it. The infographic answered 402 to automated fetch, so it was seen only in a search excerpt. Length is checked on the NHS page.`
 
 export const WEEKS: Record<KeyWeek, WeekContent> = {
   8: {
@@ -77,7 +73,8 @@ export const WEEKS: Record<KeyWeek, WeekContent> = {
       'В эти первые недели формируются головной и спинной мозг и сердце, и сердце начинает биться в ровном ритме.',
       [SRC.mlpFetalDevelopment],
     ),
-    size: size(8, 1.6, 0, SRC.nhsWeek8, 'No allowed source gives a weight at 8 weeks: weightG 0 means unknown and must not be shown. Length is NHS "around 16mm".'),
+    // No allowed source gives a weight at 8 weeks, so none is shown.
+    size: size(8, 1.6, SRC.nhsWeek8, null),
     body: fact(
       'You may feel tired and sick, and need to pee more often as your growing womb presses on your bladder.',
       'Вы можете чувствовать усталость и тошноту, а в туалет хочется чаще: растущая матка давит на мочевой пузырь.',
@@ -88,20 +85,10 @@ export const WEEKS: Record<KeyWeek, WeekContent> = {
         'folate',
         'spinalCord',
         fact(
-          "The baby's nervous system is forming now. Folate {fromFood} helps, and a folic acid tablet is advised until week 12.",
-          'Сейчас формируется нервная система малыша. Фолаты {fromFood} в этом помогают, а до 12-й недели советуют ещё и таблетки фолиевой кислоты.',
+          "The baby's nervous system is forming now. Folate {fromFood} helps, and a folic acid tablet is advised at least until week 12.",
+          'Сейчас формируется нервная система малыша. Фолаты {fromFood} в этом помогают, а таблетки фолиевой кислоты советуют принимать как минимум до 12-й недели.',
           [SRC.nhsWeek6, SRC.nhsVitamins],
-          'NHS says this of folic acid tablets (help form the nervous system, lower the chance of neural tube defects); saying it of food folate is a simplification. Check timing: the neural tube closes early in this band (weeks 4 to 10).',
-        ),
-      ),
-      use(
-        'choline',
-        'brain',
-        fact(
-          'The brain and spinal cord are taking shape. Choline {fromFood} helps them develop.',
-          'Сейчас закладываются головной и спинной мозг. Холин {fromFood} помогает им развиваться.',
-          [SRC.mlpFetalDevelopment, SRC.acogNutrition],
-          CHOLINE_NOTE,
+          'Regional difference: NHS advises folic acid for the first 12 weeks (longer does no harm); US advice is to continue through pregnancy (not checked: acog.org answered 402). "At least until week 12" holds for both. Also: NHS says this of folic acid tablets, so saying it of food folate is a simplification, and the neural tube closes early in this band (weeks 4 to 10).',
         ),
       ),
       use(
@@ -138,7 +125,7 @@ export const WEEKS: Record<KeyWeek, WeekContent> = {
       'Скелет начинает превращаться из мягкой ткани в кость, а органы и мышцы продолжают расти.',
       [SRC.nhsWeek12],
     ),
-    size: size(12, 5.4, 14, SRC.nhsWeek12, weight(12, 'about half an ounce')),
+    size: size(12, 5.4, SRC.nhsWeek12, acog(14), weight(12, 'about half an ounce')),
     body: fact(
       'Your waist may be thickening and your breasts growing. As sickness eases, you may start to feel hungrier.',
       'Талия может становиться шире, а грудь — больше. Когда тошнота отступает, часто просыпается аппетит.',
@@ -167,7 +154,6 @@ export const WEEKS: Record<KeyWeek, WeekContent> = {
       use('iron', 'blood', IRON_BLOOD),
       use('dha', 'brain', DHA_NERVES),
       use('iodine', 'brain', IODINE_BRAIN),
-      use('choline', 'brain', CHOLINE_BRAIN),
       use('glucose', 'muscles', GLUCOSE_GROWTH),
     ],
     fallbackEnding: FALLBACK,
@@ -181,7 +167,7 @@ export const WEEKS: Record<KeyWeek, WeekContent> = {
       'Кости становятся твёрже, а малыш уже двигается, потягивается и сжимает кулачки, хотя вы можете этого пока не чувствовать.',
       [SRC.mlpFetalDevelopment, SRC.nhsWeek16, SRC.nhsMovements],
     ),
-    size: size(16, 11.6, 85, SRC.nhsWeek16, weight(16, 'more than 3 ounces')),
+    size: size(16, 11.6, SRC.nhsWeek16, acog(85), weight(16, 'more than 3 ounces')),
     body: fact(
       'As your womb grows, you may feel aches or pains at the sides of your belly. They are common.',
       'Матка растёт, и по бокам живота могут появляться ноющие боли. Это частое явление.',
@@ -210,7 +196,6 @@ export const WEEKS: Record<KeyWeek, WeekContent> = {
       use('iron', 'blood', IRON_BLOOD),
       use('dha', 'brain', DHA_NERVES),
       use('iodine', 'brain', IODINE_BRAIN),
-      use('choline', 'brain', CHOLINE_BRAIN),
       use('glucose', 'muscles', GLUCOSE_GROWTH),
     ],
     fallbackEnding: FALLBACK,
@@ -224,7 +209,7 @@ export const WEEKS: Record<KeyWeek, WeekContent> = {
       'Примерно сейчас малыш начинает слышать и становится активнее: толкается, переворачивается, может сосать палец.',
       [SRC.mlpFetalDevelopment, SRC.nhsWeek20],
     ),
-    size: size(20, 25.6, 310, SRC.nhsWeek20, weight(20, 'less than 11 ounces')),
+    size: size(20, 25.6, SRC.nhsWeek20, acog(310), weight(20, 'less than 11 ounces')),
     body: fact(
       'You may start to feel a bubbling or fluttering in your belly. That could be the baby moving.',
       'Вы можете почувствовать в животе бульканье или трепетание: возможно, это шевелится малыш.',
@@ -241,7 +226,6 @@ export const WEEKS: Record<KeyWeek, WeekContent> = {
         ),
       ),
       use('iodine', 'brain', IODINE_BRAIN),
-      use('choline', 'brain', CHOLINE_BRAIN),
       use('calcium', 'bones', CALCIUM_BONES),
       use('aminoAcids', 'muscles', AMINO_CELLS),
       use('folate', 'blood', FOLATE_GROWTH),
@@ -259,7 +243,7 @@ export const WEEKS: Record<KeyWeek, WeekContent> = {
       'В лёгких развиваются дыхательные пути, костный мозг начинает вырабатывать клетки крови, а малыш начинает запасать жир.',
       [SRC.mlpFetalDevelopment],
     ),
-    size: size(24, 30, 680, SRC.nhsWeek24, weight(24, 'about 1½ pounds')),
+    size: size(24, 30, SRC.nhsWeek24, acog(680), weight(24, 'about 1½ pounds')),
     body: fact(
       'Aches around your ribs and back are common now. Hormones loosen your ligaments, and the growing baby pushes on your body.',
       'Сейчас часто ноют рёбра и спина: гормоны расслабляют связки, а растущий малыш давит изнутри.',
@@ -271,7 +255,7 @@ export const WEEKS: Record<KeyWeek, WeekContent> = {
         'blood',
         fact(
           "Bone marrow is starting to make the baby's blood cells. Iron {fromFood} helps make red blood cells.",
-          'Костный мозг малыша начинает вырабатывать клетки крови. Железо {fromFood} помогает образовывать эритроциты.',
+          'Костный мозг малыша начинает вырабатывать клетки крови. Железо {fromFood} нужно для образования эритроцитов.',
           [SRC.mlpFetalDevelopment, SRC.nhsVitamins],
         ),
       ),
@@ -288,7 +272,6 @@ export const WEEKS: Record<KeyWeek, WeekContent> = {
       use('calcium', 'bones', CALCIUM_BONES),
       use('dha', 'brain', DHA_NERVES),
       use('iodine', 'brain', IODINE_BRAIN),
-      use('choline', 'brain', CHOLINE_BRAIN),
       use('glucose', 'lungs', GLUCOSE_GROWTH),
     ],
     fallbackEnding: FALLBACK,
@@ -302,7 +285,7 @@ export const WEEKS: Record<KeyWeek, WeekContent> = {
       'Мозг быстро растёт, глаза уже открываются и закрываются, а в лёгких формируются крошечные альвеолы.',
       [SRC.mlpFetalDevelopment],
     ),
-    size: size(28, 37.6, 1130, SRC.nhsWeek28, weight(28, 'about 2½ pounds')),
+    size: size(28, 37.6, SRC.nhsWeek28, acog(1130), weight(28, 'about 2½ pounds')),
     body: fact(
       'Heartburn is common now, from the growing baby and hormones. Your back is also working harder with the extra weight.',
       'Сейчас часто бывает изжога из-за растущего малыша и гормонов. И спине приходится тяжелее из-за дополнительного веса.',
@@ -324,18 +307,7 @@ export const WEEKS: Record<KeyWeek, WeekContent> = {
         fact(
           'The brain is growing fast. Iodine {fromFood} helps make thyroid hormones, which the brain needs to develop.',
           'Мозг быстро растёт. Йод {fromFood} нужен для выработки гормонов щитовидной железы, а они необходимы для развития мозга.',
-          [SRC.mlpFetalDevelopment, SRC.mlpIodine, SRC.nhsIodine, SRC.acogNutrition],
-          IODINE_NOTE,
-        ),
-      ),
-      use(
-        'choline',
-        'brain',
-        fact(
-          'The brain is growing fast. Choline {fromFood} helps it develop.',
-          'Мозг быстро растёт. Холин {fromFood} помогает ему развиваться.',
-          [SRC.mlpFetalDevelopment, SRC.acogNutrition],
-          CHOLINE_NOTE,
+          [SRC.mlpFetalDevelopment, SRC.niddkThyroidPregnancy, SRC.mlpIodine],
         ),
       ),
       use('calcium', 'bones', CALCIUM_BONES),
@@ -355,7 +327,7 @@ export const WEEKS: Record<KeyWeek, WeekContent> = {
       'Малыш быстро растёт и набирает жирок, который поможет ему сохранять тепло после рождения. Кости уже сформированы, но ещё мягкие.',
       [SRC.mlpFetalDevelopment, SRC.nhsWeek32],
     ),
-    size: size(32, 42.4, 1810, SRC.nhsWeek32, weight(32, 'a little more than 4 pounds')),
+    size: size(32, 42.4, SRC.nhsWeek32, acog(1810), weight(32, 'a little more than 4 pounds')),
     body: fact(
       'You may get short of breath: your womb now takes up so much room that your lungs have less space to expand.',
       'Может появиться одышка: матка занимает так много места, что лёгким трудно расправиться.',
@@ -384,7 +356,6 @@ export const WEEKS: Record<KeyWeek, WeekContent> = {
       use('aminoAcids', 'muscles', AMINO_CELLS),
       use('dha', 'brain', DHA_NERVES),
       use('iodine', 'brain', IODINE_BRAIN),
-      use('choline', 'brain', CHOLINE_BRAIN),
       use('folate', 'blood', FOLATE_GROWTH),
     ],
     fallbackEnding: FALLBACK,
@@ -398,7 +369,7 @@ export const WEEKS: Record<KeyWeek, WeekContent> = {
       'Кости и мышцы полностью сформированы. Теперь малыш в основном набирает вес, а под кожей откладывается жир.',
       [SRC.mlpFetalDevelopment],
     ),
-    size: size(40, 51.2, 3400, SRC.nhsWeek40, weight(40, '7½ to 8 pounds')),
+    size: size(40, 51.2, SRC.nhsWeek40, acog(3400), weight(40, '7½ to 8 pounds')),
     body: fact(
       'You may be having lots of practice contractions now. They should not be painful.',
       'Сейчас могут часто случаться тренировочные схватки. Они не должны быть болезненными.',
@@ -419,7 +390,6 @@ export const WEEKS: Record<KeyWeek, WeekContent> = {
       use('aminoAcids', 'muscles', AMINO_CELLS),
       use('dha', 'brain', DHA_NERVES),
       use('iodine', 'brain', IODINE_BRAIN),
-      use('choline', 'brain', CHOLINE_BRAIN),
       use('folate', 'blood', FOLATE_GROWTH),
     ],
     fallbackEnding: FALLBACK,

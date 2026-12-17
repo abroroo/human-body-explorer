@@ -26,7 +26,7 @@ export const SCENE_FACTS: Record<SceneFactId, SceneFact> = {
     id: 'villiAlike',
     fact: fact(
       'In your gut, tiny villi pass nutrients into your blood. In the placenta, similar villi pass them to the baby, and the two bloods never mix.',
-      'В кишечнике крошечные ворсинки передают питательные вещества в кровь. В плаценте похожие ворсинки передают их малышу, и кровь мамы и малыша не смешивается.',
+      'В кишечнике крошечные ворсинки передают питательные вещества в кровь. В плаценте похожие ворсинки передают их малышу, а ваша кровь и кровь малыша не смешиваются.',
       [SRC.mlpCeliac, SRC.niddkDigestion, SRC.nhsWeek14],
       'Gut villi and "bloods never mix" are checked. That placental villi look alike is textbook anatomy and the spec\'s framing; the NHS calls them "little branches".',
     ),

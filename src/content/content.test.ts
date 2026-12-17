@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { SUBSTANCE_INFO } from '../shared/substances'
 import { fillTemplate, MAX_WORDS_PER_SCREEN, wordCount } from '../shared/text'
-import { WEEK_MAX, WEEK_MIN } from '../shared/week'
+import { DEFAULT_WEEK, keyWeekFor, WEEK_MAX, WEEK_MIN } from '../shared/week'
 import {
   BABY_PARTS,
   BODY_REGIONS,
@@ -13,6 +13,9 @@ import {
   PREGNANCY_PART_IDS,
   QUESTION_IDS,
   SUBSTANCE_IDS,
+  type BodyRegion,
+  type FoodId,
+  type JourneyStopId,
   type L10n,
   type Lang,
   type SourceOrg,
@@ -31,6 +34,7 @@ import {
   SCENE_FACT_IDS,
   SCENE_FACTS,
   sceneFactAt,
+  type SceneFactId,
   stopCaption,
   weekContent,
   WEEKS,
@@ -245,11 +249,12 @@ describe('weeks', () => {
       expect(w.size.lengthCm, `week ${w.week}`).toBeGreaterThan(last)
       last = w.size.lengthCm
       expect(w.size.measure).toBe(w.week < 20 ? 'crownRump' : 'crownHeel')
-      expect(w.size.weightG).toBeGreaterThanOrEqual(0)
-      if (w.size.weightG === 0) expect(w.size.needsReview, `week ${w.week}: unknown weight`).toBe(true)
-      else {
-        expect(w.size.weightG, `week ${w.week}`).toBeGreaterThan(lastWeight)
-        lastWeight = w.size.weightG
+      const weight = w.size.weightG
+      expect(w.size.sources?.[0], `week ${w.week}`).toBe(w.size.source)
+      if (weight !== null) {
+        expect(weight, `week ${w.week}`).toBeGreaterThan(lastWeight)
+        expect(w.size.sources!.length, `week ${w.week}: the weight cites its page`).toBe(2)
+        lastWeight = weight
       }
     }
   })
@@ -302,8 +307,8 @@ describe('physiology traps', () => {
     }
   })
 
-  it('gives the placenta and its artery an early caption with sources', () => {
-    for (const id of ['uterineArtery', 'placenta'] as const) {
+  it('gives the uterine artery, placenta and cord an early caption with sources', () => {
+    for (const id of ['uterineArtery', 'placenta', 'cord'] as const) {
       const early = JOURNEY_STOPS[id].early
       expect(early, id).toBeDefined()
       expect(early!.sources.length).toBeGreaterThan(0)
@@ -323,6 +328,34 @@ describe('lookups', () => {
     expect(journeyEnding('yogurt', 32)).toMatchObject({ substance: 'calcium', babyPart: 'bones' })
     expect(journeyEnding('salmon', 27)).toMatchObject({ substance: 'dha', babyPart: 'brain' })
     expect(journeyEnding('coffee', 20)).toEqual({ fact: WEEKS[20].fallbackEnding, babyPart: WEEKS[20].babyPart })
+  })
+
+  it('never throws on unknown ids or odd weeks', () => {
+    const unknownFood = 'pizza' as FoodId
+    const unknownStop = 'appendix' as JourneyStopId
+    const unknownFact = 'toString' as SceneFactId
+    expect(stopCaption(unknownStop, 20)).toBeUndefined()
+    expect(sceneFactAt(unknownFact, 20)).toBeNull()
+    expect(journeyEnding(unknownFood, 20)).toEqual({ fact: WEEKS[20].fallbackEnding, babyPart: WEEKS[20].babyPart })
+    expect(questionsForRegion('elbow' as BodyRegion)).toEqual([])
+    for (const week of [Number.NaN, Infinity, -Infinity]) {
+      expect(weekContent(week)).toBe(WEEKS[keyWeekFor(DEFAULT_WEEK)])
+      expect(stopCaption('placenta', week)).toBe(JOURNEY_STOPS.placenta.caption)
+      expect(journeyEnding('yogurt', week).substance).toBe('calcium')
+      expect(sceneFactAt('hearsSound', week)).toBeNull()
+      expect(sceneFactAt('villiAlike', week)).toBe(SCENE_FACTS.villiAlike)
+    }
+  })
+
+  it('uses the nearest key week for weeks outside 4 to 40', () => {
+    expect(weekContent(-3)).toBe(WEEKS[8])
+    expect(weekContent(2)).toBe(WEEKS[8])
+    expect(weekContent(55)).toBe(WEEKS[40])
+    expect(stopCaption('placenta', 2)).toBe(JOURNEY_STOPS.placenta.early)
+    expect(stopCaption('placenta', 55)).toBe(JOURNEY_STOPS.placenta.caption)
+    expect(journeyEnding('milk', 55)).toMatchObject({ substance: 'calcium' })
+    expect(sceneFactAt('headDown', 55)).toBe(SCENE_FACTS.headDown)
+    expect(sceneFactAt('heartbeatStarts', 2)).toBeNull()
   })
 
   it('finds content by band and gates scene facts by week', () => {

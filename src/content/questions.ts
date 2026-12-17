@@ -1,15 +1,13 @@
 import type { BodyQuestion, QuestionId } from '../shared/types'
-import { fact, type ReviewNoted } from './claims'
+import { fact } from './claims'
 import { SRC } from './sources'
 
 /**
  * The five body questions: a ~15-second scene in up to three beats, each pointing at what the
  * scene shows. `whenToCall` is the one calm line on when to get help. A question's `sources` cover
- * its beats; `reviewNote` (E-local, see claims.ts) is present exactly when needsReview is true.
+ * its beats; `reviewNote` is present exactly when needsReview is true.
  */
-type ContentQuestion = BodyQuestion & ReviewNoted
-
-export const QUESTIONS: Record<QuestionId, ContentQuestion> = {
+export const QUESTIONS: Record<QuestionId, BodyQuestion> = {
   heartburn: {
     id: 'heartburn',
     region: 'chest',
@@ -18,8 +16,8 @@ export const QUESTIONS: Record<QuestionId, ContentQuestion> = {
     beats: [
       {
         text: {
-          en: 'Pregnancy hormones relax the muscle between your stomach and food pipe, so acid can rise and burn.',
-          ru: 'Гормоны беременности расслабляют мышцу между желудком и пищеводом, и кислота может подниматься и обжигать.',
+          en: 'The muscle between your stomach and food pipe can relax in pregnancy, letting acid come back up. Hormone changes play a part too.',
+          ru: 'Во время беременности мышца между желудком и пищеводом может расслабляться, и кислота поднимается вверх. Свою роль играют и гормональные изменения.',
         },
         targets: ['stomach', 'esophagus'],
       },
@@ -99,8 +97,8 @@ export const QUESTIONS: Record<QuestionId, ContentQuestion> = {
       },
     ],
     whenToCall: fact(
-      'Call your midwife or doctor urgently if it comes with fever, bleeding or pain when peeing, or could be labour. Numb legs, bottom or genitals: call an ambulance.',
-      'Срочно свяжитесь с врачом или акушеркой, если боль сопровождается температурой, кровотечением, болью при мочеиспускании или похожа на начало родов. Если онемели ноги, ягодицы или половые органы, вызывайте скорую.',
+      'Call your midwife or doctor urgently with fever, bleeding, pain when peeing, side pain under the ribs, or possible early labour. Numb legs, bottom or genitals: call an ambulance.',
+      'Срочно свяжитесь с врачом или акушеркой при температуре, кровотечении, боли при мочеиспускании, боли в боку под рёбрами или признаках преждевременных родов. Онемели ноги, ягодицы или половые органы: вызывайте скорую.',
       [SRC.nhsBackPain],
     ),
     sources: [SRC.nhsBackPain, SRC.nhsWeek28],
@@ -161,15 +159,15 @@ export const QUESTIONS: Record<QuestionId, ContentQuestion> = {
       {
         text: {
           en: 'Movements should not slow down near the end. You should feel them right up to birth.',
-          ru: 'Ближе к родам шевеления не должны становиться реже: вы будете чувствовать их до самых родов.',
+          ru: 'Ближе к родам шевеления не должны становиться реже: вы должны чувствовать их до самых родов.',
         },
         targets: ['fetus', 'uterus'],
       },
     ],
     weeks: [16, 40],
     whenToCall: fact(
-      'If the baby moves less, stops moving or the pattern changes, call your midwife or maternity unit now. Do not wait until tomorrow.',
-      'Если малыш шевелится меньше, перестал шевелиться или изменился привычный ритм, сразу звоните врачу или в роддом. Не ждите до утра.',
+      'Tell your midwife if you have felt no movements by 24 weeks. If movements slow, stop or change, call your midwife or maternity unit now, even at night.',
+      'Если к 24-й неделе вы ещё не чувствовали шевелений, скажите акушерке или врачу. Если шевеления стали реже, пропали или изменились, сразу звоните в роддом или врачу, даже ночью.',
       [SRC.nhsMovements],
     ),
     sources: [SRC.nhsMovements, SRC.nhsWeek32, SRC.nhsWeek40],

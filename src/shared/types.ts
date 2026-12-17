@@ -252,6 +252,8 @@ export interface Fact {
   text: L10n
   sources: SourceRef[]
   needsReview: boolean
+  /** why the claim still needs the clinical reviewer; present exactly when needsReview is true */
+  reviewNote?: string
 }
 
 export interface FoodComponent {
@@ -261,6 +263,8 @@ export interface FoodComponent {
   unit: 'g' | 'mg' | 'mcg'
   source: SourceRef
   needsReview: boolean
+  /** why the amount still needs the clinical reviewer; present exactly when needsReview is true */
+  reviewNote?: string
 }
 
 export interface Food {
@@ -293,7 +297,19 @@ export interface WeekContent {
   /** where the baby close-up looks */
   babyPart: BabyPart
   /** typical size, for the real-size display */
-  size: { lengthCm: number; weightG: number; measure: 'crownRump' | 'crownHeel'; source: SourceRef; needsReview: boolean }
+  size: {
+    lengthCm: number
+    /** null when no allowed source gives a weight for this week: show no weight then */
+    weightG: number | null
+    measure: 'crownRump' | 'crownHeel'
+    /** the page the length comes from */
+    source: SourceRef
+    /** every page behind the size, `source` included (length and weight may come from different pages) */
+    sources?: SourceRef[]
+    needsReview: boolean
+    /** why the size still needs the clinical reviewer; present exactly when needsReview is true */
+    reviewNote?: string
+  }
   /** "Your body": one change in the mother's body now */
   body: Fact
   /** nutrient -> what the baby builds with it now; picked by the journey generator */
@@ -324,6 +340,8 @@ export interface BodyQuestion {
   whenToCall?: Fact
   sources: SourceRef[]
   needsReview: boolean
+  /** why the question still needs the clinical reviewer; present exactly when needsReview is true */
+  reviewNote?: string
 }
 
 export interface StopContent {

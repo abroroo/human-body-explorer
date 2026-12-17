@@ -57,10 +57,10 @@ export const GATE_FACTS: Record<GateSubstanceId, GateFact> = {
     substance: 'caffeine',
     crosses: 'yes',
     caption: fact(
-      "Caffeine crosses freely, and the baby's young liver clears it slowly. That is why the advice is no more than 200 mg a day.",
-      'Кофеин проходит свободно, а незрелая печень малыша выводит его медленно. Поэтому советуют не больше 200 мг кофеина в день.',
+      "Caffeine crosses freely, and the baby's young liver clears it slowly. In pregnancy, the advice is no more than 200 mg a day.",
+      'Кофеин проходит свободно, а незрелая печень малыша выводит его медленно. Во время беременности советуют не больше 200 мг кофеина в день.',
       [SRC.mlpCaffeine, SRC.nhsFoodsToAvoid, SRC.acogCaffeine],
-      'MedlinePlus confirms caffeine reaches the placenta and the 200 mg limit (as does NHS); slow clearance by the baby\'s liver is standard pharmacology no opened page states. ACOG page not opened (402). Regional: WHO\'s threshold is 300 mg a day.',
+      'The two sentences are stated side by side, not as cause and effect: the sources give the limit for other reasons (NHS: high intake linked to miscarriage and stillbirth). MedlinePlus confirms caffeine reaches the placenta and the limit, as does NHS; slow clearance by the baby\'s liver is standard pharmacology no opened page states. ACOG answered 402 here. Regional: WHO\'s threshold is 300 mg a day.',
     ),
   },
   alcohol: {
@@ -68,7 +68,7 @@ export const GATE_FACTS: Record<GateSubstanceId, GateFact> = {
     crosses: 'yes',
     caption: fact(
       'Alcohol passes freely to the baby, whose liver cannot process it yet. No amount is known to be safe, so the safest choice is not to drink.',
-      'Алкоголь свободно проходит к малышу, а его печень ещё не может его перерабатывать. Безопасной дозы не известно, поэтому лучше не пить совсем.',
+      'Алкоголь свободно проходит к малышу, а его печень ещё не может его перерабатывать. Безопасная доза алкоголя не установлена, поэтому лучше не пить совсем.',
       [SRC.nhsAlcohol, SRC.niaaaFasd],
     ),
   },

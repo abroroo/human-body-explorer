@@ -71,10 +71,10 @@ export const FOODS: Record<FoodId, Food> = {
     ],
     journey: ['dha', 'aminoAcids'],
     note: fact(
-      'Eat salmon cooked, not raw or cold-smoked, which can carry listeria. Up to 2 portions of oily fish a week is the advice.',
-      'Ешьте лосося приготовленным, а не сырым или холодного копчения: в них могут быть листерии. Жирной рыбы советуют не больше 2 порций в неделю.',
-      [SRC.nhsFoodsToAvoid, SRC.nhsFish, SRC.acogSeafood],
-      'Regional difference: NHS says no more than 2 portions of oily fish a week; ACOG advises 2 to 3 servings of low-mercury fish a week. 2 portions is the shared value. ACOG page not opened (402).',
+      'Eat salmon cooked, not raw or cold-smoked, which can carry listeria. Fish about twice a week is good in pregnancy, and salmon counts.',
+      'Ешьте лосося приготовленным, а не сырым или холодного копчения: в них могут быть листерии. Рыба примерно дважды в неделю полезна во время беременности, и лосось тоже подходит.',
+      [SRC.nhsFoodsToAvoid, SRC.nhsHealthyDiet, SRC.nhsFish, SRC.acogHealthyEating],
+      'Worded to hold in both regions: the NHS advises 2 portions of fish a week (1 oily, no more than 2 oily); ACOG advises 2 to 3 servings of fish a week. Portion sizes differ (NHS 140 g, ACOG 4 oz) and are not stated. ACOG FAQ answered 402 here; confirm its URL is live.',
     ),
   },
 
@@ -144,7 +144,7 @@ export const FOODS: Record<FoodId, Food> = {
     journey: ['iron', 'aminoAcids'],
     note: fact(
       'Cook beef thoroughly. Raw, undercooked or cured meat carries a small risk of toxoplasmosis, an infection best avoided in pregnancy.',
-      'Хорошо прожаривайте говядину. Сырое, недожаренное или вяленое мясо несёт небольшой риск токсоплазмоза, а этой инфекции в беременность лучше избегать.',
+      'Готовьте говядину до полной готовности. Сырое, недоготовленное или вяленое мясо несёт небольшой риск токсоплазмоза, а этой инфекции во время беременности лучше избегать.',
       [SRC.nhsFoodsToAvoid],
       'Regional nuance: the NHS accepts whole steaks cooked well on the outside; US advice uses internal temperatures. "Thoroughly" is the cautious common ground.',
     ),
@@ -174,8 +174,8 @@ export const FOODS: Record<FoodId, Food> = {
     ],
     journey: ['calcium', 'iodine'],
     note: fact(
-      'Choose pasteurised milk. Unpasteurised milk can carry listeria, an infection that can cause miscarriage or make a newborn very unwell.',
-      'Выбирайте пастеризованное молоко. В непастеризованном могут быть листерии, а листериоз может привести к выкидышу или тяжёлой болезни новорождённого.',
+      'Choose pasteurised milk. Unpasteurised milk can carry listeria bacteria. The infection, listeriosis, can cause miscarriage or stillbirth, or make a newborn very unwell.',
+      'Выбирайте пастеризованное молоко. В непастеризованном могут быть бактерии листерии. Вызываемая ими инфекция, листериоз, может привести к выкидышу или мертворождению либо к тяжёлой болезни новорождённого.',
       [SRC.nhsFoodsToAvoid],
     ),
   },

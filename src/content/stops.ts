@@ -9,7 +9,8 @@ import { SRC } from './sources'
  * vein (NIDDK); the villi and portal captions say so.
  *
  * `early` is used before week 12, while the placenta is still taking over from the yolk sac and its
- * maternal blood supply is still being set up.
+ * maternal blood supply is still being set up: on the uterine artery, the placenta and the cord, so
+ * the early story stays consistent from one stop to the next.
  */
 
 const EARLY_PLACENTA_NOTE =
@@ -36,10 +37,10 @@ export const JOURNEY_STOPS: Record<JourneyStopId, StopContent> = {
   },
   villi: {
     id: 'villi',
-    title: { en: 'Gut villi', ru: 'Ворсинки кишки' },
+    title: { en: 'Gut villi', ru: 'Кишечные ворсинки' },
     caption: fact(
       'Tiny villi lining the small intestine absorb what was digested {fromFood}. Most goes into the blood; fats go into the lymph.',
-      'Крошечные ворсинки тонкой кишки всасывают то, что переварилось {fromFood}. Почти всё уходит в кровь, а жиры — в лимфу.',
+      'Крошечные ворсинки тонкой кишки всасывают вещества {fromFood}. Почти все они уходят в кровь, а жиры — в лимфу.',
       [SRC.mlpCeliac, SRC.niddkDigestion],
     ),
   },
@@ -48,7 +49,7 @@ export const JOURNEY_STOPS: Record<JourneyStopId, StopContent> = {
     title: { en: 'Portal vein', ru: 'Воротная вена' },
     caption: fact(
       'Blood from the gut carries what you absorbed {fromFood} to the liver first. Fats skip this route and travel in the lymph.',
-      'Кровь от кишечника сначала несёт всё, что всосалось {fromFood}, в печень. Жиры идут в обход, по лимфе.',
+      'Кровь от кишечника сначала несёт вещества {fromFood} в печень. Жиры идут в обход, по лимфе.',
       [SRC.niddkDigestion],
     ),
   },
@@ -74,8 +75,8 @@ export const JOURNEY_STOPS: Record<JourneyStopId, StopContent> = {
     id: 'uterineArtery',
     title: { en: 'Uterine artery', ru: 'Маточная артерия' },
     caption: fact(
-      'Branches of your arteries reach the womb. The uterine arteries carry your blood to the placenta.',
-      'Ветви артерий подходят к матке. Маточные артерии несут вашу кровь к плаценте.',
+      "The uterine arteries carry your blood to the womb. The placenta, attached to the womb's wall, fills with this blood.",
+      'Маточные артерии несут вашу кровь к матке. Плацента, прикреплённая к её стенке, наполняется этой кровью.',
       [SRC.mlpUterineArtery, SRC.nhsWeek14],
     ),
     early: fact(
@@ -90,7 +91,7 @@ export const JOURNEY_STOPS: Record<JourneyStopId, StopContent> = {
     title: { en: 'Placenta', ru: 'Плацента' },
     caption: fact(
       "Your blood washes around the placenta's tiny villi. Much of what came {fromFood} crosses to the baby, but the two bloods never mix.",
-      'Ваша кровь омывает крошечные ворсинки плаценты. Многое из того, что пришло {fromFood}, переходит к малышу, но кровь мамы и малыша не смешивается.',
+      'Ваша кровь омывает крошечные ворсинки плаценты. Многое из того, что пришло {fromFood}, переходит к малышу, но ваша кровь и кровь малыша не смешиваются.',
       [SRC.nhsWeek14, SRC.nhsWeek8],
       'NHS confirms the bloods come into close contact but do not mix, and calls the placenta\'s growths "little branches". "Villi" is textbook anatomy no opened allowed page names.',
     ),
@@ -108,6 +109,12 @@ export const JOURNEY_STOPS: Record<JourneyStopId, StopContent> = {
       'The umbilical cord links the placenta to the baby and carries on what crossed over {fromFood}.',
       'Пуповина соединяет плаценту с малышом и несёт к нему то, что пришло {fromFood}.',
       [SRC.nhsWeek14],
+    ),
+    early: fact(
+      'The umbilical cord links the baby to the placenta, which is still growing and getting ready to bring nutrients and oxygen.',
+      'Пуповина соединяет малыша с плацентой, которая ещё растёт и готовится доставлять питательные вещества и кислород.',
+      [SRC.nhsWeek8, SRC.nhsWeek10],
+      'Simplified for the early band (weeks 4 to 11): NHS shows the cord forming at 6 weeks and linking the baby to a developing placenta at 10, so in the first weeks of the band there is no cord yet.',
     ),
   },
   baby: {

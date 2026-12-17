@@ -62,6 +62,23 @@ describe('content shape (E)', () => {
     for (const f of Object.values(FOODS)) expect(f.journey.length).toBeGreaterThanOrEqual(1)
     for (const f of Object.values(FOODS)) expect(f.journey.length).toBeLessThanOrEqual(3)
   })
+
+  it('gives a review note to every claim under review, and only to those', () => {
+    const claims: { needsReview: boolean; reviewNote?: string }[] = []
+    for (const f of Object.values(FOODS)) claims.push(...f.components, ...(f.note ? [f.note] : []))
+    for (const w of Object.values(WEEKS)) claims.push(w.baby, w.body, w.size, w.fallbackEnding, ...w.uses.map((u) => u.fact))
+    for (const q of Object.values(QUESTIONS)) claims.push(q, ...(q.whenToCall ? [q.whenToCall] : []))
+    for (const s of Object.values(JOURNEY_STOPS)) claims.push(s.caption, ...(s.early ? [s.early] : []))
+    for (const g of Object.values(GATE_FACTS)) claims.push(g.caption)
+    for (const c of claims) expect(c.needsReview).toBe(!!c.reviewNote?.trim())
+  })
+
+  it('states a size weight as a non-negative number or null, with the length source among its sources', () => {
+    for (const w of Object.values(WEEKS)) {
+      if (w.size.weightG !== null) expect(w.size.weightG).toBeGreaterThanOrEqual(0)
+      if (w.size.sources) expect(w.size.sources.map((s) => s.url)).toContain(w.size.source.url)
+    }
+  })
 })
 
 describe('pregnancy layout (B)', () => {
