@@ -78,7 +78,8 @@ section 4 without listing it in its pull request.
   never push with the `Adam_imagogit` work account and never run `gh auth switch`.
 - **Atomic commits:** one logical change per commit, and every commit builds and passes the tests on
   its own (`npm run build && npm test`). Single-line messages; no mention of AI or code-generation
-  tools; no `Co-Authored-By` trailer. Never rewrite pushed history.
+  tools; no `Co-Authored-By` trailer. The integration branch is never rewritten; a workstream
+  rewrites its own unmerged branch only to rebase it or fix its commits before merge.
 - **Pull requests:** work is handed over and merged only through pull requests. Push your branch as
   `inside-nine/<letter>-<name>` and open a pull request against the integration branch
   `claude/admiring-babbage-9qo6nk`, never against `main`
