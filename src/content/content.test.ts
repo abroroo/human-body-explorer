@@ -25,6 +25,7 @@ import {
   EARLY_PLACENTA_WEEK,
   FOODS,
   GATE_FACTS,
+  GLANCE_MAX_WORDS,
   journeyEnding,
   JOURNEY_STOPS,
   QUESTIONS,
@@ -70,7 +71,7 @@ function allText(): { path: string; text: L10n }[] {
 }
 
 /** Where {fromFood} may appear: sentences said while a particular food travels. */
-const TEMPLATED = [/^stops\.\w+\.(caption|early)\.text$/, /^weeks\.\d+\.uses\.\d+\.fact\.text$/, /^weeks\.\d+\.fallbackEnding\.text$/]
+const TEMPLATED = [/^stops\.\w+\.(caption|early)\.text$/, /^stops\.\w+\.(glance|earlyGlance)$/, /^weeks\.\d+\.uses\.\d+\.fact\.text$/, /^weeks\.\d+\.fallbackEnding\.text$/]
 
 describe('ids', () => {
   it('has all 12 foods, 8 weeks, 5 questions, 10 stops, 6 gate substances and every scene fact', () => {
@@ -125,6 +126,18 @@ describe('text', () => {
         expect(maxWords(b.text), q.id).toBeLessThanOrEqual(25)
         expect(screenWords(q.label, b.text), q.id).toBeLessThanOrEqual(MAX_WORDS_PER_SCREEN)
       }
+  })
+
+  it('gives every stop a glance of at most 8 words, and an early glance wherever there is an early caption', () => {
+    for (const s of Object.values(JOURNEY_STOPS)) {
+      expect(s.glance, s.id).toBeDefined()
+      expect(!!s.earlyGlance, s.id).toBe(!!s.early)
+      for (const g of [s.glance, s.earlyGlance]) {
+        if (!g) continue
+        for (const lang of LANGS) expect(g[lang].trim(), `${s.id}.${lang}`).not.toBe('')
+        expect(maxWords(g), s.id).toBeLessThanOrEqual(GLANCE_MAX_WORDS)
+      }
+    }
   })
 
   it('holds baby, body, uses, endings, gate captions, notes and calls to 30 words', () => {

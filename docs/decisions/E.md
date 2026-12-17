@@ -103,3 +103,17 @@
 - Alternatives: throwing (crashes the tour), a generic caption for an unknown stop (would put an
   unsourced sentence on screen).
 - Medical claims: none.
+
+## E-010 · A glance line per stop, saying less than its caption
+- Date: 2026-12-17 · Owner: E · Status: accepted (follows the lead's default: glance while playing,
+  full caption on pause or tap)
+- Decision: every journey stop has a `glance` of at most 8 words in each language (and an
+  `earlyGlance` beside each `early` caption), read with `stopGlance(id, week)`. A glance only
+  shortens its caption: no new claim, number or simplification that changes the meaning, so it is
+  not a claim of its own. It shares the caption's sources and review status, and `reviewItems()`
+  shows it beside the caption so the clinical reviewer checks both together.
+- Why: a stop is on screen for about 2 seconds, too short to read a 15 to 25 word caption.
+- State added: none.
+- Alternatives: making each glance a `Fact` with its own sources (duplicates the caption's sources
+  and lets the two drift apart); shortening the captions themselves (loses the why).
+- Medical claims: none new.

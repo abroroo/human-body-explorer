@@ -1,4 +1,4 @@
-import type { BabyPart, BodyQuestion, BodyRegion, Fact, FoodId, JourneyStopId, SourceRef, SubstanceId, WeekContent } from '../shared/types'
+import type { BabyPart, BodyQuestion, BodyRegion, Fact, FoodId, JourneyStopId, L10n, SourceRef, SubstanceId, WeekContent } from '../shared/types'
 import { QUESTION_IDS } from '../shared/types'
 import { DEFAULT_WEEK, keyWeekFor } from '../shared/week'
 import { FOODS } from './foods'
@@ -108,9 +108,11 @@ export function allClaims(): { path: string; claim: Claim; text: string }[] {
     add(`questions.${q.id}`, q, q.beats.map((b) => b.text.en).join(' '))
     addFact(`questions.${q.id}.whenToCall`, q.whenToCall)
   }
+  // A stop's glance is a shorter wording of its caption, not a claim of its own: it is reviewed with it.
+  const withGlance = (f: Fact, glance: L10n | undefined) => (glance ? `${f.text.en} [glance: ${glance.en}]` : f.text.en)
   for (const s of Object.values(JOURNEY_STOPS)) {
-    addFact(`stops.${s.id}.caption`, s.caption)
-    addFact(`stops.${s.id}.early`, s.early)
+    add(`stops.${s.id}.caption`, s.caption, withGlance(s.caption, s.glance))
+    if (s.early) add(`stops.${s.id}.early`, s.early, withGlance(s.early, s.earlyGlance))
   }
   for (const g of Object.values(GATE_FACTS)) addFact(`gate.${g.substance}`, g.caption)
   for (const s of Object.values(SCENE_FACTS)) addFact(`sceneFacts.${s.id}`, s.fact)
