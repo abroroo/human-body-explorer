@@ -1,0 +1,136 @@
+import 'fake-indexeddb/auto'
+import { beforeEach, describe, expect, it } from 'vitest'
+import { useApp } from '../core/store'
+import { GATE_TOUR_ID } from '../gate'
+import { mealJourneyId, questionJourneyId } from '../journeys'
+import { useProfile } from '../shared/profile'
+import { getSceneWeek } from '../shared/selectors'
+import { DEFAULT_WEEK, gestationalAge, parseIsoDate } from '../shared/week'
+import { actions, bootFlow, flowAfterTour, HOME, PLATE, watchTourEnd, WEEK_STEP } from './flow'
+
+const TODAY = '2026-12-17'
+
+beforeEach(() => {
+  const app = useApp.getState()
+  app.exitTour()
+  app.setScrubWeek(null)
+  app.setToday(TODAY)
+  app.setFlow(PLATE)
+  useProfile.getState().hydrate(null)
+})
+
+describe('pure transitions', () => {
+  it('boots into explore, the first run or home', () => {
+    expect(bootFlow({ explore: true, onboarded: true })).toEqual({ kind: 'explore' })
+    expect(bootFlow({ explore: false, onboarded: false })).toEqual(PLATE)
+    expect(bootFlow({ explore: false, onboarded: true })).toEqual(HOME)
+  })
+
+  it('leads from the first journey to "drag to now", and back to the same place elsewhere', () => {
+    expect(flowAfterTour(PLATE)).toEqual(WEEK_STEP)
+    const card = { kind: 'home', card: { kind: 'plate' } } as const
+    expect(flowAfterTour(card)).toBe(card)
+    expect(flowAfterTour(WEEK_STEP)).toBe(WEEK_STEP)
+    const settings = { kind: 'settings' } as const
+    expect(flowAfterTour(settings)).toBe(settings)
+  })
+})
+
+describe('the first run, end to end on the stores', () => {
+  it('plate -> journey -> drag to now -> home, with zero typing', () => {
+    const stop = watchTourEnd()
+    actions.pickFood('yogurt')
+    expect(useApp.getState().tour.id).toBe(mealJourneyId('yogurt', DEFAULT_WEEK))
+    expect(useApp.getState().flow).toEqual(PLATE)
+
+    actions.closeTour()
+    expect(useApp.getState().flow).toEqual(WEEK_STEP)
+
+    // the drag scrubs live, the release sets the due date and ends the scrub
+    useApp.getState().setScrubWeek(23.4)
+    expect(getSceneWeek()).toBeCloseTo(23.4)
+    actions.releaseWeek(24)
+    const p = useProfile.getState()
+    expect(p).toMatchObject({ mode: 'pregnant', dueDateSource: 'drag', onboarded: false })
+    expect(gestationalAge(p.dueDate!, parseIsoDate(TODAY)!)).toEqual({ days: 168, weeks: 24, day: 0 })
+    expect(useApp.getState().scrubWeek).toBeNull()
+    expect(getSceneWeek()).toBe(24)
+
+    actions.finishOnboarding()
+    expect(useProfile.getState().onboarded).toBe(true)
+    expect(useApp.getState().flow).toEqual(HOME)
+    stop()
+  })
+
+  it('accepts a plausible typed date and refuses others without changing anything', () => {
+    useApp.getState().setFlow(WEEK_STEP)
+    expect(actions.typeDueDate('2030-01-01')).toBe(false)
+    expect(actions.typeDueDate('2026-13-01')).toBe(false)
+    expect(useProfile.getState().dueDate).toBeNull()
+    expect(actions.typeDueDate('2027-05-06')).toBe(true)
+    expect(useProfile.getState()).toMatchObject({ dueDate: '2027-05-06', dueDateSource: 'typed', mode: 'pregnant' })
+  })
+
+  it('"I\'m not pregnant" goes home as a guest and keeps a scrubbed week', () => {
+    useApp.getState().setFlow(WEEK_STEP)
+    useApp.getState().setScrubWeek(31)
+    actions.chooseGuest()
+    expect(useProfile.getState()).toMatchObject({ mode: 'guest', dueDate: null, onboarded: true })
+    expect(useApp.getState().flow).toEqual(HOME)
+    expect(getSceneWeek()).toBe(31)
+  })
+})
+
+describe('home', () => {
+  beforeEach(() => useApp.getState().setFlow(HOME))
+
+  it('opens and closes one card at a time', () => {
+    actions.openCard({ kind: 'baby' })
+    expect(useApp.getState().flow).toEqual({ kind: 'home', card: { kind: 'baby' } })
+    actions.openCard({ kind: 'body', region: 'back' })
+    expect(useApp.getState().flow).toEqual({ kind: 'home', card: { kind: 'body', region: 'back' } })
+    actions.closeCard()
+    expect(useApp.getState().flow).toEqual(HOME)
+  })
+
+  it('plays journeys, questions and the gate on top of the open card, and returns to it', () => {
+    const stop = watchTourEnd()
+    const card = { kind: 'home', card: { kind: 'body', region: 'chest' } } as const
+    useApp.getState().setFlow(card)
+    actions.askQuestion('heartburn')
+    expect(useApp.getState().tour.id).toBe(questionJourneyId('heartburn', DEFAULT_WEEK))
+    expect(useProfile.getState().seen).toContain('question:heartburn')
+    actions.closeTour()
+    expect(useApp.getState().flow).toBe(card)
+
+    actions.openGate()
+    expect(useApp.getState().tour.id).toBe(GATE_TOUR_ID)
+    actions.closeTour()
+    expect(useApp.getState().flow).toBe(card)
+    stop()
+  })
+
+  it('"back to now" ends a scrub', () => {
+    useApp.getState().setScrubWeek(36)
+    actions.backToNow()
+    expect(useApp.getState().scrubWeek).toBeNull()
+  })
+
+  it('settings and back', () => {
+    actions.openSettings()
+    expect(useApp.getState().flow).toEqual({ kind: 'settings' })
+    actions.closeSettings()
+    expect(useApp.getState().flow).toEqual(HOME)
+  })
+
+  it('delete everything forgets the profile and starts the first run again', async () => {
+    useProfile.getState().setDueDate('2027-05-06', 'drag')
+    useProfile.getState().completeOnboarding()
+    useApp.getState().setScrubWeek(30)
+    actions.pickFood('eggs')
+    useApp.getState().setFlow({ kind: 'settings' })
+    await actions.deleteEverything()
+    expect(useProfile.getState()).toMatchObject({ onboarded: false, dueDate: null, mode: null, hydrated: true })
+    expect(useApp.getState()).toMatchObject({ flow: PLATE, scrubWeek: null, tour: { id: null } })
+  })
+})

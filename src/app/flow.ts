@@ -1,0 +1,143 @@
+/**
+ * The app flow (docs/BUILD_PLAN.md 4.3). Workstream A is the only writer of useApp.flow; every
+ * write goes through the actions in this file, and the pure functions say where each event leads.
+ * Journeys, body questions and the gate are tours on top of the flow, not flow states.
+ */
+import { useApp } from '../core/store'
+import { feedback } from '../feedback'
+import { openPlacentaGate } from '../gate'
+import { startBodyQuestion, startMealJourney } from '../journeys'
+import { getSceneWeek } from '../shared/selectors'
+import { useProfile } from '../shared/profile'
+import type { FoodId, Flow, HomeCard, QuestionId } from '../shared/types'
+import { dueDateFromWeek, isPlausibleDueDate, parseIsoDate } from '../shared/week'
+import { eraseProfile } from './storage'
+
+export const PLATE: Flow = { kind: 'onboarding', step: 'plate' }
+export const WEEK_STEP: Flow = { kind: 'onboarding', step: 'week' }
+export const HOME: Flow = { kind: 'home', card: { kind: 'none' } }
+
+// --- pure transitions ----------------------------------------------------------------------------
+
+/** Where the app starts once the profile is hydrated. */
+export function bootFlow(o: { explore: boolean; onboarded: boolean }): Flow {
+  if (o.explore) return { kind: 'explore' }
+  return o.onboarded ? HOME : PLATE
+}
+
+/**
+ * Where the flow goes when the tour on top of it ends (finished and dismissed, or closed): the
+ * first-run journey leads to "drag to now"; everywhere else the user is back where they were.
+ */
+export function flowAfterTour(flow: Flow): Flow {
+  return flow.kind === 'onboarding' && flow.step === 'plate' ? WEEK_STEP : flow
+}
+
+/** The open home card, or none outside home. */
+export const homeCard = (flow: Flow): HomeCard['kind'] => (flow.kind === 'home' ? flow.card.kind : 'none')
+
+/** Keys of the quiet "new" dot (ProfileData.seen). */
+export const weekSeenKey = (keyWeek: number) => `week:${keyWeek}`
+export const questionSeenKey = (id: QuestionId) => `question:${id}`
+
+// --- the tour layer ------------------------------------------------------------------------------
+
+/** Applies flowAfterTour whenever the active tour ends. Returns the unsubscribe function. */
+export function watchTourEnd(): () => void {
+  return useApp.subscribe((s, prev) => {
+    if (!prev.tour.id || s.tour.id) return
+    const next = flowAfterTour(s.flow)
+    if (next !== s.flow) s.setFlow(next)
+  })
+}
+
+const todayDate = () => parseIsoDate(useApp.getState().today) ?? new Date()
+
+// --- actions: the only writers of the flow --------------------------------------------------------
+
+export const actions = {
+  /** a food on the plate (first run or home): its journey plays on top of the flow */
+  pickFood(id: FoodId) {
+    feedback('pick', 'select')
+    startMealJourney(id, getSceneWeek())
+  },
+
+  askQuestion(id: QuestionId) {
+    feedback('open', 'select')
+    useProfile.getState().markSeen(questionSeenKey(id))
+    startBodyQuestion(id, getSceneWeek())
+  },
+
+  openGate() {
+    feedback('open', 'select')
+    openPlacentaGate()
+  },
+
+  closeTour() {
+    feedback('close')
+    useApp.getState().exitTour()
+  },
+
+  openCard(card: HomeCard) {
+    feedback('open', 'tap')
+    useApp.getState().setFlow({ kind: 'home', card })
+  },
+
+  closeCard() {
+    feedback('close')
+    useApp.getState().setFlow(HOME)
+  },
+
+  openSettings() {
+    feedback('open', 'tap')
+    useApp.getState().setFlow({ kind: 'settings' })
+  },
+
+  closeSettings() {
+    feedback('close')
+    useApp.getState().setFlow(HOME)
+  },
+
+  /** "drag to now" released: that week becomes the due date; the scrub ends */
+  releaseWeek(week: number) {
+    useProfile.getState().setDueDate(dueDateFromWeek(week, todayDate()), 'drag')
+    useApp.getState().setScrubWeek(null)
+  },
+
+  /** the typed fallback; false (and nothing changes) when the date is not a plausible due date */
+  typeDueDate(iso: string): boolean {
+    if (!isPlausibleDueDate(iso, todayDate())) return false
+    useProfile.getState().setDueDate(iso, 'typed')
+    useApp.getState().setScrubWeek(null)
+    return true
+  },
+
+  /** the week is set (dragged or typed): the first run ends at home */
+  finishOnboarding() {
+    feedback('arrive', 'success')
+    useProfile.getState().completeOnboarding()
+    useApp.getState().setFlow(HOME)
+  },
+
+  /** "I'm not pregnant": guest mode, straight home (a scrubbed week is kept) */
+  chooseGuest() {
+    feedback('tap', 'tap')
+    useProfile.getState().setGuest()
+    useProfile.getState().completeOnboarding()
+    useApp.getState().setFlow(HOME)
+  },
+
+  backToNow() {
+    feedback('tap', 'tap')
+    useApp.getState().setScrubWeek(null)
+  },
+
+  /** settings: forget everything on the device and start the first run again */
+  async deleteEverything() {
+    const app = useApp.getState()
+    app.exitTour()
+    app.setScrubWeek(null)
+    await eraseProfile()
+    useApp.getState().setFlow(PLATE)
+  },
+}
