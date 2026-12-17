@@ -188,7 +188,7 @@ describe('one idea per screen (about 40 words: title plus caption)', () => {
       ok(`${tr(APP_UI.weekTitle, lang)} ${tr(APP_UI.weekNDay, lang)} ${tr(APP_UI.dueAround, lang)} 6 May 2027`, 'week')
       for (const w of KEY_WEEKS) {
         const c = weekContent(w)
-        ok(`${fmt(tr(APP_UI.babyEyebrow, lang), { n: w })} ${tr(c.baby.text, lang)} ${tr(APP_UI.sizeCm, lang)} ${tr(APP_UI.headToBottom, lang)}`, `baby ${w}`)
+        ok(`${fmt(tr(APP_UI.babyEyebrow, lang), { n: w })} ${tr(c.baby.text, lang)} ${tr(APP_UI.sizeCm, lang)} ${tr(APP_UI.headToBottom, lang)} ${tr(APP_UI.nextToHand, lang)}`, `baby ${w}`)
       }
       for (const r of BODY_REGIONS) {
         const qs = questionsFor(r, false)

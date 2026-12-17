@@ -75,25 +75,20 @@ function BabySize({ size }: { size: WeekContent['size'] }) {
     return () => ro.disconnect()
   }, [])
 
-  // the line's end dots need a few pixels beyond its length
-  const fit = realSize(size.lengthCm, Math.max(0, width - 12))
+  const fit = realSize(size.lengthCm, Math.max(0, width - 2))
   if (!(size.lengthCm > 0)) return null
   const grams = knownWeight(size.weightG)
-  const measure = t(size.measure === 'crownRump' ? APP_UI.headToBottom : APP_UI.headToHeel, lang)
+  const length = t(APP_UI.sizeCm, lang, { cm: formatCm(size.lengthCm, lang) })
+  const what = t(size.measure === 'crownRump' ? APP_UI.headToBottom : APP_UI.headToHeel, lang)
   return (
     <figure className="app-size app-enter" style={stagger(1)}>
-      <div ref={box} className="app-size-stage" aria-hidden="true">
-        {fit?.kind === 'actual' && <BabyLength width={fit.px} />}
-        {fit?.kind === 'hand' && (
-          <>
-            <BabyLength width={fit.babyPx} />
-            <Hand width={fit.handPx} />
-          </>
-        )}
+      <div ref={box} className="app-size-stage">
+        {fit && <Measure width={fit.kind === 'actual' ? fit.px : fit.babyPx} label={length} />}
+        {fit?.kind === 'hand' && <Hand width={fit.handPx} />}
       </div>
       <figcaption>
         <span className="app-body app-num">
-          {t(APP_UI.sizeCm, lang, { cm: formatCm(size.lengthCm, lang), measure })}
+          {what}
           {grams !== null && ` · ${t(APP_UI.sizeG, lang, { g: formatG(grams, lang) })}`}
         </span>
         {fit && <span className="app-caption app-muted">{t(fit.kind === 'actual' ? APP_UI.actualSize : APP_UI.nextToHand, lang)}</span>}
@@ -102,18 +97,36 @@ function BabySize({ size }: { size: WeekContent['size'] }) {
   )
 }
 
-/** An adult hand seen from above, fingers to the right; `width` is wrist to middle fingertip. */
-function Hand({ width }: { width: number }) {
+/**
+ * The baby's length as a measurement: a dimension line with its end marks and the length above it,
+ * in the baby's warm light. Drawn at real size while it fits (CSS reference pixels).
+ */
+function Measure({ width, label }: { width: number; label: string }) {
+  const w = Math.max(12, width)
   return (
-    <svg className="app-size-hand" viewBox="0 0 190 98" width={width} height={(width * 98) / 190}>
-      <path d="M4 40C30 34 52 30 70 28C80 22 92 10 104 6C112 3 118 10 112 16C104 22 96 30 94 36L160 34A6.5 6.5 0 0 1 160 47L100 47L178 49A7 7 0 0 1 178 63L100 63L170 65A6.5 6.5 0 0 1 170 78L98 78L150 80A5.5 5.5 0 0 1 150 91L92 91C64 94 30 90 4 84Z" />
-    </svg>
+    // a short line carries its label from its start, a long one in its middle
+    <div className={`app-measure ${w < 110 ? 'is-short' : ''}`} style={{ width: w }}>
+      <span className="app-measure-label app-num">{label}</span>
+      <svg width={w} height="14" viewBox={`0 0 ${w} 14`} aria-hidden="true">
+        <path d={`M1 1v12M${w - 1} 1v12M1 7H${w - 1}`} />
+        <path d={`M1 7l5-3.5M1 7l5 3.5M${w - 1} 7l-5-3.5M${w - 1} 7l-5 3.5`} />
+      </svg>
+    </div>
   )
 }
 
-/** The baby's length as a warm measured line, end to end: honest about what is shown (a length). */
-function BabyLength({ width }: { width: number }) {
-  return <span className="app-size-length" style={{ width }} />
+/**
+ * An adult hand (wrist to the tip of the middle finger, 18.5 cm), drawn as a single line in the
+ * baby's warm light, palm toward us, fingers to the right; `width` is its length on screen.
+ */
+function Hand({ width }: { width: number }) {
+  return (
+    <svg className="app-size-hand" viewBox="0 0 190 100" width={width} height={(width * 100) / 190} aria-hidden="true">
+      <path d="M2 38C20 34 38 31 54 30C63 22 73 12 84 6.5C90 3.5 96.5 6.5 94.5 12.5C91 20 85 27 82.5 33C96 32.5 110 33 120 33L151 32.2C160 32 160.5 44.2 151.5 44.4L126.5 45.2C124.3 45.4 124.2 47.6 126.4 47.7L176 48.6C185.3 48.8 185.3 61.6 176 61.8L126.5 62.5C124.3 62.6 124.2 64.8 126.4 64.9L166 65.6C175 65.8 175 77.8 166 78L124.5 78.6C122.3 78.7 122.2 80.9 124.4 81L142 81.4C150.5 81.6 150.5 92.4 142 92.6L118 92.8C88 95.5 42 94 2 84" />
+      <path d="M58 66c10-3 22-3 34 1" opacity="0.45" />
+      <path d="M50 50c14-6 30-7 44-3" opacity="0.35" />
+    </svg>
+  )
 }
 
 // --- the plate ----------------------------------------------------------------------------------

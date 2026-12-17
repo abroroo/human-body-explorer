@@ -79,10 +79,10 @@ export const APP_UI = {
   // the baby card
   babyEyebrow: { en: 'Week {n} · your baby', ru: '{n}-я неделя · ваш малыш' },
   babyEyebrowGuest: { en: 'Week {n} · the baby', ru: '{n}-я неделя · малыш' },
-  sizeCm: { en: 'About {cm} cm, {measure}', ru: 'Около {cm} см, {measure}' },
+  sizeCm: { en: 'About {cm} cm', ru: 'Около {cm} см' },
   sizeG: { en: '{g} g', ru: '{g} г' },
-  headToBottom: { en: 'head to bottom', ru: 'от макушки до копчика' },
-  headToHeel: { en: 'head to heel', ru: 'от макушки до пяток' },
+  headToBottom: { en: 'Head to bottom', ru: 'От макушки до копчика' },
+  headToHeel: { en: 'Head to heel', ru: 'От макушки до пяток' },
   actualSize: { en: 'Actual size on your screen', ru: 'В натуральную величину' },
   nextToHand: { en: 'Next to an adult hand', ru: 'Рядом с ладонью взрослого' },
 

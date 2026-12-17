@@ -18,38 +18,36 @@
   flex-direction: column;
   align-items: flex-start;
   justify-content: center;
-  gap: var(--space-lg);
-  padding-top: var(--space-sm);
+  gap: var(--space-sm);
+  padding-top: var(--space-xs);
 }
-/* the baby's length: a glowing line with a dot at each end, drawn from left to right */
-.app-size-length {
-  position: relative;
-  display: block;
-  height: 4px;
-  min-width: 10px;
-  margin: 0 5px;
-  border-radius: var(--radius-pill);
-  background: linear-gradient(to right, var(--color-baby-soft), var(--color-baby));
-  box-shadow: 0 0 14px color-mix(in srgb, var(--color-baby) 70%, transparent);
+/* the baby's length, as a measurement in its warm light */
+.app-measure {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  color: var(--color-baby-soft);
   transform-origin: left center;
   animation: app-grow var(--dur-gentle) var(--ease-enter) both;
 }
-.app-size-length::before,
-.app-size-length::after {
-  content: '';
-  position: absolute;
-  top: -4px;
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
+.app-measure.is-short {
+  align-items: flex-start;
 }
-.app-size-length::before {
-  left: -6px;
-  background: var(--color-baby-soft);
+.app-measure-label {
+  font-size: var(--type-caption-size);
+  line-height: var(--type-caption-line);
+  font-weight: var(--type-title-weight);
+  white-space: nowrap;
 }
-.app-size-length::after {
-  right: -6px;
-  background: var(--color-baby);
+.app-measure svg {
+  display: block;
+  overflow: visible;
+  fill: none;
+  stroke: var(--color-baby-soft);
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--color-baby) 80%, transparent));
 }
 @keyframes app-grow {
   from {
@@ -57,12 +55,16 @@
     opacity: 0;
   }
 }
+/* the hand: one line in the baby's warm light */
 .app-size-hand {
   display: block;
-  fill: color-mix(in srgb, var(--color-text) 8%, transparent);
-  stroke: color-mix(in srgb, var(--color-text) 38%, transparent);
-  stroke-width: 1.2;
+  overflow: visible;
+  fill: none;
+  stroke: color-mix(in srgb, var(--color-baby-soft) 85%, var(--color-baby));
+  stroke-width: 1.6;
   stroke-linejoin: round;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 5px color-mix(in srgb, var(--color-baby) 55%, transparent));
 }
 .app-size figcaption {
   display: flex;
@@ -202,7 +204,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .app-size-length {
+  .app-measure {
     animation: none;
   }
 }
