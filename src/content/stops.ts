@@ -111,7 +111,7 @@ export const JOURNEY_STOPS: Record<JourneyStopId, StopContent> = {
       [SRC.nhsWeek14, SRC.nhsWeek8],
       'NHS confirms the bloods come into close contact but do not mix, and calls the placenta\'s growths "little branches". "Villi" is textbook anatomy no opened allowed page names.',
     ),
-    glance: { en: 'Much crosses over; the two bloods never mix.', ru: 'Многое переходит к малышу, но кровь не смешивается.' },
+    glance: { en: 'Much crosses over; the two bloods never mix.', ru: 'Ваша кровь и кровь малыша не смешиваются.' },
     early: fact(
       'The placenta is still growing into the wall of the womb. Until about week 12, the yolk sac helps feed the baby.',
       'Плацента ещё врастает в стенку матки. Примерно до 12-й недели питать малыша помогает желточный мешок.',
