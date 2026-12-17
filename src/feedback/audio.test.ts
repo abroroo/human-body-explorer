@@ -114,13 +114,30 @@ describe('audio gating', () => {
     expect(ctx().started).toBe(CUES_ARRIVE_VOICES)
   })
 
-  it('stays silent while the page is hidden', async () => {
+  it('stays silent while the page is hidden, and suspends the context meanwhile', async () => {
     const { audio, ctx } = await load()
     audio.unlockAudio()
     await flush()
     setHidden(true)
+    document.dispatchEvent(new Event('visibilitychange'))
+    await flush()
+    expect(ctx().state).toBe('suspended')
     audio.playCue('tap')
     expect(ctx().started).toBe(0)
+    setHidden(false)
+    document.dispatchEvent(new Event('visibilitychange'))
+    await flush()
+    expect(audio.audioRunning()).toBe(true)
+  })
+
+  it('a later gesture heals a context the OS interrupted', async () => {
+    const { audio, ctx } = await load()
+    audio.unlockAudio()
+    await flush()
+    ctx().state = 'interrupted' as AudioContextState
+    window.dispatchEvent(new Event('pointerdown'))
+    await flush()
+    expect(audio.audioRunning()).toBe(true)
   })
 
   it('never plays a silent request or louder than designed', async () => {
@@ -170,6 +187,14 @@ describe('audio gating', () => {
     expect(ctx().started).toBe(4)
   })
 
+  it('asks iOS for an ambient session, so cues never pause the user’s music', async () => {
+    const session = { type: 'auto' }
+    Object.defineProperty(navigator, 'audioSession', { configurable: true, value: session })
+    const { audio } = await load()
+    audio.unlockAudio()
+    expect(session.type).toBe('ambient')
+    delete (navigator as { audioSession?: unknown }).audioSession
+  })
 })
 
 const CUES_ARRIVE_VOICES = 4
