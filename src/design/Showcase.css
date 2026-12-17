@@ -1,0 +1,611 @@
+/* The design showcase (Showcase.tsx). Only token variables from css.ts: no raw colours,
+   durations or easings. Laid out at 390 px first. */
+
+.feel-showcase {
+  position: fixed;
+  inset: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  z-index: var(--layer-dialog);
+  padding: max(var(--space-xl), env(safe-area-inset-top)) max(var(--layout-gutter), env(safe-area-inset-right))
+    max(var(--space-huge), env(safe-area-inset-bottom)) max(var(--layout-gutter), env(safe-area-inset-left));
+  background: linear-gradient(180deg, var(--color-bg) 0%, var(--color-bg-deep) 100%) fixed;
+  color: var(--color-text);
+  font: var(--type-body);
+  letter-spacing: var(--type-body-tracking);
+  -webkit-font-smoothing: antialiased;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  /* no automatic hyphenation in UI copy (it reads like a book); a word too long for its line breaks */
+  hyphens: manual;
+  overflow-wrap: break-word;
+}
+.feel-showcase > * {
+  max-width: var(--layout-sheet);
+  margin-inline: auto;
+}
+.feel-showcase *,
+.feel-showcase *::before,
+.feel-showcase *::after {
+  box-sizing: border-box;
+}
+.feel-showcase p {
+  margin: 0;
+}
+.feel-showcase code,
+.feel-mono {
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, 'Roboto Mono', monospace;
+  font-size: var(--type-caption-size);
+  font-variant-numeric: var(--type-numeric);
+}
+.feel-showcase code {
+  color: var(--color-text);
+}
+.feel-mono,
+.feel-muted {
+  color: var(--color-text-muted);
+}
+.feel-showcase button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.feel-showcase :focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+/* --- header ----------------------------------------------------------------------------------- */
+
+.feel-header {
+  display: grid;
+  gap: var(--space-md);
+  padding-bottom: var(--space-xl);
+  border-bottom: 1px solid var(--color-line);
+}
+.feel-header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
+}
+.feel-h1 {
+  margin: 0;
+  font: var(--type-title);
+  letter-spacing: var(--type-title-tracking);
+}
+.feel-lead {
+  font: var(--type-lead);
+  color: var(--color-text-muted);
+  text-wrap: pretty;
+}
+.feel-seg {
+  display: inline-flex;
+  padding: var(--space-xxs);
+  border-radius: var(--radius-pill);
+  background: var(--color-fill);
+}
+.feel-seg button {
+  min-width: var(--touch-min);
+  min-height: calc(var(--touch-min) - 2 * var(--space-xxs));
+  padding: 0 var(--space-md);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--color-text-muted);
+  font: var(--type-caption);
+  transition: background-color var(--dur-quick) var(--ease-standard), color var(--dur-quick) var(--ease-standard);
+}
+.feel-seg button.is-on {
+  background: var(--color-fill-strong);
+  color: var(--color-text);
+}
+.feel-status {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-sm) var(--space-lg);
+  margin: 0;
+}
+.feel-status div {
+  display: grid;
+  gap: var(--space-xxs);
+}
+.feel-status dt {
+  font: var(--type-caption);
+  letter-spacing: var(--type-caption-tracking);
+  color: var(--color-text-muted);
+}
+.feel-status dd {
+  margin: 0;
+  font-weight: 600;
+}
+.feel-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-accent) !important;
+  font-weight: 600 !important;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* --- sections --------------------------------------------------------------------------------- */
+
+.feel-section {
+  display: grid;
+  gap: var(--space-lg);
+  padding-block: var(--space-xxl);
+  border-bottom: 1px solid var(--color-line);
+}
+.feel-h2 {
+  margin: 0;
+  font: var(--type-title);
+  letter-spacing: var(--type-title-tracking);
+}
+.feel-h3 {
+  margin: var(--space-lg) 0 var(--space-sm);
+  font: var(--type-caption);
+  letter-spacing: var(--type-caption-tracking);
+  color: var(--color-text-muted);
+}
+/* a heading belongs to what follows it: cancel most of the section gap below it */
+.feel-section > .feel-h3 {
+  margin-bottom: calc(var(--space-sm) - var(--space-lg));
+}
+.feel-note {
+  color: var(--color-text-muted);
+  text-wrap: pretty;
+}
+.feel-note-strong {
+  padding: var(--space-md) var(--space-lg);
+  border-radius: var(--radius-md);
+  background: var(--color-fill);
+  color: var(--color-text);
+}
+.feel-button {
+  justify-self: start;
+  min-height: var(--touch-min);
+  padding: var(--space-sm) var(--space-xl);
+  line-height: var(--type-body-line);
+  text-wrap: balance;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--color-accent);
+  color: var(--color-on-accent) !important;
+  font-weight: 600 !important;
+  box-shadow: var(--elev-raised);
+  transition: transform var(--dur-instant) var(--ease-standard), filter var(--dur-instant) var(--ease-standard);
+}
+.feel-button:active {
+  transform: scale(calc(1 - 0.03 * var(--motion-scale)));
+  filter: brightness(0.94);
+}
+
+/* --- colour ----------------------------------------------------------------------------------- */
+
+.feel-swatches {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: var(--space-md);
+}
+.feel-swatch {
+  display: grid;
+  gap: var(--space-sm);
+  padding: var(--space-sm);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-raised);
+}
+.feel-chip {
+  position: relative;
+  height: 56px;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  background: repeating-conic-gradient(var(--color-line-strong) 0 25%, var(--color-bg-deep) 0 50%) 0 0 / 12px 12px;
+}
+.feel-chip > div {
+  position: absolute;
+  inset: 0;
+}
+/* a hairline, so a surface swatch shows even on a surface of its own colour */
+.feel-chip::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px var(--color-line-strong);
+  pointer-events: none;
+}
+.feel-chip > span {
+  position: absolute;
+  inset-block: 0;
+  right: 0;
+  display: grid;
+  place-items: center;
+  width: 50%;
+  background: var(--color-bg);
+  font: var(--type-title);
+}
+.feel-swatch-meta {
+  display: grid;
+  gap: var(--space-xxs);
+  min-width: 0;
+}
+.feel-swatch-meta > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.feel-pass,
+.feel-fail {
+  font: var(--type-caption);
+  font-variant-numeric: var(--type-numeric);
+}
+.feel-pass {
+  color: var(--color-text-muted);
+}
+.feel-pass::before {
+  content: 'AA ';
+  color: var(--color-accent-cool);
+  font-weight: 600;
+}
+.feel-fail {
+  color: var(--color-urgent);
+}
+
+/* --- type ------------------------------------------------------------------------------------- */
+
+.feel-type-row {
+  display: grid;
+  gap: var(--space-xs);
+  padding-bottom: var(--space-md);
+  border-bottom: 1px solid var(--color-line);
+}
+.feel-type-meta {
+  display: flex;
+  gap: var(--space-sm);
+  align-items: baseline;
+}
+.feel-type-display {
+  font: var(--type-display);
+  letter-spacing: var(--type-display-tracking);
+  font-variant-numeric: var(--type-numeric);
+}
+.feel-type-title {
+  font: var(--type-title);
+  letter-spacing: var(--type-title-tracking);
+  text-wrap: balance;
+}
+.feel-type-lead {
+  font: var(--type-lead);
+  letter-spacing: var(--type-lead-tracking);
+  text-wrap: pretty;
+}
+.feel-type-body {
+  font: var(--type-body);
+  letter-spacing: var(--type-body-tracking);
+  text-wrap: pretty;
+}
+.feel-type-caption {
+  font: var(--type-caption);
+  letter-spacing: var(--type-caption-tracking);
+  text-wrap: pretty;
+}
+/* the brightest backdrop the scene could put behind a panel: warm key light on lit tissue */
+.feel-backdrop {
+  padding: var(--space-xl) var(--space-lg);
+  border-radius: var(--radius-lg);
+  background:
+    radial-gradient(circle at 25% 30%, var(--color-key-light) 0 18%, transparent 46%),
+    radial-gradient(circle at 80% 70%, var(--color-fill-light) 0 20%, transparent 50%),
+    linear-gradient(135deg, var(--color-baby) 0%, var(--color-blood-rich) 55%, var(--color-rim-light) 100%);
+}
+.feel-panel {
+  display: grid;
+  gap: var(--space-xs);
+  padding: var(--space-lg);
+  border-radius: var(--radius-lg);
+  background: var(--color-panel);
+  box-shadow: var(--elev-floating);
+  backdrop-filter: blur(var(--blur-panel));
+  -webkit-backdrop-filter: blur(var(--blur-panel));
+}
+
+/* --- space, shape, depth ---------------------------------------------------------------------- */
+
+.feel-spaces {
+  display: grid;
+  gap: var(--space-xs);
+}
+.feel-space {
+  display: grid;
+  grid-template-columns: 48px auto 1fr;
+  gap: var(--space-md);
+  align-items: center;
+}
+.feel-space-bar {
+  height: var(--space-md);
+  border-radius: var(--radius-xs);
+  background: var(--color-accent);
+}
+.feel-radii,
+.feel-elevations {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-md);
+}
+.feel-radius,
+.feel-elevation {
+  display: grid;
+  place-items: center;
+  min-height: 72px;
+  background: var(--color-bg-raised);
+  border: 1px solid var(--color-line);
+}
+.feel-elevation {
+  border-radius: var(--radius-md);
+}
+.feel-touch {
+  grid-column: span 2;
+  display: flex;
+  gap: var(--space-md);
+  align-items: center;
+}
+.feel-touch > span:first-child {
+  flex: none;
+  border-radius: 50%;
+  border: 1px dashed var(--color-line-strong);
+  background: var(--color-accent-soft);
+}
+
+/* --- motion ----------------------------------------------------------------------------------- */
+
+.feel-curves {
+  display: grid;
+  gap: var(--space-md);
+}
+.feel-curve {
+  display: grid;
+  grid-template-columns: 64px 1fr;
+  gap: var(--space-md);
+  align-items: center;
+}
+.feel-plot {
+  width: 64px;
+  height: 64px;
+  border-radius: var(--radius-sm);
+  background: var(--color-bg-raised);
+}
+.feel-plot-axis {
+  fill: none;
+  stroke: var(--color-line-strong);
+  stroke-width: 1;
+}
+.feel-plot-curve {
+  fill: none;
+  stroke: var(--color-accent);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.feel-curve-body {
+  display: grid;
+  gap: var(--space-sm);
+  min-width: 0;
+}
+.feel-curve-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs) var(--space-sm);
+  align-items: baseline;
+}
+.feel-track {
+  position: relative;
+  height: var(--space-lg);
+  border-radius: var(--radius-pill);
+  background: var(--color-fill);
+}
+/* the runner is the track minus the dot: translating it by 100 % of itself is exactly the travel */
+.feel-runner {
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  width: calc(100% - var(--space-lg));
+  transform: translateX(0);
+  transition: transform var(--run-dur) var(--run-ease), opacity var(--run-dur) var(--run-ease);
+}
+.feel-runner.is-end {
+  transform: translateX(calc(100% * var(--motion-scale)));
+}
+.feel-runner span {
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  width: var(--space-lg);
+  border-radius: 50%;
+  background: var(--color-accent);
+  box-shadow: 0 0 0 4px var(--color-accent-soft);
+}
+@media (prefers-reduced-motion: reduce) {
+  .feel-runner.is-end span {
+    background: var(--color-accent-cool);
+  }
+}
+.feel-durations {
+  display: grid;
+  gap: var(--space-sm);
+}
+.feel-duration {
+  display: grid;
+  grid-template-columns: 84px 1fr;
+  grid-template-areas: 'name bar' '. ms';
+  gap: var(--space-xxs) var(--space-md);
+  align-items: center;
+}
+.feel-duration code {
+  grid-area: name;
+}
+.feel-duration .feel-mono {
+  grid-area: ms;
+}
+.feel-bar {
+  grid-area: bar;
+  height: var(--space-sm);
+  border-radius: var(--radius-pill);
+  background: linear-gradient(90deg, var(--color-accent), var(--color-baby));
+}
+.feel-stagger {
+  display: flex;
+  gap: var(--space-md);
+  min-height: var(--touch-min);
+  align-items: center;
+}
+.feel-stagger span {
+  width: var(--touch-min);
+  height: var(--touch-min);
+  border-radius: 50%;
+  background: var(--color-bg-raised);
+  border: 1px solid var(--color-line-strong);
+  box-shadow: var(--elev-raised);
+  animation: feel-arrive var(--dur-base) var(--ease-enter) both;
+}
+@keyframes feel-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(calc(var(--space-lg) * var(--motion-scale))) scale(calc(1 - 0.08 * var(--motion-scale)));
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.feel-stage {
+  display: grid;
+  min-height: 112px;
+  align-items: end;
+  padding: var(--space-lg);
+  border-radius: var(--radius-lg);
+  background: var(--color-bg-deep);
+  overflow: hidden;
+}
+.feel-card {
+  padding: var(--space-lg);
+  border-radius: var(--radius-lg);
+  background: var(--color-panel);
+  box-shadow: var(--elev-floating);
+  font: var(--type-lead);
+}
+.feel-card.is-in {
+  opacity: 1;
+  transform: none;
+  transition: opacity var(--dur-base) var(--ease-enter), transform var(--dur-base) var(--ease-enter);
+}
+.feel-card.is-out {
+  opacity: 0;
+  transform: translateY(calc(var(--space-xl) * var(--motion-scale)));
+  transition: opacity var(--dur-base-exit) var(--ease-exit), transform var(--dur-base-exit) var(--ease-exit);
+}
+
+/* --- detent demo ------------------------------------------------------------------------------ */
+
+.feel-week {
+  font: var(--type-display);
+  letter-spacing: var(--type-display-tracking);
+  font-variant-numeric: var(--type-numeric);
+}
+.feel-slider {
+  position: relative;
+  height: var(--touch-min);
+  margin-inline: var(--space-md);
+  touch-action: none;
+  cursor: grab;
+}
+.feel-slider-track {
+  position: absolute;
+  inset-inline: 0;
+  top: 50%;
+  height: var(--space-xs);
+  transform: translateY(-50%);
+  border-radius: var(--radius-pill);
+  background: var(--color-line-strong);
+}
+.feel-slider-key {
+  position: absolute;
+  top: 50%;
+  width: var(--space-sm);
+  height: var(--space-sm);
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: var(--color-text-muted);
+  transition: background-color var(--dur-quick) var(--ease-standard), transform var(--dur-quick) var(--ease-standard);
+}
+.feel-slider-key.is-on {
+  background: var(--color-accent);
+  transform: translate(-50%, -50%) scale(calc(1 + 0.5 * var(--motion-scale)));
+}
+.feel-slider-thumb {
+  position: absolute;
+  top: 50%;
+  width: 28px;
+  height: 28px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: var(--color-text);
+  box-shadow: var(--elev-raised), 0 0 0 6px var(--color-accent-soft);
+}
+
+/* --- sound and haptics ------------------------------------------------------------------------ */
+
+.feel-cues,
+.feel-haptics {
+  display: grid;
+  gap: var(--space-sm);
+}
+.feel-cue,
+.feel-haptic {
+  display: grid;
+  gap: var(--space-xs);
+  min-height: var(--touch-min);
+  padding: var(--space-md) var(--space-lg);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-raised);
+  text-align: start;
+  transition: background-color var(--dur-quick) var(--ease-standard), transform var(--dur-instant) var(--ease-standard);
+}
+.feel-cue:active,
+.feel-haptic:active {
+  background: var(--color-fill-strong);
+  transform: scale(calc(1 - 0.015 * var(--motion-scale)));
+}
+.feel-cue-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs) var(--space-sm);
+  align-items: baseline;
+  justify-content: space-between;
+}
+.feel-cue-text {
+  color: var(--color-text-muted);
+  font: var(--type-caption);
+  letter-spacing: var(--type-caption-tracking);
+}
+.feel-haptic {
+  grid-template-columns: 84px 1fr;
+  align-items: center;
+}
+.feel-haptic .feel-mono {
+  grid-column: 2;
+}
+.feel-pattern {
+  display: flex;
+  height: var(--space-md);
+  border-radius: var(--radius-xs);
+  background: var(--color-fill);
+  overflow: hidden;
+}
+.feel-pattern .is-pulse {
+  background: var(--color-accent);
+}
