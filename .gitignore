@@ -5,3 +5,4 @@ tools/out
 *.log
 shots
 tsconfig.tsbuildinfo
+.claude/worktrees/
