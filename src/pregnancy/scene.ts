@@ -360,8 +360,8 @@ export function buildPregnancyScene(quality: MeshQuality): PregnancyScene {
       fetusDepth = new THREE.Mesh(g, fetusDepthMat)
       fetusDepth.frustumCulled = false
       fetusDepth.raycast = () => null
-      // drawn after every other opaque thing, so what lies behind the baby still shows through it
-      fetusDepth.renderOrder = 9
+      // after the organs, placenta and inner wall behind the baby, before its own colour (5)
+      fetusDepth.renderOrder = 4.5
       fetusDepth.visible = false
       fetus.add(fetusDepth)
     }

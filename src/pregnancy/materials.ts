@@ -135,7 +135,10 @@ export function createFetusMaterial(opts: { uniforms?: FetusUniforms; depthOnly?
     side: THREE.DoubleSide,
   })
   if (opts.depthOnly) {
+    // in the transparent pass (so it sorts after what lies behind the baby), writing depth only
     mat.colorWrite = false
+    mat.transparent = true
+    mat.depthWrite = true
     return patchMaterial(mat, { key: 'preg-fetus-depth', uniforms, vertexHead: FETUS_VERTEX_HEAD, vertexNormal: FETUS_VERTEX_NORMAL, vertexBegin: 'transformed = pregP;' })
   }
   return patchMaterial(mat, {
