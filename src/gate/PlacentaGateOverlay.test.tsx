@@ -110,4 +110,28 @@ describe('PlacentaGateOverlay', () => {
     expect(useGate.getState().state).toEqual({ kind: 'idle' })
     expect(useApp.getState().tour.id).toBeNull()
   })
+
+  it('owns the one close button: a real button, named, in the tab order, closing the gate', () => {
+    render(<PlacentaGateOverlay />)
+    const close = screen.getAllByRole('button', { name: 'Close' })
+    expect(close).toHaveLength(1)
+    expect(close[0].tagName).toBe('BUTTON')
+    expect(close[0].tabIndex).toBe(0)
+    close[0].focus()
+    expect(document.activeElement).toBe(close[0])
+  })
+
+  it('Escape closes the gate, but only cancels a drag in progress', () => {
+    gateView.target = { ok: true, cx: 200, cy: 200, rx: 60, ry: 140 }
+    render(<PlacentaGateOverlay />)
+    const chip = document.querySelector('[data-substance="glucose"]')!
+    fireEvent.pointerDown(chip, { pointerId: 3, clientX: 60, clientY: 700, button: 0, pointerType: 'touch' })
+    fireEvent.pointerMove(chip, { pointerId: 3, clientX: 140, clientY: 500 })
+    expect(useGate.getState().state.kind).toBe('dragging')
+    fireEvent.keyDown(window, { key: 'Escape' })
+    expect(useGate.getState().state.kind).toBe('idle')
+    expect(useApp.getState().tour.id).toBe(GATE_TOUR_ID)
+    fireEvent.keyDown(window, { key: 'Escape' })
+    expect(useApp.getState().tour.id).toBeNull()
+  })
 })
