@@ -225,3 +225,16 @@ Entries follow the format of `docs/DECISIONS.md`. Owner of all entries: D.
 - State added: none.
 - Alternatives: the shell's button only (the gate's header and legend are its own; one owner).
 - Medical claims: none.
+
+## D-019 · One framing rule for the two villus close-ups (agreed with C)
+- Date: 2026-12-18 · Owner: D (with C) · Status: accepted
+- Decision: each villus is framed from its own centre with one shared view, `VILLUS_VIEW`
+  (`dir [0.2, 0.15, 1]`, `distance 4.2`), exported from `src/gate`. `villusCamera(week)` applies it
+  to the placental villus; C applies it to the gut villus and keeps a test that the two stay equal.
+- Why: both villi stand about 1.6 units tall around their centre, so the same view makes the gut's
+  villus and the placenta's read alike (the spec's moment of surprise). One owner of the numbers.
+  The placental villus still looks a little fuller because its cut is wider (1.36 against 1.05);
+  C and D agreed that is fine.
+- State added: none.
+- Alternatives: two sets of numbers kept equal by hand (they drift).
+- Medical claims: none.
