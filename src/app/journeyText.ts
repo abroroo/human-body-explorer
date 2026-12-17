@@ -25,10 +25,15 @@ export type JourneyText =
   /** the whole sentence of the step (paused, a question's beat, or the ending) */
   | { kind: 'full'; caption: L10n }
 
-/** Pure: what to show for the step at `stepIndex` of `j`. */
+/**
+ * Pure: what to show for the step at `stepIndex` of `j`. The glance is the step's own (C puts one on
+ * each step), else E's for the stop it belongs to, else none (the title alone).
+ */
 export function journeyText(j: Journey, stepIndex: number, playing: boolean, done: boolean): JourneyText {
   const step = j.steps[stepIndex] ?? j.steps[0]
   if (done || !playing || j.kind !== 'meal' || !j.stops.length) return { kind: 'full', caption: step.caption }
+  const own = (step as TourStep & { glance?: L10n }).glance
+  if (own) return { kind: 'glance', glance: own }
   let stop: JourneyStopId | null = null
   for (const s of j.stops) if (s.step <= stepIndex) stop = s.id
   return { kind: 'glance', glance: stop ? glanceFor(stop, j.week, j.foodId) : null }

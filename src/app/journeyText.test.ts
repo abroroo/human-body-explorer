@@ -23,6 +23,12 @@ describe('what the journey bar shows', () => {
       }
   })
 
+  it("prefers the step's own glance when the journey carries one", () => {
+    const glance = { en: 'Calcium heads for the bones.', ru: 'Кальций идёт к костям.' }
+    const withOwn = { ...meal, steps: meal.steps.map((s) => ({ ...s, glance })) }
+    if (meal.stops.length) expect(journeyText(withOwn, 0, true, false)).toEqual({ kind: 'glance', glance })
+  })
+
   it('pausing, the end and every question beat show the whole sentence', () => {
     expect(journeyText(meal, 0, false, false)).toEqual({ kind: 'full', caption: meal.steps[0].caption })
     expect(journeyText(meal, last, false, true)).toEqual({ kind: 'full', caption: meal.steps[last].caption })
