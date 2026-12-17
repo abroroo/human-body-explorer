@@ -18,7 +18,7 @@ ctx.onmessage = (e: MessageEvent) => {
     ctx.postMessage({ type: 'template', template: tpl }, [tpl.positions.buffer, tpl.index.buffer, tpl.motion.buffer, tpl.thin.buffer])
     for (const w of order) {
       const m = buildStage(own, w)
-      ctx.postMessage({ type: 'stage', quality, stage: m }, [m.positions.buffer, m.normals.buffer, m.eyes.buffer])
+      ctx.postMessage({ type: 'stage', quality, stage: m }, [m.positions.buffer, m.normals.buffer, m.eyes.buffer, m.ao.buffer])
     }
   } catch (err) {
     ctx.postMessage({ type: 'error', message: err instanceof Error ? err.message : String(err) })

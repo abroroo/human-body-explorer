@@ -19,6 +19,8 @@ import { FETUS_STAGES, TEMPLATE_STAGE, type FetusStage } from './stages'
 export type MeshQuality = 'high' | 'low'
 /** Grid cell (fraction of the length): about 7k vertices high, 2.5k low. */
 export const CELL: Record<MeshQuality, number> = { high: 0.0148, low: 0.024 }
+/** Step of the fold march (fraction of the length). */
+const AO_STEP = 0.022
 
 export interface FetusTemplate {
   quality: MeshQuality
@@ -39,6 +41,8 @@ export interface FetusStageMesh {
   normals: Float32Array
   /** closed eyes on the surface: left inner, left outer, right inner, right outer */
   eyes: Float32Array
+  /** how enclosed each vertex is by other parts of the body (0 open .. 1 deep in a fold) */
+  ao: Float32Array
 }
 
 const PRIM_INDEX = Object.fromEntries(PRIM_IDS.map((id, i) => [id, i])) as Record<PrimId, number>
@@ -419,12 +423,25 @@ export function buildStage(tpl: FetusTemplate, week: KeyWeek, stage: FetusStage 
     normals[v * 3 + 1] = g3[1] / l
     normals[v * 3 + 2] = g3[2] / l
   }
+  // folds: how much of the whole soft body lies just outside each vertex (a short march along its normal)
+  const ao = new Float32Array(nv)
+  for (let v = 0; v < nv; v++) {
+    let occ = 0, wsum = 0
+    for (let i = 1; i <= 5; i++) {
+      const h = AO_STEP * i
+      const d = sdfValue(sdf, out[v * 3] + normals[v * 3] * h, out[v * 3 + 1] + normals[v * 3 + 1] * h, out[v * 3 + 2] + normals[v * 3 + 2] * h)
+      const w = 1 / i
+      occ += (w * Math.max(0, h - d)) / h
+      wsum += w
+    }
+    ao[v] = Math.min(1, (occ / wsum) * 1.4)
+  }
   const eyes = new Float32Array(12)
   sSk.eyes.forEach((e, i) => {
     eyes.set(e, i * 3)
     project(sdf, eyes, i * 3, 8, 0.05)
   })
-  return { week, positions: out, normals, eyes }
+  return { week, positions: out, normals, eyes, ao }
 }
 
 export { PRIM_INDEX }
