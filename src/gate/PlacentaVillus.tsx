@@ -229,9 +229,10 @@ export function PlacentaVillus({ mode }: { mode: VillusMode }) {
     const l = live.current
     const b = built
     const dt = Math.min(delta, 0.05)
-    l.t += dt
     const tour = useApp.getState().tour
     const simDt = mode.kind === 'journey' ? (tour.playing ? dt * tour.speed : 0) : dt
+    // the scene's own clock (sway, shimmer): a journey freezes at any frame when paused
+    l.t += simDt
     const timeScale = reduced ? REDUCED_MOTION.particleSpeed : 1
 
     // the scene dissolves in (gentle, entering)
