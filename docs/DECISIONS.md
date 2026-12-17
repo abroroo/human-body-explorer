@@ -173,6 +173,19 @@ first entry).
   branched from `0c053ed`; rewriting published history under it would cost more than one large
   commit. The new commits are a fast-forward for that worktree (`git merge --ff-only`).
 - State added: none.
-- Alternatives: split `0c053ed` and force-push (only safe before anyone branched; offered to the
-  team lead if that worktree can be recreated).
+- Alternatives: split `0c053ed` and force-push (only safe before anyone branched). Settled by the
+  owner's rule: pushed history is never rewritten.
 - Medical claims: none.
+
+## L-015 · Hand-over through pull requests into the integration branch
+- Date: 2026-12-17 · Owner: lead · Status: accepted (owner's rule)
+- Decision: each workstream pushes `inside-nine/<letter>-<name>` and opens a pull request against
+  `claude/admiring-babbage-9qo6nk`; the lead reviews and merges with a merge commit in the planned
+  order and runs `npm ci && npm test && npm run build` after each merge. Improvement rounds use one
+  pull request per round or fix group. The integration branch into `main` is the owner's call.
+- Why: every hand-over gets a review against the plan and the craft bar, and merge commits keep the
+  atomic commits readable.
+- State added: none.
+- Alternatives: the lead merging branches directly (no review record).
+- Medical claims: none.
+

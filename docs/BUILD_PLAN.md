@@ -38,22 +38,23 @@ against ambition: wow comes from depth and craft, never from clutter.**
 **State rules (section 4).** Store the minimum; derive the rest with pure functions; one
 discriminated union per flow, never a set of booleans that together mean a mode; component-local
 state only for transient UI. A workstream may not add state that is not in the inventory of
-section 4 without reporting it.
+section 4 without listing it in its pull request.
 
 **Engineering rules.**
 
 - **Stay inside the files you own (section 3).** Need a change elsewhere? Work around it in your own
-  files and list the request in your report; the lead applies it at integration.
+  files and list the request in your pull request; the lead applies it at integration.
 - **Do not change `package.json` or `package-lock.json`.** Every dependency was added up front
-  (section 10). If you truly need another, say so at the top of your report. Never run
+  (section 10). If you truly need another, say so at the top of your pull request. Never run
   `npm install <pkg>` in a worktree.
-- **Do not edit `src/shared/`.** It is the contract. Wrong or missing type: report it.
+- **Do not edit `src/shared/`.** It is the contract. Wrong or missing type: say so in your pull
+  request.
 - **Data over code paths.** Weeks, foods, substances, stops, questions and their behaviour come from
   the id lists and data tables; adding a food or a key week must need no new branch in code.
   Switch on data, not on ids (no `if (food === 'salmon')`).
 - Every user-facing string is an `L10n` (`{ en, ru }`), rendered with `tr()`; both languages are
   required by the type.
-- `npm test` and `npm run build` pass before every hand-over, including
+- `npm test` and `npm run build` pass before every pull request, including
   `src/shared/contract.test.ts`, which checks the contract still holds.
 - Decisions that go beyond this plan are logged in your own `docs/decisions/<letter>.md` (section 3)
   with the reason they earn their place.
@@ -68,7 +69,14 @@ section 4 without reporting it.
   never push with the `Adam_imagogit` work account and never run `gh auth switch`.
 - **Atomic commits:** one logical change per commit, and every commit builds and passes the tests on
   its own (`npm run build && npm test`). Single-line messages; no mention of AI or code-generation
-  tools; no `Co-Authored-By` trailer.
+  tools; no `Co-Authored-By` trailer. Never rewrite pushed history.
+- **Pull requests:** work is handed over and merged only through pull requests. Push your branch as
+  `inside-nine/<letter>-<name>` and open a pull request against the integration branch
+  `claude/admiring-babbage-9qo6nk`, never against `main`
+  (`gh pr create --base claude/admiring-babbage-9qo6nk`). Never merge your own pull request. The
+  body follows section 13 and ends with the line
+  `🤖 Generated with [Claude Code](https://claude.com/claude-code)`; commit messages still carry no
+  such mention. Every `gh` call runs as `abroroo`, like every push.
 
 **Agent rule.** Any sub-agent or reviewer session runs on Opus only, never Fable: set the model to
 `opus` explicitly, and never use the `fork` agent type (a fork inherits the parent's model).
@@ -130,7 +138,7 @@ only the token variables of `src/design/css.ts` (no hardcoded colours, durations
 
 The app has very little state on purpose. Everything below is the complete list. If it is not in
 this section, it is either derived (a pure function of what is listed) or transient UI inside one
-component; anything else needs the lead's approval through your report.
+component; anything else needs the lead's approval through your pull request.
 
 ### 4.1 Stored state (the complete inventory)
 
@@ -562,7 +570,7 @@ PWA; tests cover storage (with `fake-indexeddb`), the flow transitions and prese
 - **Budget:** at most 25 extra draw calls, 20k triangles per fetus stage, no per-frame allocations.
 
 Done when: scrubbing 4 → 40 holds the perf bar; contract tests pass with the real layout;
-screenshots at weeks 8, 20, 32 and 40, front and side, in the report.
+screenshots at weeks 8, 20, 32 and 40, front and side, in the pull request.
 
 ### C. Flows and journeys
 
@@ -605,12 +613,12 @@ journey close-up plays with any substance set, and both hold the perf bar.
   page and it supports the sentence. No invented numbers or claims.
 - Lengths: stop captions and question beats ≤ 25 words; `baby`, `body`, `uses`, gate captions
   ≤ 30; title plus sentence ≤ 40.
-- Tone per section 1. Regional differences per section 2, each listed in the report.
+- Tone per section 1. Regional differences per section 2, each listed in the pull request.
 - `src/content/content.test.ts`: allowed orgs, https URLs, both languages, word limits,
   `{fromFood}` as the only token, no `[stub]` left, `'other'` implies `needsReview`, every `uses`
   substance appears in some food's `journey`.
 
-Done when: tests pass, no stub text remains, and the report lists every `needsReview` item.
+Done when: tests pass, no stub text remains, and the pull request lists every `needsReview` item.
 
 ### F. Feel: design tokens, motion, sound, haptics
 
@@ -654,6 +662,9 @@ decision entry.
    this loop passes the craft bar.
 2. **Round 2, bolder pieces:** the round-2 items of section 8.
 3. **Round 3:** the round-3 items, then review rounds until reviewers find nothing to fix.
+
+Every round after the first build works like the first build: one branch and one pull request per
+round or per fix group (`inside-nine/<letter>-<topic>`), reviewed and merged by the lead (section 12).
 
 **Deliberately deferred** (spec phases 2 and 3): nutrient dots and the weekly recap, partner link,
 20 questions, 40 foods, regional settings, fetal circulation switch, more languages, encrypted
@@ -706,25 +717,39 @@ Scripts: `dev`, `build`, `preview`, `test`, `test:watch`, `typecheck`, `shoot`, 
 - **Hot state** (`src/core/hot.ts`) restores legacy view state when a hosted copy is republished;
   generated tour ids do not survive a reload, and that is handled.
 
-## 12. Merge order and integration
+## 12. Pull requests, merge order and integration
 
-Each workstream branches from the foundation's last commit (`nine/a-shell`, `nine/b-anatomy`,
-`nine/c-journeys`, `nine/d-gate`, `nine/e-content`, `nine/f-feel`), works in its own worktree, and
-hands over with `npm test` and `npm run build` green. No file has two owners, so merges should not
-conflict; the order reduces integration risk:
+**Branches.** Each workstream works in its own worktree on `inside-nine/<letter>-<name>`:
+`inside-nine/a-shell`, `inside-nine/b-anatomy`, `inside-nine/c-journeys`, `inside-nine/d-gate`,
+`inside-nine/e-content`, `inside-nine/f-feel`. Start from the tip of the integration branch
+`claude/admiring-babbage-9qo6nk`. A worktree created before the current tip fast-forwards first:
+`git merge --ff-only claude/admiring-babbage-9qo6nk` (the foundation changed in `2eab2ec..`; see
+`docs/DECISIONS.md` L-002 to L-004).
+
+**Hand-over.** Push the branch and open a pull request against the integration branch with the body
+of section 13. No file has two owners, so pull requests should not conflict.
+
+**Review and merge (lead).** The lead reviews each pull request against this plan and the craft bar,
+asks for changes in the pull request, and merges it with a merge commit (so the atomic commits stay
+visible) in this order:
 
 1. **E** content (pure data).
-2. **F** feel (tokens and sound that A, B and D consume).
+2. **F** feel, if it runs as its own workstream (otherwise its files go to A and merge with A).
 3. **B** anatomy (C and D need the real layout and displacement).
 4. **D** gate (C's placenta stop uses it).
 5. **C** journeys (consumes E, B, D).
 6. **A** shell (consumes everything).
 
-After each merge the lead runs `npm ci && npm test && npm run build`.
+After each merge the lead runs `npm ci && npm test && npm run build` on the integration branch.
+When an earlier merge touches what a later workstream reads, that workstream rebases its branch on
+the integration branch before its pull request is merged (its own unmerged branch only; the
+integration branch is never rewritten). The lead's own plan and foundation changes go straight
+onto the integration branch. A pull request from the integration branch into `main` is not part of
+this process; the owner decides that separately.
 
 **Integration (lead), after the merges:**
 
-1. Apply the cross-boundary requests from the reports, one atomic commit each; collect
+1. Apply the cross-boundary requests from the pull requests, one atomic commit each; collect
    `docs/decisions/*.md` into the index in `docs/DECISIONS.md`.
 2. Collapse the deferred items of 4.4.
 3. End to end on 390 × 844 and desktop, EN and RU: first run with zero typing, drag to now, home's
@@ -734,16 +759,20 @@ After each merge the lead runs `npm ci && npm test && npm run build`.
 5. Privacy: no request leaves the origin, nothing stored outside IndexedDB and the language key,
    delete everything leaves nothing. PWA installable and offline after the first load.
 6. The `needsReview` list goes to the owner for clinical review. `README.md` updated.
-7. Review rounds (section 6) begin.
+7. Review rounds (section 6) begin, each as its own pull requests (section 9).
 
-## 13. Report format (each workstream)
+## 13. Pull request body (each workstream and each round)
 
-1. Branch and commit hashes; `npm test` and `npm run build` results; `gh auth status` showed
+1. **What changed**, in a few lines, and the commits.
+2. **Test and build:** the result of `npm test` and `npm run build`; `gh auth status` showed
    `abroroo` before each push.
-2. Files changed outside your ownership (should be none) and why.
-3. `package.json` changes (should be none) and requests for the lead.
-4. New state: none, or each piece with owner, values and transitions, for the inventory of 4.1.
-5. Contract deviations or requests for `src/shared/` and frozen files.
-6. Decisions logged in `docs/decisions/<letter>.md`.
-7. Known issues and what you did not finish.
-8. E only: every `needsReview: true` item and every regional difference.
+3. **Open `needsReview` items** (E lists every one, plus every regional difference; others list
+   any content they depend on that is still unreviewed).
+4. **Change requests for files you do not own** (`src/shared/`, frozen files, other workstreams),
+   each with the reason. Files changed outside your ownership: should be none.
+5. **New state:** none, or each piece with owner, values and transitions, for the inventory of 4.1.
+6. **Dependencies:** `package.json` unchanged, or the request.
+7. **Decisions** logged in `docs/decisions/<letter>.md`.
+8. **Known issues** and what is not finished.
+
+The body ends with the line `🤖 Generated with [Claude Code](https://claude.com/claude-code)`.
