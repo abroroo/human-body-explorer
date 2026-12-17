@@ -68,7 +68,10 @@ export type GateSubstanceId = (typeof GATE_SUBSTANCES)[number]
 export type GateMechanism =
   /** steady stream carried by transporters (glucose) */
   | 'facilitated'
-  /** pumped uphill: the baby's level ends higher (amino acids, iron) */
+  /**
+   * taken in actively. Amino acids: pumped uphill, the baby's level ends higher than the
+   * mother's. Iron: actively taken, with the baby given priority (no claim about levels).
+   */
   | 'active'
   /** picked out by dedicated transporters (DHA) */
   | 'selective'
