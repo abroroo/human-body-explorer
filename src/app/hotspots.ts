@@ -12,10 +12,19 @@ import { pregnancyLayout } from '../pregnancy/layout'
 import { getScene } from '../shared/selectors'
 import { BODY_REGIONS, MATERNAL_ORGAN_IDS, PREGNANCY_ONLY_PART_IDS, type BodyRegion, type MaternalOrganId } from '../shared/types'
 import { DEFAULT_WEEK } from '../shared/week'
+import type { Vec3 } from '../core/types'
 import { REGION_VIEW } from './regions'
 
-export type HotspotId = 'baby' | BodyRegion
-export const HOTSPOT_IDS: readonly HotspotId[] = ['baby', ...BODY_REGIONS]
+/**
+ * Home's three targets live on the body itself ("the body is the menu"): the baby, your body (on
+ * the chest, where most questions start) and the plate (on the stomach, where a meal begins). The
+ * body regions are the targets of "Where do you feel it?".
+ */
+export const HOME_ANCHORS = { body: 'heart', plate: 'stomach' } as const satisfies Record<string, MaternalOrganId>
+const HOME_FALLBACK: Record<keyof typeof HOME_ANCHORS, Vec3> = { body: [0.15, 1.05, 0.35], plate: [0.45, -0.25, 0.35] }
+
+export type HotspotId = 'baby' | keyof typeof HOME_ANCHORS | BodyRegion
+export const HOTSPOT_IDS: readonly HotspotId[] = ['baby', 'body', 'plate', ...BODY_REGIONS]
 
 export interface HotspotPos {
   x: number
@@ -34,6 +43,10 @@ function anchorOf(id: HotspotId, week: number, out: THREE.Vector3): THREE.Vector
     const a = microAnchors.get('fetus')
     return a ? out.copy(a) : out.fromArray(pregnancyLayout(week).fetus.center)
   }
+  if (id === 'body' || id === 'plate') {
+    const a = organAnchor(HOME_ANCHORS[id])
+    return a ? out.copy(a) : out.fromArray(HOME_FALLBACK[id])
+  }
   const view = REGION_VIEW[id]
   const a = microAnchors.get(view.anchor) ?? (isOrgan(view.anchor) ? organAnchor(view.anchor) : null)
   return a ? out.copy(a) : out.fromArray(view.fallback(week))
@@ -48,7 +61,8 @@ export function HotspotProjector() {
     const week = scene.mode === 'pregnancy' ? scene.week : null
     for (const id of HOTSPOT_IDS) {
       const p = hotspotLayout.get(id)!
-      if (week === null && (id === 'baby' || (PREGNANCY_ONLY_PART_IDS as readonly string[]).includes(REGION_VIEW[id as BodyRegion].anchor))) {
+      const region = (BODY_REGIONS as readonly string[]).includes(id) ? REGION_VIEW[id as BodyRegion] : null
+      if (week === null && (id === 'baby' || (region && (PREGNANCY_ONLY_PART_IDS as readonly string[]).includes(region.anchor)))) {
         p.visible = false
         continue
       }

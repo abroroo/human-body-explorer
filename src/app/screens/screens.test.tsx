@@ -93,8 +93,10 @@ describe('home', () => {
 
   it('offers its three targets and the way to the red flags', () => {
     render(<Home card={{ kind: 'none' }} />)
+    // the three targets are on the body itself, as buttons with names
     for (const name of [APP_UI.baby, APP_UI.yourBody, APP_UI.plate, APP_UI.somethingWrong])
-      expect(screen.getByRole('button', { name: new RegExp(t(name, 'en')) })).toBeTruthy()
+      expect(screen.getByRole('button', { name: new RegExp(t(name, 'en'), 'i') })).toBeTruthy()
+    expect(document.querySelectorAll('.app-anchor')).toHaveLength(3)
     expect(screen.getByText('Week 20')).toBeTruthy()
   })
 
@@ -144,7 +146,7 @@ describe('week content paused', () => {
   it('offers no way into the pregnancy: only the way back, settings and the red flags', () => {
     act(() => actions.setWeekContentPaused(true))
     render(<Home card={{ kind: 'none' }} />)
-    for (const name of [APP_UI.baby, APP_UI.yourBody, APP_UI.plate]) expect(screen.queryByRole('button', { name: t(name, 'en') })).toBeNull()
+    for (const name of [APP_UI.baby, APP_UI.yourBody, APP_UI.plate]) expect(screen.queryByRole('button', { name: new RegExp(t(name, 'en'), 'i') })).toBeNull()
     expect(screen.queryByRole('slider')).toBeNull()
     expect(document.querySelector('.app-hotspot')).toBeNull()
     expect(screen.queryByText(/Week \d+/)).toBeNull()
@@ -171,7 +173,7 @@ describe('week content paused', () => {
     render(<Home card={{ kind: 'none' }} />)
     fireEvent.click(screen.getByRole('button', { name: t(APP_UI.resume, 'en') }))
     expect(useProfile.getState().paused).toBe(false)
-    for (const name of [APP_UI.baby, APP_UI.yourBody, APP_UI.plate]) expect(screen.getByRole('button', { name: new RegExp(t(name, 'en')) })).toBeTruthy()
+    for (const name of [APP_UI.baby, APP_UI.yourBody, APP_UI.plate]) expect(screen.getByRole('button', { name: new RegExp(t(name, 'en'), 'i') })).toBeTruthy()
     expect(screen.getByRole('slider')).toBeTruthy()
     expect(screen.getByText('Week 20')).toBeTruthy()
   })

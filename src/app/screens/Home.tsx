@@ -1,21 +1,21 @@
 import { useApp } from '../../core/store'
 import { useProfile } from '../../shared/profile'
 import type { HomeCard } from '../../shared/types'
-import { newDots, weekHeader, type NewDots, type WeekHeader } from '../derive'
+import { newDots, weekHeader, type WeekHeader } from '../derive'
 import { actions } from '../flow'
 import { APP_UI, t, TRIMESTER } from '../i18n'
 import { regionsWithQuestions } from '../regions'
 import { Hotspots } from '../ui/Hotspots'
-import { Icon, type IconName } from '../ui/Icon'
+import { Icon } from '../ui/Icon'
 import { Presence, stagger } from '../ui/Presence'
 import { WeekScrubber } from '../ui/WeekScrubber'
 import { BabyCard, BodyCard, PlateCard, SafetyCard } from './Cards'
 import './home.css'
 
 /**
- * Home: one living scene with three things to tap (the baby, your body, the plate), the week it
- * shows, and the quiet way to the red flags. Each tap opens one card over the scene; the scene
- * re-frames itself for it (presets.ts).
+ * Home: one living scene, and the body is the menu. Its three targets glow on the body itself (the
+ * baby, your body, the plate); under it only the 40-week ruler and the quiet way to the red flags.
+ * Each tap opens one card over the scene; the scene re-frames itself for it (presets.ts).
  */
 export function Home({ card }: { card: HomeCard }) {
   const mode = useProfile((s) => s.mode)
@@ -32,14 +32,14 @@ export function Home({ card }: { card: HomeCard }) {
   return (
     <div className="app-home">
       <Hotspots
-        baby={card.kind === 'none'}
-        babyDot={dots.baby}
+        home={card.kind === 'none'}
+        dots={{ baby: dots.baby, body: dots.questions.length > 0 }}
         regions={card.kind === 'body' ? regionsWithQuestions(false) : []}
         region={card.kind === 'body' ? card.region : null}
       />
       <HomeTop header={header} />
       <Presence show={card.kind === 'none'}>
-        <HomeBottom dots={dots} />
+        <HomeBottom />
       </Presence>
       <Presence show={card.kind === 'baby'}>
         <BabyCard />
@@ -129,30 +129,15 @@ function HomeTop({ header }: { header: WeekHeader }) {
   )
 }
 
-function HomeBottom({ dots }: { dots: NewDots }) {
+/** Under the body: only the 40-week ruler and the quiet way to the red flags. The three targets are on the body. */
+function HomeBottom() {
   const lang = useApp((s) => s.lang)
-  const items: { key: string; icon: IconName; label: string; dot: boolean; open: HomeCard }[] = [
-    { key: 'baby', icon: 'baby', label: t(APP_UI.baby, lang), dot: dots.baby, open: { kind: 'baby' } },
-    { key: 'body', icon: 'body', label: t(APP_UI.yourBody, lang), dot: dots.questions.length > 0, open: { kind: 'body', region: null } },
-    { key: 'plate', icon: 'plate', label: t(APP_UI.plate, lang), dot: false, open: { kind: 'plate' } },
-  ]
   return (
     <section className="app-home-bottom app-scrim-bottom" data-avoid="bottom">
       <div className="app-enter" aria-label={t(APP_UI.weekRuler, lang)} role="group">
         <WeekScrubber variant="compact" />
       </div>
-      <nav className="app-dock">
-        {items.map((it, i) => (
-          <button key={it.key} className="app-dock-item app-enter" style={stagger(i + 1)} onClick={() => actions.openCard(it.open)}>
-            <span className="app-dock-icon">
-              <Icon name={it.icon} size={22} />
-              {it.dot && <span className="app-dot app-dock-dot" role="img" aria-label={t(APP_UI.newDot, lang)} />}
-            </span>
-            <span className="app-dock-label">{it.label}</span>
-          </button>
-        ))}
-      </nav>
-      <button className="app-btn app-btn--quiet app-safety-link app-enter" style={stagger(items.length + 1)} onClick={() => actions.openCard({ kind: 'safety' })}>
+      <button className="app-btn app-btn--quiet app-safety-link app-enter" style={stagger(1)} onClick={() => actions.openCard({ kind: 'safety' })}>
         {t(APP_UI.somethingWrong, lang)}
       </button>
     </section>
