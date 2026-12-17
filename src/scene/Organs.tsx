@@ -1,7 +1,7 @@
 import { useFrame, type ThreeEvent } from '@react-three/fiber'
-import { use, useEffect, useMemo } from 'react'
+import { use, useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
-import { registerOrganMeshes, unregisterOrganMeshes } from '../core/anatomy'
+import { invalidateOrganBounds, organAnchor, registerOrganMeshes, unregisterOrganMeshes } from '../core/anatomy'
 import { line } from '../core/centerlines'
 import { fx } from '../core/fx'
 import { addLumenParam, bakeWorldGeometry } from '../core/geometry'
@@ -12,6 +12,8 @@ import { PROCEDURAL } from '../systems/procedural'
 import { ORGANS } from '../systems/registry'
 import type { OrganDef } from '../systems/types'
 import { activeStep } from '../tours'
+import { live, syncLive } from '../pregnancy/live'
+import { createOrganMotion, updateOrganBounds, updateOrganMotion, type OrganMotion } from '../pregnancy/organs'
 import { organVisual } from './visual'
 
 
@@ -21,6 +23,8 @@ interface BuiltOrgan {
   opacity: number
   highlight: number
   center: THREE.Vector3
+  /** Inside Nine: how the uterus moves this organ (pregnancy/organs.ts) */
+  motion: OrganMotion
 }
 
 function buildOrgans(nodes: Record<string, THREE.Object3D>): BuiltOrgan[] {
@@ -54,7 +58,10 @@ function buildOrgans(nodes: Record<string, THREE.Object3D>): BuiltOrgan[] {
     }
     const box = new THREE.Box3()
     for (const m of meshes) box.expandByObject(m)
-    out.push({ def, meshes, opacity: def.opacity ?? 1, highlight: 0, center: box.getCenter(new THREE.Vector3()) })
+    const center = box.getCenter(new THREE.Vector3())
+    // patched before the first render; the rest anchor is refined once the meshes are registered
+    const motion = createOrganMotion(def.id, meshes, center)
+    out.push({ def, meshes, opacity: def.opacity ?? 1, highlight: 0, center, motion })
   }
   return out
 }
@@ -65,8 +72,17 @@ export function Organs() {
   const bump = useApp((s) => s.bumpRegistry)
   const setReady = useApp((s) => s.setReady)
 
+  // the week the organ offsets were last computed for, and when bounds were last refreshed
+  const moved = useRef({ version: -1, boundsDirty: false, changedAt: 0 })
+
   useEffect(() => {
     for (const o of organs) registerOrganMeshes(o.def.id, o.meshes)
+    // rest anchors before anything moves: the field's rigid part is taken there, so labels sit on the organ
+    for (const o of organs) {
+      const a = organAnchor(o.def.id, o.def.anchor)
+      if (a) o.motion.rest.copy(a)
+    }
+    moved.current.version = -1
     bump()
     setReady()
     return () => {
@@ -79,6 +95,21 @@ export function Organs() {
     const step = activeStep()
     const t = state.clock.elapsedTime
     const k = 1 - Math.exp(-dt * 6)
+    // Inside Nine: follow the uterus at the scene week (rigid part here, the rest in the shader)
+    syncLive()
+    const mv = moved.current
+    if (mv.version !== live.version) {
+      mv.version = live.version
+      for (const o of organs) updateOrganMotion(o.motion)
+      mv.boundsDirty = true
+      mv.changedAt = t
+    }
+    // bounds and label anchors follow once the week has settled (not every frame of a drag)
+    if (mv.boundsDirty && t - mv.changedAt > 0.25) {
+      mv.boundsDirty = false
+      for (const o of organs) if (o.motion.moves) updateOrganBounds(o.motion, o.meshes)
+      invalidateOrganBounds()
+    }
     for (const o of organs) {
       const target = organVisual(o.def, s, step)
       o.opacity += ((target.visible ? target.opacity : 0) - o.opacity) * k
@@ -111,12 +142,14 @@ export function Organs() {
           u.uTint.value.set(tint.color)
           u.uTintMix.value = tint.mix
         } else u.uTintMix.value = 0
+        // heartbeat pulse about the organ's (displaced) centre, plus the pregnancy offset
+        const off = o.motion.offset
         if (pulse !== 1) {
           m.scale.setScalar(pulse)
-          m.position.copy(o.center).multiplyScalar(1 - pulse)
-        } else if (m.scale.x !== 1) {
-          m.scale.setScalar(1)
-          m.position.set(0, 0, 0)
+          m.position.copy(o.center).multiplyScalar(1 - pulse).add(off)
+        } else {
+          if (m.scale.x !== 1) m.scale.setScalar(1)
+          m.position.copy(off)
         }
       }
     }
