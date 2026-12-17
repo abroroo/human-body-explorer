@@ -103,17 +103,18 @@
 
 .app-journey-actions {
   display: flex;
-  justify-content: space-between;
+  align-items: center;
   gap: var(--space-sm);
   margin-top: var(--space-xs);
 }
-.app-journey-actions .app-btn--quiet {
-  padding: 0 var(--space-md);
-  margin-left: calc(var(--space-md) * -1);
+.app-journey-replay {
+  flex: none;
+  background: var(--color-fill);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
 .app-journey-next {
   flex: 1;
-  max-width: 260px;
 }
 
 @media (min-width: 900px) {

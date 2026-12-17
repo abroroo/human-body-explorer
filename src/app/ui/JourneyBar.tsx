@@ -172,9 +172,8 @@ export function JourneyBar({ journey, flow }: { journey: Journey; flow: Flow }) 
 
       {done && (
         <div className="app-journey-actions app-enter">
-          <button className="app-btn app-btn--quiet" onClick={togglePlay}>
+          <button className="app-icon-btn app-journey-replay" onClick={togglePlay} aria-label={t(APP_UI.replay, lang)} title={t(APP_UI.replay, lang)}>
             <Icon name="replay" />
-            {t(APP_UI.replay, lang)}
           </button>
           {firstRun ? (
             <button className="app-btn app-btn--primary app-journey-next" onClick={actions.closeTour}>
