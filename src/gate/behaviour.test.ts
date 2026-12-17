@@ -53,14 +53,24 @@ describe('substance behaviour table', () => {
       expect(t.levels).toBeUndefined()
     })
 
-    it('amino acids and iron: pumped, the baby ending higher than the mother', () => {
+    it('amino acids and iron: pumped across in batches', () => {
       for (const id of ['aminoAcids', 'iron'] as const) {
         const t = behaviourOf(id).transport
         expect(t.sites).toBe('pumps')
         expect(t.passage).toBe('pumped')
         expect(t.batch).toBeGreaterThan(1)
-        expect(last(t.levels!.baby)).toBeGreaterThan(last(t.levels!.mother))
       }
+    })
+
+    it("amino acids: the baby's level ends higher than the mother's", () => {
+      const t = behaviourOf('aminoAcids').transport
+      expect(last(t.levels!.baby)).toBeGreaterThan(last(t.levels!.mother))
+    })
+
+    it("iron: no level picture and no pile-up, the row speaks of priority only", () => {
+      const t = behaviourOf('iron').transport
+      expect(t.levels).toBeUndefined()
+      expect(t.fetalPace).toBe(1)
     })
 
     it('DHA: picked out by a few dedicated transporters', () => {
@@ -92,7 +102,7 @@ describe('substance behaviour table', () => {
 
     it('levels appear only where the table speaks about levels', () => {
       const withLevels = GATE_SUBSTANCES.filter((id) => behaviourOf(id).transport.levels)
-      expect(withLevels.sort()).toEqual(['alcohol', 'aminoAcids', 'caffeine', 'iron'])
+      expect(withLevels.sort()).toEqual(['alcohol', 'aminoAcids', 'caffeine'])
     })
   })
 

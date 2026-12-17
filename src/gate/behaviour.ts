@@ -113,8 +113,9 @@ export const GATE_TUNING: Record<GateSubstanceId, Partial<Transport>> = {
   // "yes, easily: a steady stream"
   glucose: { supply: 8 },
   aminoAcids: {},
-  // "actively taken": fewer, heavier particles on a slower beat
-  iron: { size: 1.25, cadence: 1.7, batch: 2, supply: 3.2 },
+  // "actively taken, with the baby given priority": fewer, heavier particles on a slower beat. No
+  // level bars and no pile-up on the baby's side: neither the row nor E's caption speaks about levels
+  iron: { size: 1.25, cadence: 1.7, batch: 2, supply: 3.2, levels: undefined, fetalPace: 1 },
   dha: {},
   // "crosses, then lingers: the baby's liver clears it very slowly"
   caffeine: { fetalPace: 0.12, fetalStay: 12 },
