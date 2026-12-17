@@ -3,8 +3,11 @@ import type { CameraControls } from '@react-three/drei'
 import { organSphere } from './anatomy'
 import type { Vec3 } from './types'
 
-/** Shared handle to drei's CameraControls (orbit / zoom / pan + smooth transitions). */
-export const cam: { controls: CameraControls | null; follow: string | null } = { controls: null, follow: null }
+/**
+ * Shared handle to drei's CameraControls (orbit / zoom / pan + smooth transitions). Which tracker
+ * the camera follows is not stored: it is the active step's camera.follow (CameraRig).
+ */
+export const cam: { controls: CameraControls | null } = { controls: null }
 
 export const HOME = { position: new THREE.Vector3(0.6, 1.3, 14.5), target: new THREE.Vector3(0, 0.45, 0) }
 

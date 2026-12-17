@@ -8,7 +8,7 @@ import { fx } from '../core/fx'
 import { labelLayout } from '../core/labels'
 import { useApp } from '../core/store'
 import { ORGAN_BY_ID } from '../systems/registry'
-import { TOUR_BY_ID } from '../tours'
+import { activeStep, TOUR_BY_ID } from '../tours'
 import type { CameraSpec } from '../tours/types'
 
 export function applyCameraSpec(spec: CameraSpec) {
@@ -55,13 +55,11 @@ export function CameraRig() {
   useEffect(() => {
     if (!ready) return
     if (!tourId) {
-      cam.follow = null
       goHome()
       return
     }
     const s = TOUR_BY_ID[tourId]?.steps[step]
     if (!s) return
-    cam.follow = s.camera.follow ?? null
     applyCameraSpec(s.camera)
   }, [tourId, step, epoch, ready])
 
@@ -83,12 +81,13 @@ export function CameraRig() {
     void c.setFocalOffset(-offPx.current.x * worldPerPx, offPx.current.y * worldPerPx, 0, false)
   })
 
-  // follow a moving tracker (bolus, particle) while keeping the user's chosen view angle
+  // follow a moving tracker (bolus, particle) named by the active step, keeping the user's view angle
   const last = useRef(new THREE.Vector3())
   useFrame(() => {
     const c = ref.current
-    if (!c || !cam.follow) return
-    const p = fx.trackers[cam.follow]
+    const follow = activeStep()?.camera.follow
+    if (!c || !follow) return
+    const p = fx.trackers[follow]
     if (!p) return
     if (last.current.distanceToSquared(p) > 1e-7) {
       last.current.copy(p)
