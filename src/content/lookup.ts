@@ -41,6 +41,17 @@ export function stopCaption(id: JourneyStopId, week: number): Fact | undefined {
 }
 
 /**
+ * The glance line of a stop while the journey plays: the glance of the same variant stopCaption
+ * picks (the early one before week 12 where the stop has an early caption). Undefined for an
+ * unknown stop id, or if that variant has no glance. May hold {fromFood}: fill it with fillL10n.
+ */
+export function stopGlance(id: JourneyStopId, week: number): L10n | undefined {
+  if (!has(JOURNEY_STOPS, id)) return undefined
+  const stop = JOURNEY_STOPS[id]
+  return usableWeek(week) < EARLY_PLACENTA_WEEK && stop.early ? stop.earlyGlance : stop.glance
+}
+
+/**
  * How a meal journey ends at a week (BUILD_PLAN 5.6): the first substance of the food's journey,
  * in journey order, that this week's content puts to use; else the week's fallback ending on the
  * week's own baby part (also for an unknown food). The text still holds the {fromFood} token:
