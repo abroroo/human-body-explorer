@@ -1,4 +1,5 @@
-import { pregnancyLayout } from '../pregnancy/layout'
+import { fitSphereDistance } from '../core/camera'
+import { fetusBounds } from '../pregnancy/layout'
 import { BODY_REGIONS, type BodyRegion, type Flow, type SceneMode, type ScenePreset } from '../shared/types'
 import type { Vec3 } from '../core/types'
 import type { CameraSpec } from '../tours/types'
@@ -68,27 +69,28 @@ const HOME_BODY = fixed({
 })
 
 /**
- * The baby close-up, framed from B's layout so it follows every stage: the camera looks at the
- * baby's face (`parts.eyes - center`: the baby faces the mother's left when head up, her right when
- * head down), turned a little toward the front of the belly. The pregnancy parts go nearly clear,
- * the organs fade to a ghost, the hull to a trace.
+ * The baby close-up, framed from B's `fetusBounds` so the whole curled baby, head and face
+ * included, sits above the baby card at every week: the camera looks at the face (turned a little
+ * toward the front of the belly), at the distance that fits the bounding sphere into the part of the
+ * screen the card leaves free. The pregnancy parts go nearly clear, the organs fade to a ghost.
  */
 const FRONT = 0.35
+/** share of the 390 x 844 reference screen height left above the baby card and under the header */
+const ABOVE_BABY_CARD = 0.4
 const HOME_BABY: Recipe = {
   key: 'home:baby',
   byWeek: true,
   build: (week) => {
-    const f = pregnancyLayout(week).fetus
-    const face = [f.parts.eyes[0] - f.center[0], f.parts.eyes[1] - f.center[1], f.parts.eyes[2] - f.center[2]]
-    const n = Math.hypot(face[0], face[1], face[2])
-    const dir: Vec3 = n > 1e-6 ? [face[0] / n, face[1] / n, face[2] / n + FRONT] : [0.55, 0.06, 1]
+    const b = fetusBounds(week)
+    const n = Math.hypot(b.face[0], b.face[1], b.face[2])
+    const dir: Vec3 = n > 1e-6 ? [b.face[0] / n, b.face[1] / n, b.face[2] / n + FRONT] : [0.55, 0.06, 1]
     return {
       id: 'home:baby',
       ghost: 0.05,
       xray: { uterus: 0.12, placenta: 0.35, uterineArteries: 0.15 },
       focus: ['fetus'],
       body: 0.3,
-      camera: { target: f.center, dir, distance: Math.max(2.6, f.length * 3.4 + 1.2) },
+      camera: { target: b.center, dir, distance: fitSphereDistance(b.radius, ABOVE_BABY_CARD) },
     }
   },
 }
