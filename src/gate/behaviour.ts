@@ -112,16 +112,22 @@ export const MODES: Record<GateMechanism, Transport> = {
 }
 
 /**
- * Per-substance differences inside one mechanism, each tied to its row of the spec's table.
- * A Record, so a new gate substance does not compile until it is listed (an empty entry is fine).
+ * Per-substance differences inside one mechanism, each tied to its row of the spec's table or its
+ * sourced caption. A Record, so a new gate substance does not compile until it is listed (an empty
+ * entry is fine). Tuning may also change how a substance crosses when its content says something
+ * narrower than its mechanism's picture (iron); that is still data, never a branch on an id.
  */
 export const GATE_TUNING: Record<GateSubstanceId, Partial<Transport>> = {
   // "yes, easily: a steady stream"
   glucose: { supply: 8 },
   aminoAcids: {},
-  // "actively taken, with the baby given priority": fewer, heavier particles on a slower beat. No
-  // level bars and no pile-up on the baby's side: neither the row nor E's caption speaks about levels
-  iron: { size: 1.25, cadence: 1.7, batch: 2, supply: 3.2, levels: undefined, fetalPace: 1 },
+  // Iron's content (E, WHO Europe): carrier proteins in the placenta pass it to the baby. So it
+  // crosses through its own carriers, one at a time, fewer and heavier than glucose: no pump, no
+  // batch, no level bars and no pile-up on the baby's side (nothing sourced says its level ends higher)
+  iron: {
+    sites: 'transporters', siteCount: 6, passage: 'carried', batch: 1, cadence: 1.15, crossTime: 0.7,
+    maxWait: 2.6, size: 1.25, supply: 3.4, levels: undefined, fetalPace: 1,
+  },
   dha: {},
   // "crosses, then lingers: the baby's liver clears it very slowly"
   caffeine: { fetalPace: 0.12, fetalStay: 12 },

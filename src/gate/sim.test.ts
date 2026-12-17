@@ -33,10 +33,10 @@ describe('gate simulation', () => {
     }
   })
 
-  it('facilitated: one at a time per transporter, at a steady pace', () => {
-    const b = behaviourOf('glucose')
+  it.each(['glucose', 'iron'] as const)('%s: one at a time per carrier, at a steady pace', (id) => {
+    const b = behaviourOf(id)
     const { crossings, sim } = run([b], 10)
-    expect(crossings.length).toBeGreaterThan(20)
+    expect(crossings.length).toBeGreaterThan(12)
     const bySite = new Map<number, number[]>()
     for (const c of crossings) bySite.set(c.site, [...(bySite.get(c.site) ?? []), c.t])
     for (const [site, times] of bySite) {
@@ -48,8 +48,8 @@ describe('gate simulation', () => {
     expect(bySite.size).toBeLessThanOrEqual(b.transport.siteCount)
   })
 
-  it('active: particles go through only on pump beats, a batch at a time', () => {
-    for (const id of ['aminoAcids', 'iron'] as const) {
+  it('active (amino acids): particles go through only on pump beats, a batch at a time', () => {
+    for (const id of ['aminoAcids'] as const) {
       const b = behaviourOf(id)
       const { crossings, sim } = run([b], 10)
       expect(crossings.length).toBeGreaterThan(5)

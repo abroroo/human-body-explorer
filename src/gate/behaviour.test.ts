@@ -18,11 +18,15 @@ describe('substance behaviour table', () => {
       expect(b.mechanism).toBe(GATE_MECHANISM[id])
       expect(MECHANISMS).toContain(b.mechanism)
       expect(b.color).toBe(SUBSTANCE_INFO[id].color)
-      // tuning only adjusts the mode; it never switches to another one
+    }
+  })
+
+  it("keeps each mechanism's picture, except where the content is narrower (iron, carriers only)", () => {
+    for (const id of GATE_SUBSTANCES) {
+      const b = behaviourOf(id)
       const mode = MODES[b.mechanism!]
-      expect(b.transport.sites).toBe(mode.sites)
-      expect(b.transport.passage).toBe(mode.passage)
-      expect(b.transport.approach).toBe(mode.approach)
+      const same = b.transport.sites === mode.sites && b.transport.passage === mode.passage && b.transport.approach === mode.approach
+      expect(same, id).toBe(id !== 'iron')
     }
   })
 
@@ -61,13 +65,11 @@ describe('substance behaviour table', () => {
       expect(t.levels).toBeUndefined()
     })
 
-    it('amino acids and iron: pumped across in batches', () => {
-      for (const id of ['aminoAcids', 'iron'] as const) {
-        const t = behaviourOf(id).transport
-        expect(t.sites).toBe('pumps')
-        expect(t.passage).toBe('pumped')
-        expect(t.batch).toBeGreaterThan(1)
-      }
+    it('amino acids: pumped across in batches', () => {
+      const t = behaviourOf('aminoAcids').transport
+      expect(t.sites).toBe('pumps')
+      expect(t.passage).toBe('pumped')
+      expect(t.batch).toBeGreaterThan(1)
     })
 
     it("amino acids: the baby's level ends higher than the mother's", () => {
@@ -75,10 +77,19 @@ describe('substance behaviour table', () => {
       expect(last(t.levels!.baby)).toBeGreaterThan(last(t.levels!.mother))
     })
 
-    it("iron: no level picture and no pile-up, the row speaks of priority only", () => {
+    it('iron: passed across by its carriers one at a time, with no pump, level picture or pile-up', () => {
       const t = behaviourOf('iron').transport
+      expect(t.sites).toBe('transporters')
+      expect(t.passage).toBe('carried')
+      expect(t.batch).toBe(1)
       expect(t.levels).toBeUndefined()
       expect(t.fetalPace).toBe(1)
+      expect(t.fetalStay).toBe(0)
+      // fewer, heavier and slower than glucose's steady stream
+      const g = behaviourOf('glucose').transport
+      expect(t.siteCount).toBeLessThan(g.siteCount)
+      expect(t.size).toBeGreaterThan(g.size)
+      expect(t.cadence).toBeGreaterThan(g.cadence)
     })
 
     it('DHA: picked out by a few dedicated transporters', () => {
