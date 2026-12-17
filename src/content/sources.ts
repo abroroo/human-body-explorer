@@ -4,9 +4,11 @@ import type { SourceRef } from '../shared/types'
  * Every page the content cites, in one place, with how it was checked (2026-12-17).
  *
  * - 'opened': the page was fetched and read, and it supports the claims that cite it.
- * - 'searchExcerpt': the site refuses automated fetching (NIH ODS fact sheets and one NHLBI page
+ * - 'searchExcerpt': the site refused automated fetching (NIH ODS fact sheets and one NHLBI page
  *   answer 403, acog.org answers 402), so the wording was seen only in a search-engine excerpt of
  *   that exact page. A claim citing such a page always has needsReview: true (content.test.ts).
+ *   A reviewer reported that the ACOG coffee answer and infographic open in a browser; they still
+ *   answered 402 here on 2026-12-17, so they stay 'searchExcerpt' until someone confirms them.
  *
  * Content cites pages only through SRC, so the check status of every URL is known.
  */
@@ -68,6 +70,7 @@ const { refs, checks } = catalogue({
   mlpCaffeine: { org: 'NIH', title: 'MedlinePlus: Caffeine in the diet', url: 'https://medlineplus.gov/ency/article/002445.htm', check: 'opened' },
   mlpCeliac: { org: 'NIH', title: 'MedlinePlus: Celiac disease (villi of the small intestine)', url: 'https://medlineplus.gov/ency/article/000233.htm', check: 'opened' },
   mlpUterineArtery: { org: 'NIH', title: 'MedlinePlus: Uterine artery embolization (what the uterine arteries supply)', url: 'https://medlineplus.gov/ency/article/007384.htm', check: 'opened' },
+  niddkThyroidPregnancy: { org: 'NIH', title: 'NIDDK: Thyroid disease and pregnancy', url: 'https://www.niddk.nih.gov/health-information/endocrine-diseases/pregnancy-thyroid-disease', check: 'opened' },
   niddkDigestion: { org: 'NIH', title: 'NIDDK: Your digestive system and how it works', url: 'https://www.niddk.nih.gov/health-information/digestive-diseases/digestive-system-how-it-works', check: 'opened' },
   nhlbiBloodFlow: { org: 'NIH', title: 'NHLBI: How blood flows through the heart', url: 'https://www.nhlbi.nih.gov/health/heart/blood-flow', check: 'opened' },
   nhlbiPregnancy: { org: 'NIH', title: 'NHLBI: Heart health and pregnancy', url: 'https://www.nhlbi.nih.gov/health-topics/education-and-awareness/heart-truth/listen-to-your-heart/heart-health-and-pregnancy', check: 'searchExcerpt' },
@@ -82,9 +85,8 @@ const { refs, checks } = catalogue({
   odsOmega3: { org: 'NIH', title: 'NIH ODS: Omega-3 fatty acids fact sheet for health professionals', url: `${ODS}/Omega3FattyAcids-HealthProfessional/`, check: 'searchExcerpt' },
 
   // ACOG (fetch refused with 402)
-  acogNutrition: { org: 'ACOG', title: 'Nutrition during pregnancy (FAQ)', url: 'https://www.acog.org/womens-health/faqs/nutrition-during-pregnancy', check: 'searchExcerpt' },
+  acogHealthyEating: { org: 'ACOG', title: 'Healthy eating during pregnancy (FAQ)', url: 'https://www.acog.org/womens-health/faqs/healthy-eating-during-pregnancy', check: 'searchExcerpt' },
   acogCaffeine: { org: 'ACOG', title: "How much coffee can I drink while I'm pregnant?", url: 'https://www.acog.org/womens-health/experts-and-stories/ask-acog/how-much-coffee-can-i-drink-while-pregnant', check: 'searchExcerpt' },
-  acogSeafood: { org: 'ACOG', title: 'Update on seafood consumption during pregnancy', url: 'https://www.acog.org/en/Clinical/Clinical%20Guidance/Practice%20Advisory/Articles/2017/01/Update%20on%20Seafood%20Consumption%20During%20Pregnancy', check: 'searchExcerpt' },
   acogFetalGrowth: { org: 'ACOG', title: 'Changes during pregnancy (infographic)', url: 'https://www.acog.org/womens-health/infographics/changes-during-pregnancy', check: 'searchExcerpt' },
 })
 

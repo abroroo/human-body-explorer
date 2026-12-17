@@ -71,10 +71,10 @@ export const FOODS: Record<FoodId, Food> = {
     ],
     journey: ['dha', 'aminoAcids'],
     note: fact(
-      'Eat salmon cooked, not raw or cold-smoked, which can carry listeria. Up to 2 portions of oily fish a week is the advice.',
-      'Ешьте лосося приготовленным, а не сырым или холодного копчения: в них могут быть листерии. Жирной рыбы советуют не больше 2 порций в неделю.',
-      [SRC.nhsFoodsToAvoid, SRC.nhsFish, SRC.acogSeafood],
-      'Regional difference: NHS says no more than 2 portions of oily fish a week; ACOG advises 2 to 3 servings of low-mercury fish a week. 2 portions is the shared value. ACOG page not opened (402).',
+      'Eat salmon cooked, not raw or cold-smoked, which can carry listeria. Fish about twice a week is good in pregnancy, and salmon counts.',
+      'Ешьте лосося приготовленным, а не сырым или холодного копчения: в них могут быть листерии. Рыба примерно дважды в неделю полезна во время беременности, и лосось тоже подходит.',
+      [SRC.nhsFoodsToAvoid, SRC.nhsHealthyDiet, SRC.nhsFish, SRC.acogHealthyEating],
+      'Worded to hold in both regions: the NHS advises 2 portions of fish a week (1 oily, no more than 2 oily); ACOG advises 2 to 3 servings of fish a week. Portion sizes differ (NHS 140 g, ACOG 4 oz) and are not stated. ACOG FAQ answered 402 here; confirm its URL is live.',
     ),
   },
 

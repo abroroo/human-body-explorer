@@ -41,23 +41,16 @@ const DHA_NERVES = fact(
   [SRC.nhsFish],
 )
 
-const IODINE_NOTE =
-  'MedlinePlus and NHS confirm iodine makes thyroid hormones and that the need rises in pregnancy; the link to the baby\'s brain is ACOG\'s, seen only in a search excerpt (acog.org refused fetch, 402).'
+// NIDDK: the thyroid uses iodine to make thyroid hormone, the baby gets iodine from your diet, and
+// thyroid hormones are crucial for the baby's brain and nervous system.
 const IODINE_BRAIN = fact(
   "Iodine {fromFood} helps make thyroid hormones, which the baby's brain needs to develop.",
   'Йод {fromFood} нужен для выработки гормонов щитовидной железы, а они необходимы для развития мозга малыша.',
-  [SRC.mlpIodine, SRC.nhsIodine, SRC.acogNutrition],
-  IODINE_NOTE,
+  [SRC.niddkThyroidPregnancy, SRC.mlpIodine],
 )
 
-const CHOLINE_NOTE =
-  "ACOG lists choline for the fetus's brain and spinal cord; seen only in a search excerpt (acog.org refused fetch, 402). Trials on children's outcomes are mixed."
-const CHOLINE_BRAIN = fact(
-  "Choline {fromFood} helps the baby's brain and spinal cord develop.",
-  'Холин {fromFood} помогает развиваться головному и спинному мозгу малыша.',
-  [SRC.acogNutrition],
-  CHOLINE_NOTE,
-)
+// Choline has no use here: the only allowed source saying what it does for the baby (ACOG) could
+// not be opened, so eggs end on their amino acids instead. Eggs still carry choline particles.
 
 const FALLBACK = fact(
   'Through the cord, what crossed the placenta {fromFood} now reaches the baby.',
@@ -96,16 +89,6 @@ export const WEEKS: Record<KeyWeek, WeekContent> = {
           'Сейчас формируется нервная система малыша. Фолаты {fromFood} в этом помогают, а до 12-й недели советуют ещё и таблетки фолиевой кислоты.',
           [SRC.nhsWeek6, SRC.nhsVitamins],
           'NHS says this of folic acid tablets (help form the nervous system, lower the chance of neural tube defects); saying it of food folate is a simplification. Check timing: the neural tube closes early in this band (weeks 4 to 10).',
-        ),
-      ),
-      use(
-        'choline',
-        'brain',
-        fact(
-          'The brain and spinal cord are taking shape. Choline {fromFood} helps them develop.',
-          'Сейчас закладываются головной и спинной мозг. Холин {fromFood} помогает им развиваться.',
-          [SRC.mlpFetalDevelopment, SRC.acogNutrition],
-          CHOLINE_NOTE,
         ),
       ),
       use(
@@ -171,7 +154,6 @@ export const WEEKS: Record<KeyWeek, WeekContent> = {
       use('iron', 'blood', IRON_BLOOD),
       use('dha', 'brain', DHA_NERVES),
       use('iodine', 'brain', IODINE_BRAIN),
-      use('choline', 'brain', CHOLINE_BRAIN),
       use('glucose', 'muscles', GLUCOSE_GROWTH),
     ],
     fallbackEnding: FALLBACK,
@@ -214,7 +196,6 @@ export const WEEKS: Record<KeyWeek, WeekContent> = {
       use('iron', 'blood', IRON_BLOOD),
       use('dha', 'brain', DHA_NERVES),
       use('iodine', 'brain', IODINE_BRAIN),
-      use('choline', 'brain', CHOLINE_BRAIN),
       use('glucose', 'muscles', GLUCOSE_GROWTH),
     ],
     fallbackEnding: FALLBACK,
@@ -245,7 +226,6 @@ export const WEEKS: Record<KeyWeek, WeekContent> = {
         ),
       ),
       use('iodine', 'brain', IODINE_BRAIN),
-      use('choline', 'brain', CHOLINE_BRAIN),
       use('calcium', 'bones', CALCIUM_BONES),
       use('aminoAcids', 'muscles', AMINO_CELLS),
       use('folate', 'blood', FOLATE_GROWTH),
@@ -292,7 +272,6 @@ export const WEEKS: Record<KeyWeek, WeekContent> = {
       use('calcium', 'bones', CALCIUM_BONES),
       use('dha', 'brain', DHA_NERVES),
       use('iodine', 'brain', IODINE_BRAIN),
-      use('choline', 'brain', CHOLINE_BRAIN),
       use('glucose', 'lungs', GLUCOSE_GROWTH),
     ],
     fallbackEnding: FALLBACK,
@@ -328,18 +307,7 @@ export const WEEKS: Record<KeyWeek, WeekContent> = {
         fact(
           'The brain is growing fast. Iodine {fromFood} helps make thyroid hormones, which the brain needs to develop.',
           'Мозг быстро растёт. Йод {fromFood} нужен для выработки гормонов щитовидной железы, а они необходимы для развития мозга.',
-          [SRC.mlpFetalDevelopment, SRC.mlpIodine, SRC.nhsIodine, SRC.acogNutrition],
-          IODINE_NOTE,
-        ),
-      ),
-      use(
-        'choline',
-        'brain',
-        fact(
-          'The brain is growing fast. Choline {fromFood} helps it develop.',
-          'Мозг быстро растёт. Холин {fromFood} помогает ему развиваться.',
-          [SRC.mlpFetalDevelopment, SRC.acogNutrition],
-          CHOLINE_NOTE,
+          [SRC.mlpFetalDevelopment, SRC.niddkThyroidPregnancy, SRC.mlpIodine],
         ),
       ),
       use('calcium', 'bones', CALCIUM_BONES),
@@ -388,7 +356,6 @@ export const WEEKS: Record<KeyWeek, WeekContent> = {
       use('aminoAcids', 'muscles', AMINO_CELLS),
       use('dha', 'brain', DHA_NERVES),
       use('iodine', 'brain', IODINE_BRAIN),
-      use('choline', 'brain', CHOLINE_BRAIN),
       use('folate', 'blood', FOLATE_GROWTH),
     ],
     fallbackEnding: FALLBACK,
@@ -423,7 +390,6 @@ export const WEEKS: Record<KeyWeek, WeekContent> = {
       use('aminoAcids', 'muscles', AMINO_CELLS),
       use('dha', 'brain', DHA_NERVES),
       use('iodine', 'brain', IODINE_BRAIN),
-      use('choline', 'brain', CHOLINE_BRAIN),
       use('folate', 'blood', FOLATE_GROWTH),
     ],
     fallbackEnding: FALLBACK,
