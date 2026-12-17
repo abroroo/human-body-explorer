@@ -150,8 +150,8 @@ gave workstream E one-off permission to change it twice, and nobody else edits i
    weight may come from different pages); `reviewNote` on `Fact`, `FoodComponent`, `size` and
    `BodyQuestion` says why an item still needs the clinical reviewer, present exactly when
    `needsReview` is true.
-2. In progress (E): an optional `glance` per journey stop on `StopContent`, the short line shown
-   while a journey plays (`docs/DECISIONS.md` L-016).
+2. `94917d3` (merged with E, #7): an optional `glance` per journey stop on `StopContent`, the
+   short line shown while a journey plays (`docs/DECISIONS.md` L-016).
 
 Tests live next to their code as `*.test.ts(x)`. A workstream's CSS lives in its own directory,
 imported by its component, with classes prefixed `.app-`, `.preg-`, `.journey-`, `.gate-`, and uses
@@ -324,8 +324,8 @@ From **`src/content`**: `FOODS`, `WEEKS`, `weekContent(week)`, `QUESTIONS`, `JOU
   that ends a meal journey), `fallbackEnding`.
 - **`BodyQuestion`**: `region`, `label`, `ask`, 1 to 3 `beats` (sentence + `SceneTargetId`s),
   optional `weeks`, `whenToCall`, sources.
-- **`StopContent`**: `title`, `caption`, optional `early` (before week 12); an optional `glance` is
-  being added by E (section 3, L-016).
+- **`StopContent`**: `title`, `caption`, optional `early` (before week 12), optional `glance`: at
+  most 8 words, shown while the journey plays (section 3, L-016).
 - **Review notes:** `Fact`, `FoodComponent`, `size` and `BodyQuestion` carry `reviewNote` exactly
   when `needsReview` is true; `size.weightG` may be `null`, and `size.sources` lists every page
   behind the size (section 3).
