@@ -3,7 +3,9 @@
  * Owned by the lead; frozen while workstreams run. Workstream A loads it at boot (hydrate) and
  * saves it on change (src/app/storage/); nobody else writes to storage.
  *
- * Transient view state (scene week, screen, tours, language) lives in core/store.ts (useApp).
+ * Transient app state (flow, scrubbed week, today, tours, language) lives in core/store.ts (useApp).
+ * Transitions: hydrate (boot) -> setDueDate | setGuest -> completeOnboarding; setPaused, setFeedback,
+ * markSeen any time; reset on "delete everything".
  */
 import { create } from 'zustand'
 import type { ProfileData, Region } from './types'
@@ -19,6 +21,7 @@ export const emptyProfile = (): ProfileData => ({
   paused: false,
   region: null,
   seen: [],
+  feedback: true,
   updatedAt: 0,
 })
 
@@ -35,6 +38,7 @@ export interface ProfileState extends ProfileData {
   completeOnboarding: () => void
   setPaused: (paused: boolean) => void
   setRegion: (region: Region | null) => void
+  setFeedback: (on: boolean) => void
   markSeen: (key: string) => void
   /** forget everything in memory (the shell also clears storage) */
   reset: () => void
@@ -42,8 +46,8 @@ export interface ProfileState extends ProfileData {
 
 /** The persisted part of the state, for saving. */
 export function profileData(s: ProfileState): ProfileData {
-  const { schemaVersion, mode, dueDate, dueDateSource, onboarded, paused, region, seen, updatedAt } = s
-  return { schemaVersion, mode, dueDate, dueDateSource, onboarded, paused, region, seen, updatedAt }
+  const { schemaVersion, mode, dueDate, dueDateSource, onboarded, paused, region, seen, feedback, updatedAt } = s
+  return { schemaVersion, mode, dueDate, dueDateSource, onboarded, paused, region, seen, feedback, updatedAt }
 }
 
 export const useProfile = create<ProfileState>((set, get) => {
@@ -58,6 +62,7 @@ export const useProfile = create<ProfileState>((set, get) => {
     completeOnboarding: () => touch({ onboarded: true }),
     setPaused: (paused) => touch({ paused }),
     setRegion: (region) => touch({ region }),
+    setFeedback: (feedback) => touch({ feedback }),
     markSeen: (key) => {
       if (!get().seen.includes(key)) touch({ seen: [...get().seen, key] })
     },

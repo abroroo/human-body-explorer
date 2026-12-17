@@ -161,6 +161,8 @@ export interface ProfileData {
   region: Region | null
   /** content keys already seen, for the quiet "new" dot, e.g. 'week:20', 'question:heartburn' */
   seen: string[]
+  /** sound cues and vibration on (sound still waits for the first user gesture); the mute control flips it */
+  feedback: boolean
   /** ms since epoch of the last change */
   updatedAt: number
 }
