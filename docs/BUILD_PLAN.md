@@ -58,6 +58,10 @@ section 4 without listing it in its pull request.
   `src/shared/contract.test.ts`, which checks the contract still holds.
 - Decisions that go beyond this plan are logged in your own `docs/decisions/<letter>.md` (section 3)
   with the reason they earn their place.
+- **Screenshots in git:** at most about 30 per pull request, as JPEG, a few MB in total. Git history
+  keeps every copy of every image for good, so commit only the shots a reviewer needs to judge the
+  change. The full every-screen set is produced once, at integration QA (section 12), not per pull
+  request.
 
 **Git rules.**
 
@@ -764,7 +768,8 @@ this process; the owner decides that separately.
 3. End to end on 390 × 844 and desktop, EN and RU: first run with zero typing, drag to now, home's
    three targets, 12 journeys at weeks 8, 24 and 40, 5 questions, the gate with 6 substances,
    settings (pause, feedback, export, delete everything), reduced motion, low quality.
-4. Screenshot set (`npm run shoot`), word count of every screen, `npm run perf` on a real GPU.
+4. Screenshot set (`npm run shoot`): the full every-screen set, produced once here rather than in
+   each pull request; word count of every screen; `npm run perf` on a real GPU.
 5. Privacy: no request leaves the origin, nothing stored outside IndexedDB and the language key,
    delete everything leaves nothing. PWA installable and offline after the first load.
 6. The `needsReview` list goes to the owner for clinical review. `README.md` updated.
@@ -783,5 +788,6 @@ this process; the owner decides that separately.
 6. **Dependencies:** `package.json` unchanged, or the request.
 7. **Decisions** logged in `docs/decisions/<letter>.md`.
 8. **Known issues** and what is not finished.
+9. **Screenshots:** the ones committed (at most about 30, JPEG, a few MB in total; section 1).
 
 The body ends with the line `🤖 Generated with [Claude Code](https://claude.com/claude-code)`.
