@@ -9,10 +9,17 @@ const info = (id: string) => ORGAN_BY_ID[id] ?? MICRO_LABELS[id]
 
 const GAP = 12
 
+/** The screen edge a panel hugs: wide panels cover the top or bottom, narrow ones a side. */
+function nearestEdge(r: DOMRect, W: number, H: number) {
+  if (r.width > W * 0.6) return (r.top + r.bottom) / 2 > H / 2 ? 'bottom' : 'top'
+  return (r.left + r.right) / 2 > W / 2 ? 'right' : 'left'
+}
+
 /**
  * Keeps labels (and, through CameraRig, the view centre) out of the panels on screen. The legacy
- * explorer's panels are found by class; Inside Nine's panels say which edge they cover with
- * `data-avoid="top | bottom | left | right"`. Hidden or empty panels are ignored.
+ * explorer's panels are found by class; Inside Nine's panels carry `data-avoid`, either with the
+ * edge they cover (`top | bottom | left | right`) or empty to let their position decide (a sheet
+ * at the bottom of a phone is a side panel on a desktop). Hidden or empty panels are ignored.
  */
 function measurePanels() {
   const W = window.innerWidth, H = window.innerHeight
@@ -27,7 +34,10 @@ function measurePanels() {
   add('left', document.querySelector('.sidebar')?.getBoundingClientRect())
   add('right', document.querySelector('.info-panel')?.getBoundingClientRect())
   add('bottom', document.querySelector('.tour-bar')?.getBoundingClientRect())
-  for (const el of document.querySelectorAll<HTMLElement>('[data-avoid]')) add(el.dataset.avoid, el.getBoundingClientRect())
+  for (const el of document.querySelectorAll<HTMLElement>('[data-avoid]')) {
+    const r = el.getBoundingClientRect()
+    add(el.dataset.avoid || nearestEdge(r, W, H), r)
+  }
   const m = labelLayout.margins
   m.left = left + GAP
   m.right = right + GAP
