@@ -1,5 +1,6 @@
 import { pregnancyLayout } from '../pregnancy/layout'
 import { BODY_REGIONS, type BodyRegion, type Flow, type ScenePreset } from '../shared/types'
+import type { Vec3 } from '../core/types'
 import type { CameraSpec } from '../tours/types'
 import { REGION_VIEW, regionTargets } from './regions'
 
@@ -63,19 +64,28 @@ const HOME_BODY = fixed({
   camera: { target: [0, -1.1, 0], dir: [0.95, 0.06, 0.85], distance: 17 },
 })
 
-/** The baby close-up: the uterus wall goes almost clear, the hull fades. */
+/**
+ * The baby close-up, framed from B's layout so it follows every stage: the camera looks at the
+ * baby's face (`parts.eyes - center`: the baby faces the mother's left when head up, her right when
+ * head down), turned a little toward the front of the belly. The pregnancy parts go nearly clear,
+ * the organs fade to a ghost, the hull to a trace.
+ */
+const FRONT = 0.35
 const HOME_BABY: Recipe = {
   key: 'home:baby',
   byWeek: true,
   build: (week) => {
     const f = pregnancyLayout(week).fetus
+    const face = [f.parts.eyes[0] - f.center[0], f.parts.eyes[1] - f.center[1], f.parts.eyes[2] - f.center[2]]
+    const n = Math.hypot(face[0], face[1], face[2])
+    const dir: Vec3 = n > 1e-6 ? [face[0] / n, face[1] / n, face[2] / n + FRONT] : [0.55, 0.06, 1]
     return {
       id: 'home:baby',
       ghost: 0.05,
-      xray: { uterus: 0.16, placenta: 0.5 },
+      xray: { uterus: 0.12, placenta: 0.35, uterineArteries: 0.15 },
       focus: ['fetus'],
       body: 0.3,
-      camera: { target: f.center, dir: [0.55, 0.06, 1], distance: Math.max(2.4, f.length * 2.6 + 1.2) },
+      camera: { target: f.center, dir, distance: Math.max(2.6, f.length * 3.4 + 1.2) },
     }
   },
 }

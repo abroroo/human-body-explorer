@@ -39,9 +39,16 @@ describe('scene presets', () => {
     for (const f of FLOWS.slice(0, 3)) expect(scenePreset(f, 8)).toBe(scenePreset(f, 39))
   })
 
-  it('frames the baby where the layout puts it at that week', () => {
+  it('frames the baby where the layout puts it at that week, looking at its face', () => {
     const baby: Flow = { kind: 'home', card: { kind: 'baby' } }
-    for (const w of [8, 24, 40]) expect(scenePreset(baby, w)!.camera!.target).toEqual(pregnancyLayout(w).fetus.center)
+    for (const w of [8, 12, 24, 32, 40]) {
+      const f = pregnancyLayout(w).fetus
+      const cam = scenePreset(baby, w)!.camera!
+      expect(cam.target).toEqual(f.center)
+      const face = f.parts.eyes.map((v, i) => v - f.center[i])
+      const dot = cam.dir!.reduce((sum, v, i) => sum + v * face[i], 0)
+      expect(dot, `week ${w}`).toBeGreaterThan(0)
+    }
   })
 
   it('red flags never get a scene of their own', () => {

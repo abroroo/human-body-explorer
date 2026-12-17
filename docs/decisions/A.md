@@ -106,6 +106,11 @@ Entries follow the format of `docs/DECISIONS.md`. Owner of every entry: A.
   claim about the baby's shape, and would risk looking uncanny. A length is exactly what the content
   states.
 - State added: none (the measured width is transient UI).
+- The length is always E's `size.lengthCm`, never the drawn fetus, which is stylised. The close-up
+  above the card is framed from B's layout at the scene week: the camera looks at the baby's face
+  (`parts.eyes - center`, turned a little toward the front of the belly), from a distance that
+  grows with the drawn length, so a reworked stage needs no change. The pregnancy parts go nearly
+  clear and the organs fade to a ghost.
 - Medical claims: E's `size` (length, measure, weight).
 
 ## A-009 · Feedback: one cue per action; "arrive" is C's alone
