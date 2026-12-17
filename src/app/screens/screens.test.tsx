@@ -3,7 +3,10 @@ import 'fake-indexeddb/auto'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { FOODS, QUESTIONS, SAFETY, weekContent } from '../../content'
+import { fx } from '../../core/fx'
 import { useApp } from '../../core/store'
+import { buildQuestionJourney } from '../../journeys'
+import { registerTour, unregisterTour } from '../../tours'
 import { tr, type Lang } from '../../core/types'
 import { useProfile } from '../../shared/profile'
 import { MAX_WORDS_PER_SCREEN, wordCount } from '../../shared/text'
@@ -12,6 +15,7 @@ import { HOME, PLATE, WEEK_STEP } from '../flow'
 import { APP_UI, fmt, REGION_NAME, t } from '../i18n'
 import { isAboutBaby, questionsFor } from '../regions'
 import { isOpen } from '../systemBack'
+import { JourneyBar } from '../ui/JourneyBar'
 import { WeekScrubber } from '../ui/WeekScrubber'
 import { BodyCard, SafetyCard } from './Cards'
 import { Home } from './Home'
@@ -108,6 +112,24 @@ describe('home', () => {
       if (q.whenToCall) expect(screen.getByText(plain(t(q.whenToCall.text, 'en')))).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: t(APP_UI.somethingWrong, 'en') }))
     expect(useApp.getState().flow).toEqual({ kind: 'home', card: { kind: 'safety' } })
+  })
+
+  it('a body question ends on when to call, with the way to the red flags', () => {
+    const q = buildQuestionJourney('kicks', 24)
+    registerTour(q)
+    const flow = { kind: 'home', card: { kind: 'body', region: 'belly' } } as const
+    useApp.getState().setFlow(flow)
+    useApp.getState().startTour(q.id)
+    useApp.getState().setStep(q.steps.length - 1)
+    useApp.getState().setPlaying(false)
+    fx.clock.t = q.steps[q.steps.length - 1].duration
+    render(<JourneyBar journey={q} flow={flow} />)
+    const call = QUESTIONS.kicks.whenToCall
+    if (call) expect(screen.getByText(plain(t(call.text, 'en')))).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: t(APP_UI.somethingWrong, 'en') }))
+    expect(useApp.getState().flow).toEqual({ kind: 'home', card: { kind: 'safety' } })
+    expect(useApp.getState().tour.id).toBeNull()
+    unregisterTour(q.id)
   })
 
   it('red flags show the urgent message and every flag, never a scene', () => {

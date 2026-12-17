@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef } from 'react'
-import { JOURNEY_STOPS } from '../../content'
+import { JOURNEY_STOPS, QUESTIONS } from '../../content'
 import { fx } from '../../core/fx'
 import { useApp } from '../../core/store'
 import type { L10n } from '../../core/types'
@@ -105,6 +105,8 @@ export function JourneyBar({ journey, flow }: { journey: Journey; flow: Flow }) 
   const position = t(APP_UI.stopOf, lang, { n: current + 1, total: markers.length })
   const text = journeyText(journey, stepIndex, playing, done)
   const mag = stepMagnification(step)
+  // a body question ends on when to call the midwife or doctor (its scene does not say it)
+  const call = journey.kind === 'question' && journey.questionId ? QUESTIONS[journey.questionId]?.whenToCall?.text ?? null : null
   return (
     <>
     {mag && (
@@ -168,7 +170,12 @@ export function JourneyBar({ journey, flow }: { journey: Journey; flow: Flow }) 
         onClick={() => playing && !done && useApp.getState().setPlaying(false)}
       >
         <h2 className="app-journey-title">{t(step.title, lang)}</h2>
-        {text.kind === 'full' ? (
+        {done && call ? (
+          <div className="app-call">
+            <p className="app-eyebrow">{t(APP_UI.whenToCall, lang)}</p>
+            <p className="app-body">{t(call, lang)}</p>
+          </div>
+        ) : text.kind === 'full' ? (
           <p className="app-lead">{t(text.caption, lang)}</p>
         ) : (
           text.glance && <p className="app-lead app-journey-glance">{t(text.glance, lang)}</p>
@@ -202,6 +209,10 @@ export function JourneyBar({ journey, flow }: { journey: Journey; flow: Flow }) 
           ) : journey.kind === 'meal' ? (
             <button className="app-btn app-btn--primary app-journey-next" onClick={actions.openGate}>
               {t(APP_UI.whatCrosses, lang)}
+            </button>
+          ) : call ? (
+            <button className="app-btn app-btn--primary app-journey-next" onClick={actions.showRedFlags}>
+              {t(APP_UI.somethingWrong, lang)}
             </button>
           ) : (
             <button className="app-btn app-btn--primary app-journey-next" onClick={actions.closeTour}>

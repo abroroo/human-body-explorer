@@ -78,6 +78,13 @@ export const actions = {
     useApp.getState().exitTour()
   },
 
+  /** from a body question's end: straight to the red flags (the tour closes, one cue) */
+  showRedFlags() {
+    feedback('open', 'tap')
+    useApp.getState().exitTour()
+    useApp.getState().setFlow({ kind: 'home', card: { kind: 'safety' } })
+  },
+
   openCard(card: HomeCard) {
     feedback('open', 'tap')
     useApp.getState().setFlow({ kind: 'home', card })

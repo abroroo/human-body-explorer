@@ -170,6 +170,9 @@ export function BodyCard({ region, dots }: { region: BodyRegion | null; dots: Ne
                 <div className="app-call">
                   <p className="app-eyebrow">{t(APP_UI.whenToCall, lang)}</p>
                   <p className="app-body">{t(q.whenToCall.text, lang)}</p>
+                  <button className="app-btn app-btn--primary app-call-action" onClick={() => actions.openCard({ kind: 'safety' })}>
+                    {t(APP_UI.somethingWrong, lang)}
+                  </button>
                 </div>
               )}
               <button className="app-question" onClick={() => actions.askQuestion(q.id)}>
@@ -183,9 +186,12 @@ export function BodyCard({ region, dots }: { region: BodyRegion | null; dots: Ne
           ))}
         </ul>
       )}
-      <button className="app-btn app-btn--quiet app-safety-link" onClick={() => actions.openCard({ kind: 'safety' })}>
-        {t(APP_UI.somethingWrong, lang)}
-      </button>
+      {/* a question about the baby already carries the way to the red flags, prominently */}
+      {!questions.some((q) => isAboutBaby(q) && q.whenToCall) && (
+        <button className="app-btn app-btn--quiet app-safety-link" onClick={() => actions.openCard({ kind: 'safety' })}>
+          {t(APP_UI.somethingWrong, lang)}
+        </button>
+      )}
     </Sheet>
   )
 }
