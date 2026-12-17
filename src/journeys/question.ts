@@ -1,11 +1,11 @@
 import type { Vec3 } from '../core/types'
 import { pregnancyLayout } from '../pregnancy/layout'
-import { wordCount } from '../shared/text'
 import type { BodyQuestion, BodyRegion, Journey, L10n, SceneTargetId } from '../shared/types'
 import type { EffectSpec, TourStep } from '../tours/types'
 import { FLIGHT_SMOOTH, frameBox, targetBox, unionBoxes, type Box } from './framing'
 import { journeyWeek, questionJourneyId } from './ids'
 import { PREGNANCY_CONTEXT } from './look'
+import { stepSeconds } from './reading'
 import { adaptEffect } from './specs'
 
 /**
@@ -15,14 +15,8 @@ import { adaptEffect } from './specs'
  * the motion that shows a region's mechanism from REGION_MOTION, never from the question's id.
  */
 
-/**
- * Pacing of a body question: each beat stays long enough to read its sentence, about 2 s plus
- * 0.3 s a word (so three beats of 7 to 23 words take about 15 to 25 s). Counted in the language
- * with more words, so the same journey (whose id carries no language) reads well in both.
- */
-export const BEAT_PACE = { base: 2, perWord: 0.3 } as const
-const wordsIn = (t: L10n) => Math.max(wordCount(t.en), wordCount(t.ru))
-export const beatSeconds = (t: L10n) => Math.round((BEAT_PACE.base + BEAT_PACE.perWord * wordsIn(t)) * 100) / 100
+/** A beat's time: the camera's settle, then reading its sentence (reading.ts, the meal journeys' rule). */
+export const beatSeconds = (t: L10n) => Math.round(stepSeconds(t) * 100) / 100
 const DEFAULT_VIEW: Vec3 = [0.35, 0.12, 1]
 
 interface TargetLook {

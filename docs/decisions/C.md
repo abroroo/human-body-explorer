@@ -172,7 +172,7 @@ Format: `docs/DECISIONS.md`. Code: `src/journeys/`.
   and, when E has one, `glance` (E's `stopGlance` for the same week, filled with `fillL10n`, so the
   early variant goes with the early caption). The last step is the ending: the full
   `journeyEnding` sentence, no glance, `hold: true`. Step time is shared by what is read while
-  playing (the glance, or the title alone; the ending in full). The fields are `TourStep`'s own
+  playing (C-017). The fields are `TourStep`'s own
   (`role`, `glance`, `hold`, added by the lead); `journeyStep()` stays for the shell until it
   reads `journey.steps[i]` directly.
 - Why: L-016 (a glance while playing, the full sentence on pause, the ending held until dismissed);
@@ -183,16 +183,13 @@ Format: `docs/DECISIONS.md`. Code: `src/journeys/`.
 
 ## C-015 · Body-question beats are paced by their length; when to call closes the scene
 - Date: 2026-12-18 · Owner: C · Status: accepted
-- Decision: each beat lasts 2 s plus 0.3 s a word of its sentence (`BEAT_PACE`), counted in the
-  language with more words; beats carry their own sentence as the line shown while playing.
+- Decision: each beat lasts the camera's settle (2 s) plus the time to read its sentence (C-017);
+  beats carry their own sentence as the line shown while playing.
   A question with `whenToCall` ends on one more step: that sentence in full, `hold: true`, over
   the last beat's picture with its motion stopped.
 - Why: beats run 7 to 23 words; at 5 s each the longer ones could not be read. Three beats now
-  take about 15 to 25 s. The language with more words sets the pace because the journey id (and
-  so the registered tour) carries no language: one journey must read well in both.
+  take about 20 to 30 s.
 - State added: none.
-- Alternatives: the active language's count (the id would need the language, or the tour would
-  change under a language switch).
 - Medical claims: none of C's own; `whenToCall` is E's.
 
 ## C-016 · No journey starts while week content is paused
@@ -203,6 +200,21 @@ Format: `docs/DECISIONS.md`. Code: `src/journeys/`.
 - Why: the pause exists for people who need the pregnancy content to stop (spec, Risks); a meal
   journey or a question scene would show the uterus and the baby.
 - State added: none (the pause is the profile's).
+
+## C-017 · One reading rule: characters in the longer language, about 15 a second
+- Date: 2026-12-18 · Owner: C · Status: accepted
+- Decision: `reading.ts` gives every step its own time: a settle (2 s; for a meal step, its
+  picture's share of the journey in settles) plus its line's characters, in the language with more
+  of them, at 15 a second. Question beats take that time as it is; meal steps share the journey's
+  24 s in proportion to it. The line is what shows while playing: the glance (or the title alone),
+  a beat's sentence, the ending and when-to-call in full.
+- Why: review: meal steps counted English glance words while beats counted the longer language's
+  words; characters track reading time across English and Russian better than words, and one rule
+  keeps the two kinds of journey alike. The longer language sets the time because the journey id
+  (and so the registered tour) carries no language: one journey must read well in both.
+- State added: none.
+- Alternatives: the active language (the id would need the language, or the tour would change
+  under a language switch); words (Russian words run longer).
 
 ## Route simplifications (for the clinical and anatomy reviews)
 
