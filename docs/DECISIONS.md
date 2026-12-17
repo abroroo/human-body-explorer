@@ -287,3 +287,18 @@ first entry).
   second source of truth that could disagree with `paused`.
 - Medical claims: none.
 
+## L-022 · The red flag "Baby moving less" while week content is paused
+- Date: 2026-12-18 · Owner: lead (decision), A (rule) · Status: default, awaiting owner
+- Problem: the pause serves two people the app cannot tell apart without asking: someone pregnant
+  who wants a break from weekly content, for whom "Baby moving less → contact your midwife or doctor
+  now" is a safety message; and someone after a loss, for whom the same line can hurt.
+- Default taken: keep the flag while paused. A safety flag is never hidden by a display preference.
+  A derives which red flags show from one rule (paused or not), so the owner's choice is a one-line
+  change in that rule.
+- Options for the owner: (1) keep it (the default); (2) hide it while paused; (3) ask on pausing
+  why the user pauses, and decide from the answer. Option 3 adds a question and a stored value,
+  against "show before ask" and the state rule (section 4 of the plan), so it is not the default.
+- State added: none (the rule is derived from `paused`).
+- Alternatives: see the options.
+- Medical claims: the red flags and the urgent message are E's sourced `SAFETY` content; this entry
+  decides only whether one of them shows.
