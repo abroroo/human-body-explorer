@@ -2,11 +2,11 @@ import type { Vec3 } from '../core/types'
 import { pregnancyLayout } from '../pregnancy/layout'
 import { wordCount } from '../shared/text'
 import type { BodyQuestion, BodyRegion, Journey, L10n, SceneTargetId } from '../shared/types'
-import type { EffectSpec } from '../tours/types'
+import type { EffectSpec, TourStep } from '../tours/types'
 import { FLIGHT_SMOOTH, frameBox, targetBox, unionBoxes, type Box } from './framing'
 import { journeyWeek, questionJourneyId } from './ids'
 import { PREGNANCY_CONTEXT } from './look'
-import { adaptEffect, type JourneyStep } from './specs'
+import { adaptEffect } from './specs'
 
 /**
  * Body-question scenes on the same generator path as meal journeys: a question and a week in, a
@@ -61,7 +61,7 @@ function mergeXray(looks: TargetLook[]) {
   return out
 }
 
-function beatStep(q: BodyQuestion, beat: BodyQuestion['beats'][number], week: number): JourneyStep {
+function beatStep(q: BodyQuestion, beat: BodyQuestion['beats'][number], week: number): TourStep {
   const L = pregnancyLayout(week)
   const looks = beat.targets.map((t) => TARGET_LOOKS[t] ?? {})
   const view = looks.find((l) => l.view)?.view ?? DEFAULT_VIEW

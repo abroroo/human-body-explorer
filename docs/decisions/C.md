@@ -172,12 +172,13 @@ Format: `docs/DECISIONS.md`. Code: `src/journeys/`.
   and, when E has one, `glance` (E's `stopGlance` for the same week, filled with `fillL10n`, so the
   early variant goes with the early caption). The last step is the ending: the full
   `journeyEnding` sentence, no glance, `hold: true`. Step time is shared by what is read while
-  playing (the glance, or the title alone; the ending in full). These fields ride on the step as
-  `JourneyStep` (`specs.ts`, read with `journeyStep()`), since `TourStep` is frozen.
+  playing (the glance, or the title alone; the ending in full). The fields are `TourStep`'s own
+  (`role`, `glance`, `hold`, added by the lead); `journeyStep()` stays for the shell until it
+  reads `journey.steps[i]` directly.
 - Why: L-016 (a glance while playing, the full sentence on pause, the ending held until dismissed);
   A renders, C only passes E's text through.
 - State added: none (A derives which text to show from the engine's `playing`).
-- Change request (lead): add `glance`, `role` and `hold` to `TourStep`.
+- Change request (lead): add `glance`, `role` and `hold` to `TourStep` (done).
 - Medical claims: none of C's own; the glance lines are E's.
 
 ## C-015 · Body-question beats are paced by their length; when to call closes the scene

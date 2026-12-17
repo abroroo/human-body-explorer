@@ -16,7 +16,7 @@ import { JOURNEY_UI } from './i18n'
 import { FLOW, journeyWeek, mealJourneyId, type BabyTarget } from './ids'
 import { AWAY_FROM_BABY, BLOOD_RICH, HEART_LOOK, LYMPH_COLOR, LYMPH_LABEL, LYMPH_LABEL_AT, PREGNANCY_CONTEXT, VILLUS_CENTRE, VILLUS_MAG, VILLUS_VIEW } from './look'
 import { colorsOf, isEarly, onRoute, type Ending } from './routes'
-import { adaptEffect, type JourneyCueSpec, type JourneyFlowSpec, type JourneyStep, type JourneyVesselsSpec, type JourneyVillusSpec } from './specs'
+import { adaptEffect, type JourneyCueSpec, type JourneyFlowSpec, type JourneyVesselsSpec, type JourneyVillusSpec } from './specs'
 
 /**
  * The meal journey generator: a food and a week in, a Journey (a Tour with stop markers) out,
@@ -373,7 +373,7 @@ export function composeMealJourney({ food, week: rawWeek, caption, glance, endin
   const total = drafts.reduce((a, d) => a + d.weight, 0)
   const markers: Journey['stops'] = []
   const lastStop = planned.length - 1
-  const steps: JourneyStep[] = drafts.map(({ stop, first, draft, text, glance: line, ending: isEnding, weight }, i) => {
+  const steps: TourStep[] = drafts.map(({ stop, first, draft, text, glance: line, ending: isEnding, weight }, i) => {
     if (first) markers.push({ id: stop, step: i })
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const { weight: _w, ...step } = draft
