@@ -64,8 +64,11 @@ export const APP_UI = {
   backToNow: { en: 'Back to now', ru: 'К сегодняшней' },
   guest: { en: 'Exploring the weeks', ru: 'Просто смотрю недели' },
   paused: { en: 'Week content is paused', ru: 'Недельные материалы на паузе' },
-  pausedHint: { en: 'Turn it back on whenever you like.', ru: 'Включите снова, когда захотите.' },
-  resume: { en: 'Turn back on', ru: 'Включить' },
+  pausedBody: {
+    en: 'Nothing about the baby will show until you turn it back on. Your data stays on this phone.',
+    ru: 'Ничего о малыше не появится, пока вы не включите это снова. Данные остаются на этом телефоне.',
+  },
+  resume: { en: 'Turn week content back on', ru: 'Снова включить недельные материалы' },
   baby: { en: 'Baby', ru: 'Малыш' },
   yourBody: { en: 'Your body', ru: 'Ваше тело' },
   plate: { en: 'Plate', ru: 'Тарелка' },
