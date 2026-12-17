@@ -129,3 +129,16 @@ export function formatDate(iso: string, locale: string): string {
   if (!d) return iso
   return new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long', year: 'numeric' }).format(d)
 }
+
+// --- red flags while paused -------------------------------------------------------------------------
+
+/**
+ * Red flags hidden while week content is paused. Empty: by default a safety flag is never hidden
+ * (the owner decides, for example about "baby moving less" after a loss); this list is the one rule.
+ */
+export const RED_FLAGS_HIDDEN_WHEN_PAUSED: readonly string[] = []
+
+/** The red flags to show, by the one rule above. */
+export function visibleRedFlags<T extends { id: string }>(flags: readonly T[], paused: boolean, hidden: readonly string[] = RED_FLAGS_HIDDEN_WHEN_PAUSED): T[] {
+  return paused ? flags.filter((f) => !hidden.includes(f.id)) : [...flags]
+}
