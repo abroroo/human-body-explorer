@@ -15,12 +15,25 @@ export const HOME = { position: new THREE.Vector3(0.6, 1.3, 14.5), target: new T
 
 /**
  * Camera distances of Inside Nine (tour steps and scene presets) are fitted for a 390 x 844
- * portrait phone. Wider screens see more on each side, so the camera may come closer there (never
- * farther, never more than 35 % closer). The legacy explorer is not scaled.
+ * portrait phone with its panels. Other screens keep at least that content in view: the camera
+ * moves farther on a narrower screen, and farther on a shorter one, where the same panels leave less
+ * of the height free (a phone browser with its toolbars). Never closer: a wider screen simply shows
+ * more around the subject. The legacy explorer is not scaled.
  */
-export const REFERENCE_ASPECT = 390 / 844
-export const portraitDistanceScale = (aspect: number) =>
-  Number.isFinite(aspect) && aspect > 0 ? Math.min(1, Math.max(0.65, REFERENCE_ASPECT / aspect)) : 1
+export const REFERENCE = { width: 390, height: 844 } as const
+const REFERENCE_ASPECT = REFERENCE.width / REFERENCE.height
+
+/**
+ * Pure: the factor for a fitted distance on a `width` x `height` screen whose panels cover
+ * `panels` px of its height (top plus bottom).
+ */
+export function portraitDistanceScale(width: number, height: number, panels = 0): number {
+  if (!(width > 0) || !(height > 0)) return 1
+  const byWidth = Math.max(1, REFERENCE_ASPECT / (width / height))
+  const p = Math.min(Math.max(0, panels), height * 0.75, REFERENCE.height * 0.75)
+  const byHeight = (REFERENCE.height - p) / REFERENCE.height / ((height - p) / height)
+  return Math.min(1.8, Math.max(byWidth, byHeight))
+}
 
 // --- flights -------------------------------------------------------------------------------------
 // Transient animation state (one flight at a time), stepped by CameraRig every frame. The offset

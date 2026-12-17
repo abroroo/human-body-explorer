@@ -89,15 +89,17 @@ export function CameraRig() {
   }, [explore, tourId, step, epoch, ready])
 
   // Inside Nine: the step's camera, else the preset's; flown again when either changes, when a step
-  // restarts, or when the screen shape changes the portrait fit
+  // restarts, or when the screen or its panels change the fit noticeably (not for every pixel a
+  // sheet moves while it slides in)
   const applied = useRef<{ spec: CameraSpec | null; epoch: number; scale: number }>({ spec: null, epoch: -1, scale: 0 })
   useFrame(() => {
     const s = useApp.getState()
     if (s.flow.kind === 'explore' || !s.ready) return
     const spec = activeStep()?.camera ?? activePreset(s)?.camera ?? null
-    const scale = Math.round(portraitDistanceScale(size.width / size.height) * 50) / 50
+    const m = labelLayout.margins
+    const scale = portraitDistanceScale(size.width, size.height, m.top + m.bottom)
     const a = applied.current
-    if (!spec || (spec === a.spec && s.tour.epoch === a.epoch && scale === a.scale)) return
+    if (!spec || (spec === a.spec && s.tour.epoch === a.epoch && Math.abs(scale - a.scale) < 0.08)) return
     if (applyCameraSpec(spec, scale)) applied.current = { spec, epoch: s.tour.epoch, scale }
   })
 
