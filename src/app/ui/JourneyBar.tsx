@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef } from 'react'
-import { JOURNEY_STOPS, QUESTIONS } from '../../content'
+import { JOURNEY_STOPS } from '../../content'
 import { fx } from '../../core/fx'
 import { useApp } from '../../core/store'
 import type { L10n } from '../../core/types'
@@ -85,6 +85,7 @@ export function JourneyBar({ journey, flow }: { journey: Journey; flow: Flow }) 
     if (isTourDone()) app.startTour(journey.id)
     else app.setPlaying(!app.tour.playing)
   }
+  const replay = () => useApp.getState().startTour(journey.id)
 
   // keyboard: space plays and pauses, arrows move between stops (Escape closes: the shell)
   useEffect(() => {
@@ -102,17 +103,18 @@ export function JourneyBar({ journey, flow }: { journey: Journey; flow: Flow }) 
     return () => window.removeEventListener('keydown', onKey)
   })
 
+  // a held step (the ending, when to call) offers what comes next at once; so does the end
+  const text = journeyText(journey, stepIndex, playing)
+  const settled = done || text.kind === 'held'
   // the end of a meal at home offers the gate: start loading it
-  const offersGate = done && !firstRun && journey.kind === 'meal'
+  const offersGate = settled && !firstRun && journey.kind === 'meal'
   useEffect(() => {
     if (offersGate) preloadGate()
   }, [offersGate])
 
   const position = t(APP_UI.stopOf, lang, { n: current + 1, total: markers.length })
-  const text = journeyText(journey, stepIndex, playing, done)
   const mag = stepMagnification(step)
-  // a body question ends on when to call the midwife or doctor (its scene does not say it)
-  const call = journey.kind === 'question' && journey.questionId ? QUESTIONS[journey.questionId]?.whenToCall?.text ?? null : null
+  const whenToCall = text.kind === 'held' && text.role === 'whenToCall'
   return (
     <>
     {mag && (
@@ -125,7 +127,7 @@ export function JourneyBar({ journey, flow }: { journey: Journey; flow: Flow }) 
         <p className="app-eyebrow">
           {t(journey.title, lang)} <span className="app-num">· {position}</span>
         </p>
-        {!done && (
+        {!settled && (
           <button className="app-icon-btn app-journey-play" onClick={togglePlay} aria-label={t(playing ? APP_UI.pause : APP_UI.play, lang)}>
             <Icon name={playing ? 'pause' : 'play'} />
           </button>
@@ -173,18 +175,18 @@ export function JourneyBar({ journey, flow }: { journey: Journey; flow: Flow }) 
 
       <div
         className={`app-journey-text ${text.kind === 'glance' ? 'is-glance' : ''}`}
-        onClick={() => playing && !done && useApp.getState().setPlaying(false)}
+        onClick={() => text.kind === 'glance' && useApp.getState().setPlaying(false)}
       >
         <h2 className="app-journey-title">{t(step.title, lang)}</h2>
-        {done && call ? (
+        {text.kind === 'held' && whenToCall ? (
           <div className="app-call">
             <p className="app-eyebrow">{t(APP_UI.whenToCall, lang)}</p>
-            <p className="app-body">{t(call, lang)}</p>
+            <p className="app-body">{t(text.caption, lang)}</p>
           </div>
-        ) : text.kind === 'full' ? (
-          <p className="app-lead">{t(text.caption, lang)}</p>
-        ) : (
+        ) : text.kind === 'glance' ? (
           text.glance && <p className="app-lead app-journey-glance">{t(text.glance, lang)}</p>
+        ) : (
+          <p className="app-lead">{t(text.caption, lang)}</p>
         )}
       </div>
       {/* screen readers always hear the whole sentence of each step */}
@@ -203,9 +205,9 @@ export function JourneyBar({ journey, flow }: { journey: Journey; flow: Flow }) 
         </ul>
       )}
 
-      {done && (
+      {settled && (
         <div className="app-journey-actions app-enter">
-          <button className="app-icon-btn app-journey-replay" onClick={togglePlay} aria-label={t(APP_UI.replay, lang)} title={t(APP_UI.replay, lang)}>
+          <button className="app-icon-btn app-journey-replay" onClick={replay} aria-label={t(APP_UI.replay, lang)} title={t(APP_UI.replay, lang)}>
             <Icon name="replay" />
           </button>
           {firstRun ? (
@@ -216,7 +218,7 @@ export function JourneyBar({ journey, flow }: { journey: Journey; flow: Flow }) 
             <button className="app-btn app-btn--primary app-journey-next" onClick={actions.openGate}>
               {t(APP_UI.whatCrosses, lang)}
             </button>
-          ) : call ? (
+          ) : whenToCall ? (
             <button className="app-btn app-btn--primary app-journey-next" onClick={actions.showRedFlags}>
               {t(APP_UI.somethingWrong, lang)}
             </button>

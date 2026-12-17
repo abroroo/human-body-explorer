@@ -152,12 +152,13 @@
     background: color-mix(in srgb, var(--color-text) 10%, transparent);
   }
 }
+/* when to call: a calm box of its own, the red flags' soft tint (never an alarm) */
 .app-call {
   margin-bottom: var(--space-sm);
   padding: var(--space-md) var(--space-lg);
   border-radius: var(--radius-md);
-  border-left: 3px solid var(--color-accent);
-  background: color-mix(in srgb, var(--color-accent) 9%, transparent);
+  border-left: 3px solid color-mix(in srgb, var(--color-urgent) 70%, transparent);
+  background: var(--color-urgent-soft);
 }
 .app-call .app-eyebrow {
   margin-bottom: var(--space-xs);

@@ -72,15 +72,17 @@ Entries follow the format of `docs/DECISIONS.md`. Owner of every entry: A.
   in shared code, so they are a change request.
 - Medical claims: none.
 
-## A-006 · Every body question ends on "when to call"; questions about the baby show it first
+## A-006 · "When to call" is held and calm; questions about the baby show it first
 - Date: 2026-12-17 · Owner: A · Status: accepted
-- Decision: a body question's scene ends on its `whenToCall` line, with "Something feels wrong?"
-  as the main button, which opens the red flags. In the body card, a question whose beats target
-  the baby (`fetus`, `cord`, `placenta`) shows its `whenToCall` above the question, with the same
-  button inside that box. The red-flag sheet holds the urgent message and the signs only: no scene,
-  no disclaimer (that is in About), within 40 words.
-- Why: question scenes do not say when to get help, and "baby moving less" is a red flag. It must
-  reach "contact your midwife or doctor now", never only a kicks scene.
+- Decision: a body question closes on C's held `whenToCall` step. The bar draws that step in a
+  calm box of its own (the red flags' soft tint, never an alarm) and puts "Something feels wrong?"
+  first, opening the red flags. In the body card, a question whose beats target the baby (`fetus`,
+  `cord`, `placenta`) shows its `whenToCall` above the question, with the same button inside the
+  box, so a worried person reaches it without sitting through the beats. The red-flag sheet holds
+  the urgent message and the signs only: no scene, no disclaimer (that is in About), within 40
+  words.
+- Why: "baby moving less" is a red flag. It must reach "contact your midwife or doctor now", never
+  only a kicks scene.
 - State added: none.
 - Medical claims: E's `whenToCall`, `SAFETY`.
 
@@ -139,18 +141,17 @@ Entries follow the format of `docs/DECISIONS.md`. Owner of every entry: A.
 - State added: none (the service worker's own state).
 - Medical claims: none.
 
-## A-012 · While a stop plays, a glance; the whole sentence on pause, at the end and for screen readers
+## A-012 · While a stop plays, its glance; the whole caption on pause, held steps in full
 - Date: 2026-12-17 · Owner: A · Status: accepted
-- Decision: a meal journey gives a stop about two seconds. While it plays, the bar shows the stop's
-  title and E's glance line when there is one (`stopGlance`, with the food's own phrase filled in
-  for `{fromFood}`), else the title alone. Pausing, or tapping the text, shows the whole
-  sentence, and the ending stays until it is dismissed. A visually hidden live region always reads
-  the whole sentence of each step. Question beats are long enough to show in full. A close-up step
-  shows its magnification (any effect's `mag`) with "not to scale".
-- Why: the lead's pacing decision. A sentence that changes every two seconds cannot be read, and the
-  bar must stay light over the scene.
-- State added: none (derived from the tour's step and `playing`: `journeyText()`).
-- Medical claims: E's stop captions and glances.
+- Decision: the bar renders C's step fields (`journeyStep`: `role`, `glance`, `hold`). While a step
+  plays: its glance, or the title alone. On pause, or a tap on the text: the whole caption. A held
+  step (the meal's ending, a question's when to call) is whole from its first frame, and what comes
+  next is offered at once. A visually hidden live region always reads the whole caption. A close-up
+  step shows its magnification (any effect's `mag`) with "not to scale".
+- Why: the lead's pacing decision. A stop lasts about two seconds, and the bar must stay light over
+  the scene.
+- State added: none (`journeyText()` derives it from the step and `playing`).
+- Medical claims: E's captions and glances, through C's steps.
 
 ## A-013 · Detents, typesetting and surfaces come from the feel workstream
 - Date: 2026-12-17 · Owner: A · Status: accepted

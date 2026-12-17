@@ -1,42 +1,31 @@
 /**
- * What the journey bar shows of a step, derived from the playing state and the content
- * (workstream A). A stop of a meal journey lasts about two seconds: too short for its whole
- * sentence. While it plays, the bar shows the stop's title and, when the content has one, a
- * glanceable line; the whole sentence shows when the journey pauses (or the user taps it) and when
- * it ends, and screen readers always get the whole sentence.
+ * What the journey bar shows of a step (workstream A), from C's step fields (`journeyStep`: `role`,
+ * `glance`, `hold`) and the playing state. A meal stop lasts about two seconds, too short for its
+ * whole sentence: while it plays the bar shows the step's glance, or its title alone. Pausing, or a
+ * tap on the text, shows the whole caption. A held step (the meal's ending, a question's when to
+ * call) shows its whole caption at once and keeps it until the user moves on. Screen readers
+ * always get the whole caption.
  */
-import { FOODS, stopGlance } from '../content'
+import { journeyStep, type JourneyStep } from '../journeys'
 import type { L10n } from '../core/types'
-import { fillL10n } from '../shared/text'
-import type { FoodId, Journey, JourneyStopId } from '../shared/types'
+import type { Journey } from '../shared/types'
 import type { EffectSpec, TourStep } from '../tours/types'
 
-/** E's glance line for a stop at a week, with the food's own "from this …" phrase filled in. */
-export function glanceFor(id: JourneyStopId, week: number, foodId?: FoodId): L10n | null {
-  const g = stopGlance(id, week)
-  if (!g) return null
-  const food = foodId ? (FOODS[foodId] as (typeof FOODS)[FoodId] | undefined) : undefined
-  return food ? fillL10n(g, { fromFood: food.fromFood }) : g
-}
-
 export type JourneyText =
-  /** the stop's title and, if there is one, its glance line (a meal journey while it plays) */
+  /** while it plays: the step's glance line, or none (the title alone) */
   | { kind: 'glance'; glance: L10n | null }
-  /** the whole sentence of the step (paused, a question's beat, or the ending) */
+  /** paused: the whole caption */
   | { kind: 'full'; caption: L10n }
+  /** a held step, whole from its first frame until dismissed; `role` says what it is */
+  | { kind: 'held'; caption: L10n; role: JourneyStep['role'] }
 
-/**
- * Pure: what to show for the step at `stepIndex` of `j`. The glance is the step's own (C puts one on
- * each step), else E's for the stop it belongs to, else none (the title alone).
- */
-export function journeyText(j: Journey, stepIndex: number, playing: boolean, done: boolean): JourneyText {
-  const step = j.steps[stepIndex] ?? j.steps[0]
-  if (done || !playing || j.kind !== 'meal' || !j.stops.length) return { kind: 'full', caption: step.caption }
-  const own = (step as TourStep & { glance?: L10n }).glance
-  if (own) return { kind: 'glance', glance: own }
-  let stop: JourneyStopId | null = null
-  for (const s of j.stops) if (s.step <= stepIndex) stop = s.id
-  return { kind: 'glance', glance: stop ? glanceFor(stop, j.week, j.foodId) : null }
+/** Pure: what to show for the step at `stepIndex` of `j`. */
+export function journeyText(j: Journey, stepIndex: number, playing: boolean): JourneyText {
+  const step = journeyStep(j, stepIndex) ?? journeyStep(j, 0)
+  if (!step) return { kind: 'glance', glance: null }
+  if (step.hold) return { kind: 'held', caption: step.caption, role: step.role }
+  if (!playing) return { kind: 'full', caption: step.caption }
+  return { kind: 'glance', glance: step.glance ?? null }
 }
 
 /** A step that shows a microscopic close-up names its magnification (`mag` on any of its effects). */

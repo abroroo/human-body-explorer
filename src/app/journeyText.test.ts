@@ -1,39 +1,30 @@
 import { describe, expect, it } from 'vitest'
-import { buildMealJourney, buildQuestionJourney } from '../journeys'
-import { wordCount } from '../shared/text'
-import { JOURNEY_STOP_IDS } from '../shared/types'
-import { glanceFor, journeyText, stepMagnification } from './journeyText'
+import { buildMealJourney, buildQuestionJourney, journeyStep } from '../journeys'
+import { QUESTIONS } from '../content'
+import { journeyText, stepMagnification } from './journeyText'
 
 describe('what the journey bar shows', () => {
   const meal = buildMealJourney('salmon', 24)
   const last = meal.steps.length - 1
 
-  it('a playing meal stop shows a glance (or the title alone), never the whole sentence', () => {
-    expect(journeyText(meal, 0, true, false).kind).toBe(meal.stops.length ? 'glance' : 'full')
+  it('a playing stop shows its glance, or the title alone, never the whole sentence', () => {
+    const text = journeyText(meal, 0, true)
+    expect(text.kind).toBe('glance')
+    if (text.kind === 'glance') expect(text.glance).toEqual(journeyStep(meal, 0)?.glance ?? null)
   })
 
-  it('fills the food into a glance and keeps it within 8 words', () => {
-    for (const id of JOURNEY_STOP_IDS)
-      for (const w of [8, 24]) {
-        const g = glanceFor(id, w, 'yogurt')
-        if (!g) continue
-        expect(g.en).not.toContain('{fromFood}')
-        expect(g.ru).not.toContain('{fromFood}')
-        expect(wordCount(g.en)).toBeLessThanOrEqual(8)
-      }
+  it('pausing shows the whole sentence', () => {
+    expect(journeyText(meal, 0, false)).toEqual({ kind: 'full', caption: meal.steps[0].caption })
   })
 
-  it("prefers the step's own glance when the journey carries one", () => {
-    const glance = { en: 'Calcium heads for the bones.', ru: 'Кальций идёт к костям.' }
-    const withOwn = { ...meal, steps: meal.steps.map((s) => ({ ...s, glance })) }
-    if (meal.stops.length) expect(journeyText(withOwn, 0, true, false)).toEqual({ kind: 'glance', glance })
+  it('the ending is held in full from its first frame, playing or not', () => {
+    expect(journeyText(meal, last, true)).toEqual({ kind: 'held', caption: meal.steps[last].caption, role: 'ending' })
   })
 
-  it('pausing, the end and every question beat show the whole sentence', () => {
-    expect(journeyText(meal, 0, false, false)).toEqual({ kind: 'full', caption: meal.steps[0].caption })
-    expect(journeyText(meal, last, false, true)).toEqual({ kind: 'full', caption: meal.steps[last].caption })
+  it("a question closes on when to call, held, as its own kind of step", () => {
     const q = buildQuestionJourney('kicks', 24)
-    expect(journeyText(q, 0, true, false)).toEqual({ kind: 'full', caption: q.steps[0].caption })
+    const end = q.steps.length - 1
+    if (QUESTIONS.kicks.whenToCall) expect(journeyText(q, end, true)).toEqual({ kind: 'held', caption: QUESTIONS.kicks.whenToCall.text, role: 'whenToCall' })
   })
 
   it('names the magnification of a close-up step from any of its effects', () => {
