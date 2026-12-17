@@ -1,4 +1,4 @@
-import type { BabyPart, BodyQuestion, BodyRegion, Fact, FoodId, JourneyStopId, SourceRef, SubstanceId, WeekContent } from '../shared/types'
+import type { BabyPart, BodyQuestion, BodyRegion, Fact, FoodId, JourneyStopId, L10n, SourceRef, SubstanceId, WeekContent } from '../shared/types'
 import { QUESTION_IDS } from '../shared/types'
 import { DEFAULT_WEEK, keyWeekFor } from '../shared/week'
 import { FOODS } from './foods'
@@ -38,6 +38,17 @@ export function stopCaption(id: JourneyStopId, week: number): Fact | undefined {
   if (!has(JOURNEY_STOPS, id)) return undefined
   const stop = JOURNEY_STOPS[id]
   return usableWeek(week) < EARLY_PLACENTA_WEEK && stop.early ? stop.early : stop.caption
+}
+
+/**
+ * The glance line of a stop while the journey plays: the glance of the same variant stopCaption
+ * picks (the early one before week 12 where the stop has an early caption). Undefined for an
+ * unknown stop id, or if that variant has no glance. May hold {fromFood}: fill it with fillL10n.
+ */
+export function stopGlance(id: JourneyStopId, week: number): L10n | undefined {
+  if (!has(JOURNEY_STOPS, id)) return undefined
+  const stop = JOURNEY_STOPS[id]
+  return usableWeek(week) < EARLY_PLACENTA_WEEK && stop.early ? stop.earlyGlance : stop.glance
 }
 
 /**
@@ -108,9 +119,11 @@ export function allClaims(): { path: string; claim: Claim; text: string }[] {
     add(`questions.${q.id}`, q, q.beats.map((b) => b.text.en).join(' '))
     addFact(`questions.${q.id}.whenToCall`, q.whenToCall)
   }
+  // A stop's glance is a shorter wording of its caption, not a claim of its own: it is reviewed with it.
+  const withGlance = (f: Fact, glance: L10n | undefined) => (glance ? `${f.text.en} [glance: ${glance.en}]` : f.text.en)
   for (const s of Object.values(JOURNEY_STOPS)) {
-    addFact(`stops.${s.id}.caption`, s.caption)
-    addFact(`stops.${s.id}.early`, s.early)
+    add(`stops.${s.id}.caption`, s.caption, withGlance(s.caption, s.glance))
+    if (s.early) add(`stops.${s.id}.early`, s.early, withGlance(s.early, s.earlyGlance))
   }
   for (const g of Object.values(GATE_FACTS)) addFact(`gate.${g.substance}`, g.caption)
   for (const s of Object.values(SCENE_FACTS)) addFact(`sceneFacts.${s.id}`, s.fact)

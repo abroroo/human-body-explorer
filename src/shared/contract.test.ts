@@ -15,6 +15,7 @@ import { ORGANS } from '../systems/registry'
 import { isTourDone, registerTour, TOUR_BY_ID, TOURS, unregisterTour } from '../tours'
 import { appView } from './selectors'
 import { GATE_MECHANISM, SUBSTANCE_INFO } from './substances'
+import { fillTemplate, wordCount } from './text'
 import {
   BABY_PARTS,
   FOOD_IDS,
@@ -61,6 +62,16 @@ describe('content shape (E)', () => {
     for (const [k, q] of Object.entries(QUESTIONS)) expect(q.id).toBe(k)
     for (const f of Object.values(FOODS)) expect(f.journey.length).toBeGreaterThanOrEqual(1)
     for (const f of Object.values(FOODS)) expect(f.journey.length).toBeLessThanOrEqual(3)
+  })
+
+  it('keeps stop glances within 8 words with any food, and early glances beside early captions', () => {
+    for (const s of Object.values(JOURNEY_STOPS)) {
+      for (const g of [s.glance, s.earlyGlance])
+        if (g)
+          for (const lang of ['en', 'ru'] as const)
+            for (const f of Object.values(FOODS)) expect(wordCount(fillTemplate(g, lang, { fromFood: f.fromFood })), `${s.id} ${lang}`).toBeLessThanOrEqual(8)
+      if (s.earlyGlance) expect(s.early, s.id).toBeDefined()
+    }
   })
 
   it('gives a review note to every claim under review, and only to those', () => {

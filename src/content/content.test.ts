@@ -25,6 +25,7 @@ import {
   EARLY_PLACENTA_WEEK,
   FOODS,
   GATE_FACTS,
+  GLANCE_MAX_WORDS,
   journeyEnding,
   JOURNEY_STOPS,
   QUESTIONS,
@@ -36,6 +37,7 @@ import {
   sceneFactAt,
   type SceneFactId,
   stopCaption,
+  stopGlance,
   weekContent,
   WEEKS,
 } from '.'
@@ -70,7 +72,7 @@ function allText(): { path: string; text: L10n }[] {
 }
 
 /** Where {fromFood} may appear: sentences said while a particular food travels. */
-const TEMPLATED = [/^stops\.\w+\.(caption|early)\.text$/, /^weeks\.\d+\.uses\.\d+\.fact\.text$/, /^weeks\.\d+\.fallbackEnding\.text$/]
+const TEMPLATED = [/^stops\.\w+\.(caption|early)\.text$/, /^stops\.\w+\.(glance|earlyGlance)$/, /^weeks\.\d+\.uses\.\d+\.fact\.text$/, /^weeks\.\d+\.fallbackEnding\.text$/]
 
 describe('ids', () => {
   it('has all 12 foods, 8 weeks, 5 questions, 10 stops, 6 gate substances and every scene fact', () => {
@@ -125,6 +127,18 @@ describe('text', () => {
         expect(maxWords(b.text), q.id).toBeLessThanOrEqual(25)
         expect(screenWords(q.label, b.text), q.id).toBeLessThanOrEqual(MAX_WORDS_PER_SCREEN)
       }
+  })
+
+  it('gives every stop a glance of at most 8 words, and an early glance wherever there is an early caption', () => {
+    for (const s of Object.values(JOURNEY_STOPS)) {
+      expect(s.glance, s.id).toBeDefined()
+      expect(!!s.earlyGlance, s.id).toBe(!!s.early)
+      for (const g of [s.glance, s.earlyGlance]) {
+        if (!g) continue
+        for (const lang of LANGS) expect(g[lang].trim(), `${s.id}.${lang}`).not.toBe('')
+        expect(maxWords(g), s.id).toBeLessThanOrEqual(GLANCE_MAX_WORDS)
+      }
+    }
   })
 
   it('holds baby, body, uses, endings, gate captions, notes and calls to 30 words', () => {
@@ -331,17 +345,31 @@ describe('lookups', () => {
     for (const k of KEY_WEEKS) expect(journeyEnding('eggs', k), `eggs at ${k}`).toMatchObject({ substance: 'choline', babyPart: 'brain' })
   })
 
+  it('picks the glance of the same variant as the caption', () => {
+    for (const id of JOURNEY_STOP_IDS)
+      for (const week of [4, 8, EARLY_PLACENTA_WEEK - 1, EARLY_PLACENTA_WEEK, 20, 40]) {
+        const early = stopCaption(id, week) === JOURNEY_STOPS[id].early
+        expect(stopGlance(id, week), `${id} at ${week}`).toBe(early ? JOURNEY_STOPS[id].earlyGlance : JOURNEY_STOPS[id].glance)
+      }
+    expect(stopGlance('placenta', 8)).toBe(JOURNEY_STOPS.placenta.earlyGlance)
+    expect(stopGlance('placenta', 20)).toBe(JOURNEY_STOPS.placenta.glance)
+    expect(stopGlance('stomach', 8)).toBe(JOURNEY_STOPS.stomach.glance)
+  })
+
   it('never throws on unknown ids or odd weeks', () => {
     const unknownFood = 'pizza' as FoodId
     const unknownStop = 'appendix' as JourneyStopId
     const unknownFact = 'toString' as SceneFactId
     expect(stopCaption(unknownStop, 20)).toBeUndefined()
+    expect(stopGlance(unknownStop, 20)).toBeUndefined()
+    expect(stopGlance('toString' as JourneyStopId, 8)).toBeUndefined()
     expect(sceneFactAt(unknownFact, 20)).toBeNull()
     expect(journeyEnding(unknownFood, 20)).toEqual({ fact: WEEKS[20].fallbackEnding, babyPart: WEEKS[20].babyPart })
     expect(questionsForRegion('elbow' as BodyRegion)).toEqual([])
     for (const week of [Number.NaN, Infinity, -Infinity]) {
       expect(weekContent(week)).toBe(WEEKS[keyWeekFor(DEFAULT_WEEK)])
       expect(stopCaption('placenta', week)).toBe(JOURNEY_STOPS.placenta.caption)
+      expect(stopGlance('placenta', week)).toBe(JOURNEY_STOPS.placenta.glance)
       expect(journeyEnding('yogurt', week).substance).toBe('calcium')
       expect(sceneFactAt('hearsSound', week)).toBeNull()
       expect(sceneFactAt('villiAlike', week)).toBe(SCENE_FACTS.villiAlike)
@@ -354,6 +382,8 @@ describe('lookups', () => {
     expect(weekContent(55)).toBe(WEEKS[40])
     expect(stopCaption('placenta', 2)).toBe(JOURNEY_STOPS.placenta.early)
     expect(stopCaption('placenta', 55)).toBe(JOURNEY_STOPS.placenta.caption)
+    expect(stopGlance('placenta', 2)).toBe(JOURNEY_STOPS.placenta.earlyGlance)
+    expect(stopGlance('placenta', 55)).toBe(JOURNEY_STOPS.placenta.glance)
     expect(journeyEnding('milk', 55)).toMatchObject({ substance: 'calcium' })
     expect(sceneFactAt('headDown', 55)).toBe(SCENE_FACTS.headDown)
     expect(sceneFactAt('heartbeatStarts', 2)).toBeNull()
