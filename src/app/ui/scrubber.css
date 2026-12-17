@@ -1,0 +1,131 @@
+.app-scrub {
+  position: relative;
+}
+
+/* the whole strip is the control: a tall, forgiving touch area */
+.app-scrub-track {
+  position: relative;
+  padding: 0 var(--space-xl);
+  height: 64px;
+  touch-action: none;
+  cursor: grab;
+  border-radius: var(--radius-md);
+}
+.app-scrub--compact .app-scrub-track {
+  height: var(--touch-min);
+  padding: 0 var(--space-lg);
+}
+.is-dragging .app-scrub-track {
+  cursor: grabbing;
+}
+
+.app-scrub-inner {
+  position: relative;
+  height: 100%;
+}
+
+.app-scrub-rail {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 22px;
+  height: 4px;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--color-text) 12%, transparent);
+  overflow: hidden;
+}
+.app-scrub--compact .app-scrub-rail {
+  top: calc(50% - 1.5px);
+  height: 3px;
+}
+.app-scrub-fill {
+  position: absolute;
+  inset: 0;
+  transform-origin: left center;
+  background: linear-gradient(to right, color-mix(in srgb, var(--color-baby) 35%, transparent), var(--color-baby));
+}
+
+.app-scrub-ticks i {
+  position: absolute;
+  top: 34px;
+  width: 1px;
+  height: 5px;
+  margin-left: -0.5px;
+  background: color-mix(in srgb, var(--color-text) 18%, transparent);
+}
+.app-scrub-ticks i.key {
+  height: 9px;
+  background: color-mix(in srgb, var(--color-text) 45%, transparent);
+}
+.app-scrub--compact .app-scrub-ticks i {
+  top: calc(50% + 6px);
+  height: 3px;
+}
+.app-scrub--compact .app-scrub-ticks i.key {
+  height: 6px;
+}
+
+.app-scrub-labels span {
+  position: absolute;
+  top: 46px;
+  transform: translateX(-50%);
+  font-size: var(--type-caption-size);
+  line-height: 1;
+  color: var(--color-text-muted);
+  transition: color var(--dur-quick) var(--ease-standard);
+}
+.app-scrub-labels span.on {
+  color: var(--color-text);
+  font-weight: var(--type-title-weight);
+}
+
+.app-scrub-handle {
+  position: absolute;
+  left: 0;
+  top: 24px;
+  width: 0;
+  height: 0;
+  will-change: transform;
+}
+.app-scrub--compact .app-scrub-handle {
+  top: 50%;
+}
+.app-scrub-handle span {
+  position: absolute;
+  left: -13px;
+  top: -13px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--color-baby-soft);
+  box-shadow:
+    0 0 0 5px color-mix(in srgb, var(--color-baby) 30%, transparent),
+    0 0 22px color-mix(in srgb, var(--color-baby) 70%, transparent);
+  transition: transform var(--dur-quick) var(--ease-standard);
+}
+.app-scrub--compact .app-scrub-handle span {
+  left: -10px;
+  top: -10px;
+  width: 20px;
+  height: 20px;
+}
+.is-dragging .app-scrub-handle span {
+  transform: scale(1.15);
+}
+.app-scrub-track:focus-visible .app-scrub-handle span {
+  box-shadow:
+    0 0 0 3px var(--color-accent-cool),
+    0 0 22px color-mix(in srgb, var(--color-baby) 70%, transparent);
+}
+.app-scrub-track:focus-visible {
+  outline: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-scrub-handle span {
+    transition: none;
+  }
+  .is-dragging .app-scrub-handle span {
+    transform: none;
+  }
+}
