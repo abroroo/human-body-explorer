@@ -183,12 +183,18 @@ the inputs), named flows (`flow(name)`, week in the name), `fx.deform` (B's defo
 week), `fx.clock.duration` (the active step's duration, written by the tour runtime), organ bounds
 and label anchors (`core/anatomy.ts`, invalidated by B), `useLabelIds` (label ids handed from the
 canvas to the DOM), `registryVersion`, and the per-frame effect outputs `fx.waves / tint / pulse /
-trackers`.
+trackers`. Workstream C adds four single-writer memos in `src/journeys/`, each built once from
+frozen inputs: `heartMemo` (`flows.ts`, the hepatic-vein → heart → aorta network), `bifurcationMemo`
+(`flows.ts`, where the two aorta-to-iliac centerlines part), the memo of `villusRoads()`
+(`JourneyVillus.tsx`, the particle roads through the gut villus), and the set of registered flow
+names (`flows.ts`, so each pregnancy flow, whose name encodes all its inputs, is registered once).
 
 **Transient UI** may live inside one component (or a module-level mutable object read in
 `useFrame`) and is never shared as app state: drag and pointer positions, hover highlights of DOM
 controls, animation progress and smoothing values, open/closed state of a purely visual disclosure,
-and the particle buffers.
+the particle buffers, and guards such as C's `lastSounded` (`JourneyCue.tsx`: the tour, step and
+epoch that last played a stop cue, so a step sounds once even when React mounts it twice; a
+module-level string, never read as app state).
 
 ### 4.3 Transitions
 
