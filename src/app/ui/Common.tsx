@@ -6,6 +6,7 @@ import { feedback } from '../../feedback'
 import { SUBSTANCE_INFO } from '../../shared/substances'
 import type { FoodId } from '../../shared/types'
 import { APP_UI, t } from '../i18n'
+import { FoodArt } from './FoodArt'
 import { stagger } from './Presence'
 import './common.css'
 
@@ -66,7 +67,7 @@ export function FoodButton({
   return (
     <button className={`app-food app-enter ${pending ? 'is-pending' : ''} ${className}`} style={{ ...stagger(index + 2), ...style }} onClick={() => onPick(id)}>
       <span className="app-food-glyph" aria-hidden="true">
-        {food.emoji}
+        <FoodArt id={id} />
       </span>
       <span className="app-food-name">{t(food.name, lang)}</span>
       <span className="app-food-dots" aria-hidden="true">

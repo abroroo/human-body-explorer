@@ -95,11 +95,14 @@
   }
 }
 .app-food-glyph {
-  font-size: 34px;
-  line-height: 44px;
+  display: block;
+  width: 44px;
   height: 44px;
-  filter: drop-shadow(0 6px 8px color-mix(in srgb, var(--color-bg) 70%, transparent));
   transition: transform var(--dur-quick) var(--ease-standard);
+}
+.app-food-art {
+  display: block;
+  overflow: visible;
 }
 .app-food-name {
   font-size: var(--type-caption-size);
