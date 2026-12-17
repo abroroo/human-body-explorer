@@ -386,13 +386,13 @@ export function createCordMaterial() {
       // the vessels lie inside the jelly: soft, wide, faint
       float vein = 1.0 - smoothstep(0.05, 0.22, abs(a - 0.5));
       float art = max(1.0 - smoothstep(0.03, 0.14, abs(fract(a + 0.33) - 0.5)), 1.0 - smoothstep(0.03, 0.14, abs(fract(a + 0.67) - 0.5)));
-      vec3 jelly = vec3(0.95, 0.9, 0.92);
-      diffuseColor.rgb = mix(jelly, ${glsl(rich)}, vein * 0.22);
-      diffuseColor.rgb = mix(diffuseColor.rgb, ${glsl(poor)} * 1.3, art * 0.16);
+      vec3 jelly = vec3(0.97, 0.87, 0.84);
+      diffuseColor.rgb = mix(jelly, ${glsl(rich)}, vein * 0.32);
+      diffuseColor.rgb = mix(diffuseColor.rgb, ${glsl(poor)} * 1.3, art * 0.24);
       float fres = fresnelTerm(vNormal, normalize(vViewPosition), 1.0);
       diffuseColor.a *= mix(0.6, 0.95, fres);`,
     fragmentEmissive: /* glsl */ `
-      totalEmissiveRadiance += vec3(1.0, 0.9, 0.92) * fres * fres * 0.4 + diffuseColor.rgb * 0.14;
+      totalEmissiveRadiance += vec3(1.0, 0.86, 0.8) * fres * fres * 0.4 + diffuseColor.rgb * 0.16;
       ${highlightGlow}`,
   })
 }
