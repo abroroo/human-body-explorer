@@ -1,7 +1,6 @@
 import type { BabyPart, BodyQuestion, BodyRegion, Fact, FoodId, JourneyStopId, SourceRef, SubstanceId } from '../shared/types'
 import { QUESTION_IDS } from '../shared/types'
 import { keyWeekFor } from '../shared/week'
-import type { ReviewNoted } from './claims'
 import { FOODS } from './foods'
 import { GATE_FACTS } from './gate'
 import { QUESTIONS } from './questions'
@@ -57,7 +56,7 @@ export interface ReviewItem {
   sources: SourceRef[]
 }
 
-type Claim = { needsReview: boolean; sources?: SourceRef[]; source?: SourceRef } & ReviewNoted
+type Claim = { needsReview: boolean; reviewNote?: string; sources?: SourceRef[]; source?: SourceRef }
 
 /**
  * Every claim in the content, with its path. Facts are shared between weeks (for example the
@@ -74,7 +73,7 @@ export function allClaims(): { path: string; claim: Claim; text: string }[] {
   }
   for (const w of Object.values(WEEKS)) {
     addFact(`weeks.${w.week}.baby`, w.baby)
-    add(`weeks.${w.week}.size`, w.size, `${w.size.lengthCm} cm, ${w.size.weightG} g`)
+    add(`weeks.${w.week}.size`, w.size, `${w.size.lengthCm} cm, ${w.size.weightG === null ? 'no weight' : `${w.size.weightG} g`}`)
     addFact(`weeks.${w.week}.body`, w.body)
     for (const u of w.uses) addFact(`weeks.${w.week}.uses.${u.substance}`, u.fact)
     addFact(`weeks.${w.week}.fallbackEnding`, w.fallbackEnding)

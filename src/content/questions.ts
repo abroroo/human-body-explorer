@@ -1,15 +1,13 @@
 import type { BodyQuestion, QuestionId } from '../shared/types'
-import { fact, type ReviewNoted } from './claims'
+import { fact } from './claims'
 import { SRC } from './sources'
 
 /**
  * The five body questions: a ~15-second scene in up to three beats, each pointing at what the
  * scene shows. `whenToCall` is the one calm line on when to get help. A question's `sources` cover
- * its beats; `reviewNote` (E-local, see claims.ts) is present exactly when needsReview is true.
+ * its beats; `reviewNote` is present exactly when needsReview is true.
  */
-type ContentQuestion = BodyQuestion & ReviewNoted
-
-export const QUESTIONS: Record<QuestionId, ContentQuestion> = {
+export const QUESTIONS: Record<QuestionId, BodyQuestion> = {
   heartburn: {
     id: 'heartburn',
     region: 'chest',

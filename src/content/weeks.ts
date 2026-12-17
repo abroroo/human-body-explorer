@@ -65,8 +65,11 @@ const FALLBACK = fact(
   [SRC.nhsWeek14],
 )
 
-const weight = (w: KeyWeek, acog: string) =>
-  `Length from the NHS page. Weight converted from ACOG "by the end of week ${w}, the fetus ... weighs ${acog}" (infographic refused fetch, 402; seen in a search excerpt), rounded; ACOG measures at the end of the week, the NHS during it.`
+/** A weight read from ACOG's "Changes during pregnancy" infographic. */
+const acog = (grams: number) => ({ grams, source: SRC.acogFetalGrowth })
+
+const weight = (w: KeyWeek, wording: string) =>
+  `Weight converted from ACOG "by the end of week ${w}, the fetus ... weighs ${wording}" and rounded; ACOG measures at the end of the week, the NHS during it. The infographic answered 402 to automated fetch, so it was seen only in a search excerpt. Length is checked on the NHS page.`
 
 export const WEEKS: Record<KeyWeek, WeekContent> = {
   8: {
@@ -77,7 +80,8 @@ export const WEEKS: Record<KeyWeek, WeekContent> = {
       'В эти первые недели формируются головной и спинной мозг и сердце, и сердце начинает биться в ровном ритме.',
       [SRC.mlpFetalDevelopment],
     ),
-    size: size(8, 1.6, 0, SRC.nhsWeek8, 'No allowed source gives a weight at 8 weeks: weightG 0 means unknown and must not be shown. Length is NHS "around 16mm".'),
+    // No allowed source gives a weight at 8 weeks, so none is shown.
+    size: size(8, 1.6, SRC.nhsWeek8, null),
     body: fact(
       'You may feel tired and sick, and need to pee more often as your growing womb presses on your bladder.',
       'Вы можете чувствовать усталость и тошноту, а в туалет хочется чаще: растущая матка давит на мочевой пузырь.',
@@ -138,7 +142,7 @@ export const WEEKS: Record<KeyWeek, WeekContent> = {
       'Скелет начинает превращаться из мягкой ткани в кость, а органы и мышцы продолжают расти.',
       [SRC.nhsWeek12],
     ),
-    size: size(12, 5.4, 14, SRC.nhsWeek12, weight(12, 'about half an ounce')),
+    size: size(12, 5.4, SRC.nhsWeek12, acog(14), weight(12, 'about half an ounce')),
     body: fact(
       'Your waist may be thickening and your breasts growing. As sickness eases, you may start to feel hungrier.',
       'Талия может становиться шире, а грудь — больше. Когда тошнота отступает, часто просыпается аппетит.',
@@ -181,7 +185,7 @@ export const WEEKS: Record<KeyWeek, WeekContent> = {
       'Кости становятся твёрже, а малыш уже двигается, потягивается и сжимает кулачки, хотя вы можете этого пока не чувствовать.',
       [SRC.mlpFetalDevelopment, SRC.nhsWeek16, SRC.nhsMovements],
     ),
-    size: size(16, 11.6, 85, SRC.nhsWeek16, weight(16, 'more than 3 ounces')),
+    size: size(16, 11.6, SRC.nhsWeek16, acog(85), weight(16, 'more than 3 ounces')),
     body: fact(
       'As your womb grows, you may feel aches or pains at the sides of your belly. They are common.',
       'Матка растёт, и по бокам живота могут появляться ноющие боли. Это частое явление.',
@@ -224,7 +228,7 @@ export const WEEKS: Record<KeyWeek, WeekContent> = {
       'Примерно сейчас малыш начинает слышать и становится активнее: толкается, переворачивается, может сосать палец.',
       [SRC.mlpFetalDevelopment, SRC.nhsWeek20],
     ),
-    size: size(20, 25.6, 310, SRC.nhsWeek20, weight(20, 'less than 11 ounces')),
+    size: size(20, 25.6, SRC.nhsWeek20, acog(310), weight(20, 'less than 11 ounces')),
     body: fact(
       'You may start to feel a bubbling or fluttering in your belly. That could be the baby moving.',
       'Вы можете почувствовать в животе бульканье или трепетание: возможно, это шевелится малыш.',
@@ -259,7 +263,7 @@ export const WEEKS: Record<KeyWeek, WeekContent> = {
       'В лёгких развиваются дыхательные пути, костный мозг начинает вырабатывать клетки крови, а малыш начинает запасать жир.',
       [SRC.mlpFetalDevelopment],
     ),
-    size: size(24, 30, 680, SRC.nhsWeek24, weight(24, 'about 1½ pounds')),
+    size: size(24, 30, SRC.nhsWeek24, acog(680), weight(24, 'about 1½ pounds')),
     body: fact(
       'Aches around your ribs and back are common now. Hormones loosen your ligaments, and the growing baby pushes on your body.',
       'Сейчас часто ноют рёбра и спина: гормоны расслабляют связки, а растущий малыш давит изнутри.',
@@ -302,7 +306,7 @@ export const WEEKS: Record<KeyWeek, WeekContent> = {
       'Мозг быстро растёт, глаза уже открываются и закрываются, а в лёгких формируются крошечные альвеолы.',
       [SRC.mlpFetalDevelopment],
     ),
-    size: size(28, 37.6, 1130, SRC.nhsWeek28, weight(28, 'about 2½ pounds')),
+    size: size(28, 37.6, SRC.nhsWeek28, acog(1130), weight(28, 'about 2½ pounds')),
     body: fact(
       'Heartburn is common now, from the growing baby and hormones. Your back is also working harder with the extra weight.',
       'Сейчас часто бывает изжога из-за растущего малыша и гормонов. И спине приходится тяжелее из-за дополнительного веса.',
@@ -355,7 +359,7 @@ export const WEEKS: Record<KeyWeek, WeekContent> = {
       'Малыш быстро растёт и набирает жирок, который поможет ему сохранять тепло после рождения. Кости уже сформированы, но ещё мягкие.',
       [SRC.mlpFetalDevelopment, SRC.nhsWeek32],
     ),
-    size: size(32, 42.4, 1810, SRC.nhsWeek32, weight(32, 'a little more than 4 pounds')),
+    size: size(32, 42.4, SRC.nhsWeek32, acog(1810), weight(32, 'a little more than 4 pounds')),
     body: fact(
       'You may get short of breath: your womb now takes up so much room that your lungs have less space to expand.',
       'Может появиться одышка: матка занимает так много места, что лёгким трудно расправиться.',
@@ -398,7 +402,7 @@ export const WEEKS: Record<KeyWeek, WeekContent> = {
       'Кости и мышцы полностью сформированы. Теперь малыш в основном набирает вес, а под кожей откладывается жир.',
       [SRC.mlpFetalDevelopment],
     ),
-    size: size(40, 51.2, 3400, SRC.nhsWeek40, weight(40, '7½ to 8 pounds')),
+    size: size(40, 51.2, SRC.nhsWeek40, acog(3400), weight(40, '7½ to 8 pounds')),
     body: fact(
       'You may be having lots of practice contractions now. They should not be painful.',
       'Сейчас могут часто случаться тренировочные схватки. Они не должны быть болезненными.',

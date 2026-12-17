@@ -246,9 +246,10 @@ describe('weeks', () => {
       last = w.size.lengthCm
       expect(w.size.measure).toBe(w.week < 20 ? 'crownRump' : 'crownHeel')
       const weight = w.size.weightG
-      if (weight === null || weight === 0) expect(w.size.needsReview, `week ${w.week}: unknown weight`).toBe(true)
-      else {
+      expect(w.size.sources?.[0], `week ${w.week}`).toBe(w.size.source)
+      if (weight !== null) {
         expect(weight, `week ${w.week}`).toBeGreaterThan(lastWeight)
+        expect(w.size.sources!.length, `week ${w.week}: the weight cites its page`).toBe(2)
         lastWeight = weight
       }
     }
