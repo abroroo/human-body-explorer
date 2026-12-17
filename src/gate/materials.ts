@@ -167,8 +167,10 @@ export function moteMaterial() {
       varying float vArrived;
       varying vec3 vColor;
       void main() {
-        vec4 mv = modelViewMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0);
-        float r = 0.5 * length(instanceMatrix[0].xyz);
+        mat4 mvi = modelViewMatrix * instanceMatrix;
+        vec4 mv = mvi * vec4(0.0, 0.0, 0.0, 1.0);
+        // size in view space, so the motes scale with the close-up when it is fitted to the screen
+        float r = 0.5 * length(mvi[0].xyz);
         vec3 vel = (modelViewMatrix * vec4(aMotion.xyz, 0.0)).xyz;
         float len = length(vel.xy);
         vec2 n = len > 1e-5 ? vel.xy / len : vec2(1.0, 0.0);

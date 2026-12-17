@@ -323,3 +323,20 @@
 .gate-reduced .gate-slot { animation-name: gate-fade; }
 .gate-reduced .gate-chip.is-hop .gate-orb { animation: none; }
 @keyframes gate-fade { from { opacity: 0; } to { opacity: 1; } }
+
+/* --- short landscape screens: the panel docks to the right, the villus keeps the rest --------- */
+/* keep this query in step with SIDE_PANEL in PlacentaGateOverlay.tsx */
+@media (orientation: landscape) and (max-height: 540px) {
+  .gate-head { right: calc(min(360px, 46vw) + var(--space-md) * 2 + env(safe-area-inset-right)); }
+  .gate-panel {
+    left: auto;
+    right: calc(env(safe-area-inset-right) + var(--space-md));
+    bottom: calc(env(safe-area-inset-bottom) + var(--space-md));
+    width: min(360px, 46vw);
+    max-width: none;
+    max-height: calc(100% - env(safe-area-inset-top) - env(safe-area-inset-bottom) - var(--space-md) * 2);
+    margin: 0;
+    overflow-y: auto;
+  }
+}
+

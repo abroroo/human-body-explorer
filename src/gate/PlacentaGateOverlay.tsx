@@ -3,7 +3,7 @@ import { GATE_FACTS } from '../content'
 import { useApp } from '../core/store'
 import { tr, type L10n, type Lang } from '../core/types'
 import { damp, ease, motionDuration, staggerDelay, usePrefersReducedMotion } from '../design/motion'
-import { DAMPING, DURATION } from '../design/tokens'
+import { DAMPING, DURATION, SPACE } from '../design/tokens'
 import { typeset } from '../design/typeset'
 import { feedback, haptic, playCue } from '../feedback'
 import { SUBSTANCE_INFO } from '../shared/substances'
@@ -34,6 +34,9 @@ import { gateView, overVillus, resetGateView } from './view'
  * here, in refs, animated outside React.
  */
 type GhostMode = 'hidden' | 'follow' | 'return' | 'absorb' | 'fly'
+
+/** when the panel docks to the side (gate.css: short landscape screens) */
+const SIDE_PANEL = '(orientation: landscape) and (max-height: 540px)'
 
 interface Drag {
   id: GateSubstanceId
@@ -82,6 +85,9 @@ export function PlacentaGateOverlay() {
   const reducedRef = useRef(reduced)
   reducedRef.current = reduced
   const titleEl = useRef<HTMLHeadingElement>(null)
+  const headEl = useRef<HTMLDivElement>(null)
+  const panelEl = useRef<HTMLElement>(null)
+  const trayEl = useRef<HTMLDivElement>(null)
   const capOuter = useRef<HTMLDivElement>(null)
   const capInner = useRef<HTMLDivElement>(null)
   const capHeight = useRef(0)
@@ -339,6 +345,43 @@ export function PlacentaGateOverlay() {
     return () => window.removeEventListener('keydown', onKey)
   }, [])
 
+  // the part of the screen the header and the panel leave free, for the scene to fit the villus in.
+  // A bottom panel's height while nothing crosses is what counts (a longer caption may cover the
+  // stem a little, rather than the villus jumping each time a result arrives); a side panel (short
+  // landscape screens) leaves the left part free.
+  useEffect(() => {
+    let idleGap = -1
+    const measure = () => {
+      const head = headEl.current?.getBoundingClientRect()
+      const panel = panelEl.current?.getBoundingClientRect()
+      const tray = trayEl.current?.getBoundingClientRect()
+      if (!panel || !tray) return
+      const W = window.innerWidth, H = window.innerHeight
+      const f = gateView.free
+      const side = window.matchMedia?.(SIDE_PANEL).matches ?? false
+      f.top = (head?.bottom ?? 0) + SPACE.sm
+      f.left = SPACE.sm
+      if (side) {
+        f.right = panel.left - SPACE.md
+        f.bottom = H - SPACE.sm
+      } else {
+        if (idleGap < 0 || useGate.getState().state.kind === 'idle') idleGap = tray.top - panel.top
+        f.right = W - SPACE.sm
+        f.bottom = tray.top - idleGap - SPACE.sm
+      }
+      f.ok = f.bottom - f.top > 80 && f.right - f.left > 80
+    }
+    measure()
+    window.addEventListener('resize', measure)
+    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure)
+    if (ro && panelEl.current) ro.observe(panelEl.current)
+    return () => {
+      window.removeEventListener('resize', measure)
+      ro?.disconnect()
+      gateView.free.ok = false
+    }
+  }, [])
+
   // move focus into the gate when it opens (screen readers announce its title; Tab reaches the
   // tray next); clean up when it closes
   useEffect(() => {
@@ -382,7 +425,7 @@ export function PlacentaGateOverlay() {
   return (
     <div className={`gate-root ${reduced ? 'gate-reduced' : ''}`}>
       <header className="gate-head">
-        <div className="gate-head-text">
+        <div ref={headEl} className="gate-head-text">
           <h2 ref={titleEl} className="gate-title" tabIndex={-1}>
             {t(GATE_UI.title)}
           </h2>
@@ -395,7 +438,7 @@ export function PlacentaGateOverlay() {
         </button>
       </header>
 
-      <section className="gate-panel">
+      <section ref={panelEl} className="gate-panel">
         <div ref={capOuter} className="gate-caption" aria-live="polite" aria-atomic="true">
           <div ref={capInner} key={captionKey} className="gate-caption-in">
             {crossing && caption ? (
@@ -422,7 +465,7 @@ export function PlacentaGateOverlay() {
           </div>
         </div>
 
-        <div className="gate-tray" role="group" aria-label={tr(GATE_UI.tray, lang)}>
+        <div ref={trayEl} className="gate-tray" role="group" aria-label={tr(GATE_UI.tray, lang)}>
           {GATE_SUBSTANCES.map((id, i) => (
             <div
               key={id}
