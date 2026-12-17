@@ -1,0 +1,109 @@
+.app-hotspots {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.app-hotspot {
+  position: absolute;
+  left: 0;
+  top: 0;
+  /* the touch area: 56 px round, centred on the anchor (the transform puts its centre there) */
+  width: 56px;
+  height: 56px;
+  margin: -28px 0 0 -28px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  cursor: pointer;
+  pointer-events: auto;
+  will-change: transform;
+  transition: opacity var(--dur-base) var(--ease-standard);
+}
+.app-hotspot[data-visible='0'] {
+  opacity: 0;
+  pointer-events: none;
+}
+.app-hotspot:focus-visible {
+  outline: 2px solid var(--color-accent-cool);
+  outline-offset: 2px;
+}
+
+/* the baby: a warm light that breathes slowly */
+.app-hotspot-glow {
+  position: absolute;
+  left: 6px;
+  top: 6px;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1.5px solid color-mix(in srgb, var(--color-baby-soft) 80%, transparent);
+  background: radial-gradient(circle, color-mix(in srgb, var(--color-baby) 55%, transparent), transparent 70%);
+  box-shadow: 0 0 28px color-mix(in srgb, var(--color-baby) 60%, transparent);
+  animation: app-breathe calc(var(--dur-scene) * 2.5) var(--ease-in-out) infinite alternate;
+}
+.app-hotspot--baby:active .app-hotspot-glow {
+  animation-play-state: paused;
+  transform: scale(0.92);
+}
+@keyframes app-breathe {
+  from {
+    transform: scale(0.92);
+    opacity: 0.8;
+  }
+  to {
+    transform: scale(1.08);
+    opacity: 1;
+  }
+}
+.app-hotspot-dot {
+  position: absolute;
+  left: 40px;
+  top: 6px;
+}
+
+/* body regions: a quiet ring and a name */
+.app-hotspot-ring {
+  position: absolute;
+  left: 19px;
+  top: 19px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2px solid var(--color-accent-cool);
+  background: color-mix(in srgb, var(--color-accent-cool) 22%, transparent);
+  box-shadow: 0 0 16px color-mix(in srgb, var(--color-accent-cool) 55%, transparent);
+  transition:
+    transform var(--dur-quick) var(--ease-standard),
+    background-color var(--dur-quick) var(--ease-standard);
+}
+.app-hotspot--region.on .app-hotspot-ring {
+  transform: scale(1.25);
+  background: var(--color-accent-cool);
+}
+.app-hotspot-label {
+  position: absolute;
+  left: 44px;
+  top: 15px;
+  padding: 3px 10px;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--color-bg) 78%, transparent);
+  border: 1px solid var(--color-line);
+  font-size: var(--type-caption-size);
+  font-weight: var(--type-title-weight);
+  line-height: 18px;
+  white-space: nowrap;
+}
+.app-hotspot--region.on .app-hotspot-label {
+  border-color: var(--color-accent-cool);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-hotspot-glow {
+    animation: none;
+  }
+}
