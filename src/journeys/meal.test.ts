@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { FOODS, GLANCE_MAX_WORDS, JOURNEY_STOPS, journeyEnding, stopCaption, stopGlance } from '../content'
+import { EARLY_PLACENTA_WEEK, FOODS, GLANCE_MAX_WORDS, JOURNEY_STOPS, journeyEnding, stopCaption, stopGlance } from '../content'
 import { SUBSTANCE_INFO } from '../shared/substances'
 import { fillL10n, MAX_WORDS_PER_SCREEN, wordCount } from '../shared/text'
 import { FOOD_IDS, JOURNEY_STOP_IDS, KEY_WEEKS, type Fact, type Food, type Journey, type JourneyStopId, type SubstanceId } from '../shared/types'
@@ -94,10 +94,14 @@ function expectValidMeal(j: Journey, f: Food, week: number) {
   expect(last.caption).toEqual(j.ending!.text)
   expect(last.effects.find((x) => x.type === 'anatomy:babyFocus')).toMatchObject({ part: e.babyPart })
 
-  // the placental villus shows the food's own substances (D's effect)
+  // the placental villus shows the food's own substances (D's effect); while the placenta is still
+  // forming, the forming placenta and the trickle reaching it instead
   const placenta = stopSteps(j, 'placenta')
-  expect(placenta[0].micro).toBe('placenta')
-  expect(placenta[0].effects.find((x) => x.type === 'gate:villus')).toMatchObject({ substances: f.journey })
+  if (w < EARLY_PLACENTA_WEEK) expect(placenta[0].micro).toBeUndefined()
+  else {
+    expect(placenta[0].micro).toBe('placenta')
+    expect(placenta[0].effects.find((x) => x.type === 'gate:villus')).toMatchObject({ substances: f.journey })
+  }
 
   for (const s of j.steps) {
     // every effect is registered, every flow resolves, the particle budget holds
@@ -259,6 +263,27 @@ describe('glance lines and the held ending (L-016)', () => {
       expect(last.glance).toBeUndefined()
       expect(j.steps.filter((s) => (s as typeof last).hold)).toHaveLength(1)
     }
+  })
+})
+
+describe('the placenta stop while the placenta is still forming', () => {
+  it("shows no villus with things crossing before E's EARLY_PLACENTA_WEEK, only the forming placenta and a trickle", () => {
+    for (const w of [8, 11]) {
+      const [step] = stopSteps(buildMealJourney('lentils', w), 'placenta')
+      expect(w).toBeLessThan(EARLY_PLACENTA_WEEK)
+      expect(step.micro).toBeUndefined()
+      expect(step.effects.some((e) => e.type === 'gate:villus')).toBe(false)
+      expect(step.focus).toEqual(['placenta'])
+      const trickle = step.effects.filter((e) => e.flow === FLOW.uterine(w))
+      expect(trickle).toHaveLength(2)
+      // the same thin trickle as the early uterine-artery stop
+      const [uterine] = stopSteps(buildMealJourney('lentils', w), 'uterineArtery')
+      expect(trickle).toEqual(uterine.effects.filter((e) => e.flow === FLOW.uterine(w)))
+      expect(step.caption).toEqual(fillL10n(stopCaption('placenta', w)!.text, { fromFood: FOODS.lentils.fromFood }))
+    }
+    const [twelve] = stopSteps(buildMealJourney('lentils', EARLY_PLACENTA_WEEK), 'placenta')
+    expect(twelve.micro).toBe('placenta')
+    expect(twelve.effects.find((e) => e.type === 'gate:villus')).toMatchObject({ substances: FOODS.lentils.journey })
   })
 })
 

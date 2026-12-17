@@ -127,6 +127,21 @@ const clamp = (x: number, a: number, b: number) => Math.min(b, Math.max(a, x))
 const FRONT: Vec3 = [0.3, 0.12, 1]
 const UP: Vec3 = [0, 1, 0]
 
+/**
+ * The mother's blood (or the food in it) on the uterine route: a stream, or before
+ * EARLY_PLACENTA_WEEK, while the placenta's blood supply is still forming, a thin trickle.
+ */
+function earlyTrickle(c: MealContext, what: 'blood' | 'food'): JourneyFlowSpec {
+  const L = c.layout
+  const lumen = (L.uterineArteries[0].radiusAt(0.5) + L.uterineArteries[1].radiusAt(0.5)) / 2
+  const size = clamp(lumen * 0.55, 0.006, 0.018)
+  const scale = c.early ? 0.45 : 1
+  const speed = c.early ? 0.5 : 0.85
+  return what === 'blood'
+    ? { type: 'journey:flow', flow: FLOW.uterine(c.week), color: BLOOD_RICH, geometry: 'disc', count: Math.round(260 * scale), size, speed, emissive: 0.4, prewarm: true, deform: false }
+    : substanceFlow(FLOW.uterine(c.week), c.substances, { perSubstance: Math.round(60 * scale), size: size * 1.25, speed, deform: false })
+}
+
 // --- one recipe per stop ---------------------------------------------------------------------------
 
 export const STOP_RECIPES: Record<JourneyStopId, StopRecipe> = {
@@ -242,11 +257,6 @@ export const STOP_RECIPES: Record<JourneyStopId, StopRecipe> = {
       const uterus: Vec3[] = [0, 1, 2].flatMap((a) => [-1, 1].map((sg) => uc.map((v, i) => v + (i === a ? sg * radii[i] : 0)) as Vec3))
       const legs = ['aortaToRightIliac', 'aortaToLeftIliac'].map((n) => samplePath(line(n), 1)[1])
       const view = sphereOf([...uterus, ...samplePath(L.uterineArteries[0]), ...samplePath(L.uterineArteries[1]), aorticBifurcationPoint(), ...legs])
-      const lumen = (L.uterineArteries[0].radiusAt(0.5) + L.uterineArteries[1].radiusAt(0.5)) / 2
-      const size = clamp(lumen * 0.55, 0.006, 0.018)
-      // before about week 12 the placenta's blood supply is still forming: a trickle, not a stream
-      const flowScale = c.early ? 0.45 : 1
-      const speed = c.early ? 0.5 : 0.85
       return [
         {
           camera: frameSphere(view, FRONT, 0.92),
@@ -259,10 +269,7 @@ export const STOP_RECIPES: Record<JourneyStopId, StopRecipe> = {
           ghost: 0.12,
           body: 0.3,
           labels: ['uterineArteries', 'placenta'],
-          effects: [
-            { type: 'journey:flow', flow: FLOW.uterine(c.week), color: BLOOD_RICH, geometry: 'disc', count: Math.round(260 * flowScale), size, speed, emissive: 0.4, prewarm: true, deform: false } satisfies JourneyFlowSpec,
-            substanceFlow(FLOW.uterine(c.week), c.substances, { perSubstance: Math.round(60 * flowScale), size: size * 1.25, speed, deform: false }),
-          ],
+          effects: [earlyTrickle(c, 'blood'), earlyTrickle(c, 'food')],
         },
       ]
     },
@@ -271,14 +278,38 @@ export const STOP_RECIPES: Record<JourneyStopId, StopRecipe> = {
   placenta: {
     weight: 1.3,
     glancePriority: 10,
-    steps: (c) => [
-      {
-        // D owns the shared villus framing: the placental villus from its centre, like the gut villus
-        camera: { ...villusCamera(c.week), smooth: FLIGHT_SMOOTH },
-        micro: 'placenta',
-        effects: [{ type: 'gate:villus', substances: c.substances, mag: VILLUS_MAG }],
-      },
-    ],
+    steps: (c) => {
+      if (c.early) {
+        // before EARLY_PLACENTA_WEEK the placenta is still forming (E's early sentence): no villus
+        // with things crossing, only the young placenta on the womb's wall and the thin maternal
+        // trickle reaching it, so the picture says what the sentence says and nothing more
+        const L = c.layout
+        const { center: uc, radii } = L.uterus
+        const uterus: Vec3[] = [0, 1, 2].flatMap((a) => [-1, 1].map((sg) => uc.map((v, i) => v + (i === a ? sg * radii[i] : 0)) as Vec3))
+        const view = sphereOf([...uterus, L.placenta.center], L.placenta.radius * 0.3)
+        return [
+          {
+            camera: frameSphere(view, blend([FRONT, 1], [L.placenta.normal, -0.4], [UP, 0.3]), 0.95),
+            systems: ['circulatory'],
+            hide: ['heart', 'spleen', 'pulmonaryArteries', 'pulmonaryVeins', 'portalVein', 'mesentericVeins', 'splenicVein', 'hepaticVeins', ...PREGNANCY_CONTEXT],
+            focus: ['placenta'],
+            xray: { uterus: 0.18, uterineArteries: 0.5, fetus: 0.3, cord: 0.3, aorta: 0.3, venaCava: 0.12 },
+            ghost: 0.05,
+            body: 0.12,
+            labels: ['placenta'],
+            effects: [earlyTrickle(c, 'blood'), earlyTrickle(c, 'food')],
+          },
+        ]
+      }
+      return [
+        {
+          // D owns the shared villus framing: the placental villus from its centre, like the gut villus
+          camera: { ...villusCamera(c.week), smooth: FLIGHT_SMOOTH },
+          micro: 'placenta',
+          effects: [{ type: 'gate:villus', substances: c.substances, mag: VILLUS_MAG }],
+        },
+      ]
+    },
   },
 
   cord: {

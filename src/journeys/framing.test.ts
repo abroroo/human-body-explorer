@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Vec3 } from '../core/types'
+import { EARLY_PLACENTA_WEEK } from '../content'
 import { villusCamera } from '../gate'
 import { fetusBounds, pregnancyLayout } from '../pregnancy/layout'
 import type { Journey, JourneyStopId } from '../shared/types'
@@ -57,7 +58,7 @@ describe('framing the pregnancy half on the anatomy', () => {
     })
 
   it('frames the gut villus and the placental villus alike, through the gate\'s own framing', () => {
-    for (const w of WEEKS) {
+    for (const w of WEEKS.filter((x) => x >= EARLY_PLACENTA_WEEK)) {
       const j = buildMealJourney('oats', w)
       const [villi] = stop(j, 'villi')
       const [placenta] = stop(j, 'placenta')
