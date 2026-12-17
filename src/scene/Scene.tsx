@@ -3,6 +3,7 @@ import { Suspense } from 'react'
 import * as THREE from 'three'
 import { FrameMonitor } from '../app/FrameMonitor'
 import { HotspotProjector } from '../app/hotspots'
+import { CAMERA_FOV } from '../core/camera'
 import { useApp } from '../core/store'
 import { COLOR } from '../design/tokens'
 import { PregnancyAnatomy } from '../pregnancy/PregnancyAnatomy'
@@ -35,7 +36,7 @@ export function Scene() {
     <Canvas
       className="scene"
       dpr={quality === 'low' ? 1 : [1, 2]}
-      camera={{ fov: 38, near: 0.02, far: 200, position: [0.4, 0.6, 9.2] }}
+      camera={{ fov: CAMERA_FOV, near: 0.02, far: 200, position: [0.4, 0.6, 9.2] }}
       gl={{ antialias: true, powerPreference: 'high-performance', toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.05 }}
       onCreated={(state) => {
         if (import.meta.env.DEV) Object.assign(window, { __three: state })

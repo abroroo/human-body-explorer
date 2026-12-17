@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { QUESTIONS } from '../content'
-import { pregnancyLayout } from '../pregnancy/layout'
+import { fitSphereDistance } from '../core/camera'
+import { fetusBounds, pregnancyLayout } from '../pregnancy/layout'
 import { BODY_REGIONS, type Flow } from '../shared/types'
 import { scenePreset } from './presets'
 import { questionsFor, regionsWithQuestions, regionTargets } from './regions'
@@ -39,15 +40,15 @@ describe('scene presets', () => {
     for (const f of FLOWS.slice(0, 3)) expect(scenePreset(f, 8)).toBe(scenePreset(f, 39))
   })
 
-  it('frames the baby where the layout puts it at that week, looking at its face', () => {
+  it('frames the whole baby from its bounds at every week, looking at its face', () => {
     const baby: Flow = { kind: 'home', card: { kind: 'baby' } }
-    for (const w of [8, 12, 24, 32, 40]) {
-      const f = pregnancyLayout(w).fetus
+    for (const w of [8, 12, 20, 24, 32, 40]) {
+      const b = fetusBounds(w)
       const cam = scenePreset(baby, w)!.camera!
-      expect(cam.target).toEqual(f.center)
-      const face = f.parts.eyes.map((v, i) => v - f.center[i])
-      const dot = cam.dir!.reduce((sum, v, i) => sum + v * face[i], 0)
-      expect(dot, `week ${w}`).toBeGreaterThan(0)
+      expect(cam.target).toEqual(b.center)
+      expect(cam.dir!.reduce((sum, v, i) => sum + v * b.face[i], 0), `week ${w}`).toBeGreaterThan(0)
+      // the bounding sphere fits the view at that distance, with room to spare
+      expect(cam.distance!).toBeGreaterThanOrEqual(fitSphereDistance(b.radius, 1))
     }
   })
 

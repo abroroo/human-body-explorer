@@ -11,6 +11,21 @@ import type { Vec3 } from './types'
  */
 export const cam: { controls: CameraControls | null } = { controls: null }
 
+/** Vertical field of view of the scene camera (degrees). */
+export const CAMERA_FOV = 38
+
+/**
+ * Distance at which a sphere of `radius` fits the part of the 390 x 844 reference screen that a
+ * screen's panels leave free (`freeShare` of its height), with the camera's field of view. Preset
+ * distances are fitted for that reference; CameraRig adapts them to other screens.
+ */
+export function fitSphereDistance(radius: number, freeShare = 1): number {
+  const t = Math.tan(THREE.MathUtils.degToRad(CAMERA_FOV / 2))
+  const halfY = Math.atan(t * Math.min(1, Math.max(0.1, freeShare)))
+  const halfX = Math.atan(t * REFERENCE_ASPECT)
+  return radius / Math.sin(Math.min(halfY, halfX))
+}
+
 export const HOME = { position: new THREE.Vector3(0.6, 1.3, 14.5), target: new THREE.Vector3(0, 0.45, 0) }
 
 /**

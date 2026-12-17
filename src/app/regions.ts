@@ -6,6 +6,7 @@
  */
 import { questionsForRegion } from '../content'
 import type { Vec3 } from '../core/types'
+import { fitSphereDistance } from '../core/camera'
 import { pregnancyLayout } from '../pregnancy/layout'
 import { BODY_REGIONS, type BodyQuestion, type BodyRegion, type SceneTargetId } from '../shared/types'
 import type { CameraSpec } from '../tours/types'
@@ -36,7 +37,8 @@ export const REGION_VIEW: Record<BodyRegion, RegionView> = {
       const u = uterus(w)
       return [u.center[0], u.center[1], u.center[2] + u.radii[2] * 0.9]
     },
-    camera: (w) => ({ target: uterus(w).center, dir: [0.75, 0.08, 1], distance: 7.5 }),
+    // the whole uterus above the body card, at every week
+    camera: (w) => ({ target: uterus(w).center, dir: [0.75, 0.08, 1], distance: fitSphereDistance(Math.max(...uterus(w).radii) * 1.1, 0.42) }),
   },
   back: {
     anchor: 'spine',
