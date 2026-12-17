@@ -1,46 +1,16 @@
 /**
  * Pure derivations of the shell's screens (workstream A). Nothing here is stored: each is a
- * function of the profile, `today`, the scene week and the content tables.
+ * function of the profile, `today`, the scene week and the content tables. The week drag's detents
+ * are the feel workstream's (src/design/detents.ts).
  */
 import { QUESTIONS } from '../content'
 import type { Lang } from '../core/types'
 import { userAge } from '../shared/selectors'
-import { KEY_WEEKS, QUESTION_IDS, type KeyWeek, type PregnancyMode, type QuestionId } from '../shared/types'
-import { clampWeek, keyWeekFor, parseIsoDate, sceneWeek, toIsoDate, trimesterOf } from '../shared/week'
+import { QUESTION_IDS, type PregnancyMode, type QuestionId } from '../shared/types'
+import { keyWeekFor, parseIsoDate, sceneWeek, toIsoDate, trimesterOf } from '../shared/week'
 import { questionSeenKey, weekSeenKey } from './flow'
 
-// --- the week drag ---------------------------------------------------------------------------------
-
-/** Half-width (weeks) of the soft pull around each key week. */
-export const DETENT_RADIUS = 0.6
-
-const nearestKey = (w: number): KeyWeek => {
-  let best: KeyWeek = KEY_WEEKS[0]
-  for (const k of KEY_WEEKS) if (Math.abs(k - w) < Math.abs(best - w)) best = k
-  return best
-}
-
-/**
- * Soft detents: near a key week the finger moves the week less, so it settles on 8, 12, ... 40
- * without snapping. Continuous and monotonic (the week never runs backwards under the finger), and
- * unchanged outside DETENT_RADIUS.
- */
-export function detentWeek(raw: number): number {
-  const w = clampWeek(raw)
-  const k = nearestKey(w)
-  const d = w - k
-  const x = Math.abs(d) / DETENT_RADIUS
-  if (x >= 1) return w
-  const s = x * x * (3 - 2 * x)
-  return k + d * (0.15 + 0.85 * s)
-}
-
-/** The key week the drag is resting in (for the detent tick), or null between them. */
-export function detentAt(raw: number): KeyWeek | null {
-  const w = clampWeek(raw)
-  const k = nearestKey(w)
-  return Math.abs(w - k) < DETENT_RADIUS * 0.4 ? k : null
-}
+// --- the week ------------------------------------------------------------------------------------
 
 /** "Week N" means N completed weeks; a small tolerance keeps a week resting on a tick whole. */
 export const completedWeeks = (week: number) => Math.floor(week + 0.02)

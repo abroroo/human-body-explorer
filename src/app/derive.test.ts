@@ -1,14 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { emptyProfile } from '../shared/profile'
-import { KEY_WEEKS } from '../shared/types'
 import { dueDateFromWeek, parseIsoDate } from '../shared/week'
 import {
   completedWeeks,
   CSS_PX_PER_CM,
   dateOrder,
-  detentAt,
-  detentWeek,
-  DETENT_RADIUS,
   formatDate,
   newDots,
   parseTypedDate,
@@ -20,29 +16,8 @@ const TODAY = '2026-12-17'
 const due = (week: number) => dueDateFromWeek(week, parseIsoDate(TODAY)!)
 const profile = (patch = {}) => ({ ...emptyProfile(), ...patch })
 
-describe('the week drag', () => {
-  it('rests on key weeks and is untouched between them', () => {
-    for (const k of KEY_WEEKS) expect(detentWeek(k)).toBeCloseTo(k)
-    expect(detentWeek(14)).toBe(14)
-    expect(detentWeek(24 + DETENT_RADIUS)).toBeCloseTo(24 + DETENT_RADIUS)
-    // near a key week the finger moves the week less
-    expect(Math.abs(detentWeek(24.1) - 24)).toBeLessThan(0.05)
-  })
-
-  it('never runs backwards and stays in range', () => {
-    let prev = -Infinity
-    for (let w = 0; w <= 44; w += 0.01) {
-      const d = detentWeek(w)
-      expect(d).toBeGreaterThanOrEqual(prev - 1e-9)
-      expect(d).toBeGreaterThanOrEqual(4)
-      expect(d).toBeLessThanOrEqual(40)
-      prev = d
-    }
-  })
-
-  it('names the key week it rests in', () => {
-    expect(detentAt(20.1)).toBe(20)
-    expect(detentAt(22)).toBeNull()
+describe('the week', () => {
+  it('counts completed weeks, keeping a week that rests on a tick whole', () => {
     expect(completedWeeks(23.99)).toBe(24)
     expect(completedWeeks(23.5)).toBe(23)
   })
