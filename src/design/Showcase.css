@@ -309,8 +309,8 @@
   border-radius: var(--radius-lg);
   background: var(--color-panel);
   box-shadow: var(--elev-floating);
-  backdrop-filter: blur(var(--blur-panel));
-  -webkit-backdrop-filter: blur(var(--blur-panel));
+  backdrop-filter: var(--backdrop-panel);
+  -webkit-backdrop-filter: var(--backdrop-panel);
 }
 
 /* --- space, shape, depth ---------------------------------------------------------------------- */

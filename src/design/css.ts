@@ -9,17 +9,19 @@
  *   (a `font` shorthand: `font: var(--type-lead)`), `--type-<step>-size`, `-line`, `-weight`,
  *   `-tracking`
  * - `--space-<name>`, `--radius-<name>`, `--touch-min`, `--elev-<name>` (box-shadow),
- *   `--blur-<name>`, `--layer-<name>` (z-index), `--layout-<name>`
+ *   `--blur-<name>`, `--backdrop-panel` and `--backdrop-scrim` (a whole `backdrop-filter` value),
+ *   `--layer-<name>` (z-index), `--layout-<name>`
  * - `--dur-<name>` (ms) and `--dur-<name>-exit` (EXIT_RATIO of it), `--ease-<name>`, `--stagger`
  *
  * Set by the environment, never inline (see runtimeCss):
  * - `--motion-scale`: 1, or 0 under prefers-reduced-motion. Multiply travel distances by it:
  *   `transform: translateY(calc(var(--space-xl) * var(--motion-scale)))`.
- * - inside `[data-quality='low']` (the shell sets it from `quality`): no panel blur, a more opaque
- *   panel.
+ * - inside `[data-quality='low']` (the shell sets it from `quality`): no backdrop filter or blur, a
+ *   more opaque panel.
  */
 import { cssEase } from './motion'
 import {
+  BACKDROP,
   BLUR,
   COLOR,
   DURATION,
@@ -62,6 +64,9 @@ export function tokenVariables(): Record<string, string> {
   v['--touch-min'] = `${TOUCH_MIN}px`
   for (const [k, s] of Object.entries(ELEVATION)) v[`--elev-${k}`] = s
   for (const [k, px] of Object.entries(BLUR)) v[`--blur-${k}`] = `${px}px`
+  const tone = `saturate(${Math.round(BACKDROP.saturate * 100)}%) brightness(${Math.round(BACKDROP.brightness * 100)}%)`
+  v['--backdrop-panel'] = `blur(${BLUR.panel}px) ${tone}`
+  v['--backdrop-scrim'] = `blur(${BLUR.scrim}px) ${tone}`
   for (const [k, z] of Object.entries(LAYER)) v[`--layer-${k}`] = String(z)
   for (const [k, px] of Object.entries(LAYOUT)) v[`--layout-${kebab(k)}`] = `${px}px`
   for (const [k, s] of Object.entries(DURATION)) v[`--dur-${k}`] = ms(s)
@@ -80,7 +85,7 @@ export function runtimeCss(): string {
   return [
     ':root { --motion-scale: 1; }',
     '@media (prefers-reduced-motion: reduce) { :root { --motion-scale: 0; } }',
-    `[data-quality='low'] { --blur-panel: 0px; --blur-scrim: 0px; --color-panel: ${COLOR.panelOpaque}; }`,
+    `[data-quality='low'] { --blur-panel: 0px; --blur-scrim: 0px; --backdrop-panel: none; --backdrop-scrim: none; --color-panel: ${COLOR.panelOpaque}; }`,
   ].join('\n')
 }
 

@@ -85,6 +85,7 @@ describe('CSS variables', () => {
     expect(Object.keys(v).filter((k) => k.startsWith('--color-'))).toHaveLength(Object.keys(COLOR).length)
     expect(v['--type-lead']).toBe(`400 17px/${+TYPE.lead.line.toFixed(4)} ${TYPE.family}`)
     expect(v['--layout-design-width']).toBe('390px')
+    expect(v['--backdrop-panel']).toMatch(/^blur\(\d+px\) saturate\(\d+%\) brightness\(\d+%\)$/)
     for (const [k, val] of Object.entries(v)) expect(val, k).not.toMatch(/undefined|NaN/)
   })
 
@@ -92,6 +93,7 @@ describe('CSS variables', () => {
     const css = runtimeCss()
     expect(css).toMatch(/prefers-reduced-motion: reduce\) \{ :root \{ --motion-scale: 0; \} \}/)
     expect(css).toMatch(/\[data-quality='low'\] \{ --blur-panel: 0px;/)
+    expect(css).toMatch(/--backdrop-panel: none;/)
     expect(tokenVariables()['--motion-scale']).toBeUndefined()
   })
 })

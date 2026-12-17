@@ -31,10 +31,13 @@ export const COLOR = {
    * like a dark-mode secondary surface), so a sheet separates by its colour, not only its border.
    */
   bgRaised: '#1e2a40',
-  /** translucent panel over the 3D scene, used with the panel blur (text 10.4 : 1 worst case) */
-  panel: 'rgba(18, 26, 40, 0.88)',
+  /**
+   * translucent panel over the 3D scene, always with `--backdrop-panel` (blur, desaturate, dim) so
+   * a warm, bright scene behind it cannot turn it grey-brown: it stays navy (text 11.6 : 1 worst case)
+   */
+  panel: 'rgba(15, 23, 38, 0.9)',
   /** the panel on the low-quality path, where the blur is switched off */
-  panelOpaque: 'rgba(18, 26, 40, 0.96)',
+  panelOpaque: 'rgba(15, 23, 38, 0.97)',
   /** gradient scrim behind text placed straight on the scene, at its densest (text 10.7 : 1 worst case) */
   scrim: 'rgba(8, 13, 22, 0.84)',
   /** hairlines and dividers */
@@ -47,7 +50,7 @@ export const COLOR = {
   fillStrong: 'rgba(255, 255, 255, 0.12)',
   /** primary text, a soft off-white (15.3 : 1 on bg) */
   text: '#e8edf5',
-  /** secondary text: hints, sources, units (8.2 : 1 on bg, 5.6 : 1 worst case) */
+  /** secondary text: hints, sources, units (8.2 : 1 on bg, 5.7 : 1 worst case, on the scrim) */
   textMuted: '#a3b0c4',
   /** primary action, a warm apricot; also the quiet "new" dot (9.7 : 1 on bg) */
   accent: '#ffaa80',
@@ -72,7 +75,7 @@ export const COLOR = {
   bloodPoor: '#8e2449',
   /**
    * The red-flag message ("contact your midwife or doctor now"): the only warm red allowed in the
-   * UI, redder than the accent so the two never read alike (7.0 : 1 on bg, 4.75 : 1 worst case).
+   * UI, redder than the accent so the two never read alike (7.0 : 1 on bg, 4.9 : 1 worst case, on the scrim).
    */
   urgent: '#ff786b',
   /** tint behind the red-flag message */
@@ -142,6 +145,14 @@ export const ELEVATION = {
 
 /** Background blur (px) behind translucent panels; 0 on the low-quality path (css.ts). */
 export const BLUR = { panel: 18, scrim: 6 } as const
+
+/**
+ * What the panel does to the scene behind it besides blurring: it takes out most of the colour and
+ * some of the light, so the navy of the panel wins over a warm, brightly lit organ instead of
+ * mixing with it into grey-brown. Published as `--backdrop-panel` and `--backdrop-scrim`
+ * (`backdrop-filter: var(--backdrop-panel)`); `none` on the low-quality path.
+ */
+export const BACKDROP = { saturate: 0.4, brightness: 0.6 } as const
 
 /**
  * Stacking order (z-index) of the DOM above the canvas. Higher layers always cover lower ones, so

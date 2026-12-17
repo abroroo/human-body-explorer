@@ -6,7 +6,8 @@
   `gateSoft`) are checked against `bg`, `bgRaised`, `panel`, `panelOpaque` and `scrim`, with the
   translucent surfaces composited over pure white, a brighter backdrop than the scene shows; every
   pair passes WCAG AA (4.5 : 1) in `tokens.test.ts`. Changed: `accent` #ff9a7a → #ffaa80 (apricot),
-  `urgent` #ff6b5e → #ff786b, `textMuted` #9aa8bd → #a3b0c4, `panel` alpha 0.86 → 0.88,
+  `urgent` #ff6b5e → #ff786b, `textMuted` #9aa8bd → #a3b0c4, `panel` rgba(20, 29, 44, 0.86) →
+  rgba(15, 23, 38, 0.9) with a toned backdrop (F-012),
   `bgRaised` #172033 → #1e2a40 (1.105 → 1.25 : 1 against `bg`, so sheets separate by colour). Added:
   `bgDeep`, `panelOpaque`, `scrim`, `lineStrong`, `fill`, `fillStrong`, `accentSoft`, `onAccent`,
   `focus`, `urgentSoft`, plus `ELEVATION`, `BLUR`, `LAYER`, `LAYOUT`.
@@ -149,4 +150,18 @@
   moment could make a sound for someone who had turned sound off.
 - State added: none (reads `hydrated`, which A's storage sets).
 - Alternatives: defaulting `feedback` to off until hydrated (a change to the lead's profile).
+- Medical claims: none.
+
+## F-012 · The panel keeps its navy over a bright, warm scene
+- Date: 2026-12-17 · Owner: F · Status: accepted
+- Decision: panels use `backdrop-filter: var(--backdrop-panel)`: an 18 px blur plus
+  `saturate(40%) brightness(60%)` of what is behind (`BACKDROP` in tokens.ts), and the panel colour
+  is a deeper navy at 0.9 alpha, rgba(15, 23, 38, 0.9). On the low-quality path the backdrop filter
+  is `none` and the panel turns 0.97 opaque.
+- Why: with only a blur, the 0.88 navy panel over warm lit tissue mixed into a grey-brown (sampled
+  at hue 253°, saturation 0.09 in the specimen); with the toned backdrop it samples at hue 218 to
+  235°, saturation 0.17 to 0.25: still navy. Contrast rises too (text 11.6 : 1 over pure white).
+- State added: none.
+- Alternatives: a fully opaque panel (loses the sense of the scene behind it); a much higher alpha
+  alone (the scene's warm light still tints it).
 - Medical claims: none.
