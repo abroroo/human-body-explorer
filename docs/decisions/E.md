@@ -14,23 +14,23 @@
 - Medical claims: all of them.
 
 ## E-002 · A review note travels with every claim under review
-- Date: 2026-12-17 · Owner: E · Status: proposed (needs a field in `src/shared/types.ts`)
-- Decision: claims carry an optional `reviewNote` (E-local type extension in `claims.ts`);
-  `needsReview` is true exactly when a note is present. `reviewItems()` lists them for the clinical
-  reviewer.
+- Date: 2026-12-17 · Owner: E · Status: accepted (field added to `src/shared/types.ts` with the
+  lead's permission in the second content pull request)
+- Decision: `Fact`, `FoodComponent`, `WeekContent['size']` and `BodyQuestion` carry an optional
+  `reviewNote`; `needsReview` is true exactly when a note is present (shared contract test).
+  `reviewItems()` lists them for the clinical reviewer.
 - Why: the reviewer needs the reason next to the claim, and the list must not drift from the data.
 - State added: none.
 - Alternatives: a separate map of notes keyed by path (drifts when content moves); comments in code
   (not testable, not listable).
 - Medical claims: none.
 
-## E-003 · Length from the NHS, weight from ACOG, and 0 for an unknown weight
-- Date: 2026-12-17 · Owner: E · Status: proposed (schema)
-- Decision: `size.lengthCm` comes from the NHS week pages (opened); `weightG` from ACOG's infographic
-  (search excerpt only). No allowed source gives a week-8 weight, so it is `0`, which means unknown
-  and must not be shown.
-- Why: no invented numbers. The schema has one `source` and a required number, so both limits are
-  noted in `reviewNote` and raised as schema requests (`weightG: number | null`, `sources[]`).
+## E-003 · Length from the NHS, weight from ACOG, and no weight where none is sourced
+- Date: 2026-12-17 · Owner: E · Status: accepted (schema extended in the second content pull request)
+- Decision: `size.lengthCm` comes from the NHS week pages (opened; `size.source`); `weightG` from
+  ACOG's infographic (search excerpt only), listed in `size.sources`. No allowed source gives a
+  week-8 weight, so it is `null` and no weight is shown.
+- Why: no invented numbers, and every page behind a number is listed, not buried in a note.
 - State added: none.
 - Alternatives: a commonly quoted week-8 weight (unsourced); ACOG lengths as well (not opened, and
   ACOG measures crown to rump past week 20 while the NHS measures head to heel).
@@ -77,3 +77,26 @@
 - State added: none.
 - Alternatives: USDA values (not an allowed source).
 - Medical claims: food components.
+
+## E-008 · No choline use while its only source cannot be opened
+- Date: 2026-12-17 · Owner: E · Status: accepted
+- Decision: the weeks no longer say what choline does for the baby. The ACOG nutrition FAQ that said
+  it moved (old URL dead) and acog.org refuses automated fetching, and no NHS, MedlinePlus, WHO or
+  NIH page I could open says it. Eggs keep choline in their components and particles and end their
+  journey on amino acids, which MedlinePlus supports.
+- Why: medical accuracy (plan section 1, rule 7) over completeness.
+- State added: none.
+- Alternatives: keep the claim with `needsReview` on an ACOG URL that could not be checked.
+- Medical claims: removes one.
+
+## E-009 · Content lookups never throw
+- Date: 2026-12-17 · Owner: E · Status: accepted
+- Decision: `stopCaption` returns `undefined` and `sceneFactAt` returns `null` for an unknown id;
+  `journeyEnding` ends an unknown food on the week's fallback ending; a non-finite week counts as
+  `DEFAULT_WEEK` and a week outside 4 to 40 uses the nearest key week (`weekContent` too).
+- Why: ids can arrive from outside the type system (old saved keys, deep links); a missing caption
+  is better than a crashed journey.
+- State added: none.
+- Alternatives: throwing (crashes the tour), a generic caption for an unknown stop (would put an
+  unsourced sentence on screen).
+- Medical claims: none.
