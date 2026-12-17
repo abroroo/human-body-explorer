@@ -110,6 +110,15 @@ describe('home', () => {
     stop()
   })
 
+  it('a journey or question with nothing to play (paused) changes nothing: no tour, no seen mark', () => {
+    useProfile.getState().setPaused(true)
+    actions.pickFood('eggs')
+    actions.askQuestion('heartburn')
+    expect(useApp.getState().tour.id).toBeNull()
+    expect(useProfile.getState().seen).not.toContain('question:heartburn')
+    useProfile.getState().setPaused(false)
+  })
+
   it('"back to now" ends a scrub', () => {
     useApp.getState().setScrubWeek(36)
     actions.backToNow()

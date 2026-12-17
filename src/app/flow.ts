@@ -61,14 +61,15 @@ const todayDate = () => parseIsoDate(useApp.getState().today) ?? new Date()
 export const actions = {
   /** a food on the plate (first run or home): its journey plays on top of the flow */
   pickFood(id: FoodId) {
+    // null: nothing to play (week content is paused); then the tap does nothing at all
+    if (startMealJourney(id, getSceneWeek()) === null) return
     feedback('pick', 'select')
-    startMealJourney(id, getSceneWeek())
   },
 
   askQuestion(id: QuestionId) {
+    if (startBodyQuestion(id, getSceneWeek()) === null) return
     feedback('open', 'select')
     useProfile.getState().markSeen(questionSeenKey(id))
-    startBodyQuestion(id, getSceneWeek())
   },
 
   openGate() {
