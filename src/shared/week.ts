@@ -78,6 +78,17 @@ export function sceneWeekFromDueDate(dueDate: string, today: Date = new Date()):
 }
 
 /**
+ * The week the 3D body shows: the week being scrubbed if any, else the user's own week from the
+ * due date, else DEFAULT_WEEK (first run, guest). This is the only definition of the scene week;
+ * read it through shared/selectors.ts getSceneWeek().
+ */
+export function sceneWeek(scrubWeek: number | null, dueDate: string | null, today: string): number {
+  if (scrubWeek !== null) return clampWeek(scrubWeek)
+  const day = parseIsoDate(today)
+  return dueDate && day ? sceneWeekFromDueDate(dueDate, day) : DEFAULT_WEEK
+}
+
+/**
  * Key week whose content covers `week`: the nearest key week, ties going to the earlier one.
  * Bands: 8 for <=10, 12 for (10,14], 16 for (14,18], 20 for (18,22], 24 for (22,26],
  * 28 for (26,30], 32 for (30,36], 40 for >36.

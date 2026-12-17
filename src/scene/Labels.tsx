@@ -7,6 +7,7 @@ import { useApp } from '../core/store'
 import { ORGAN_BY_ID, ORGANS } from '../systems/registry'
 import { activeStep } from '../tours'
 import { microAnchors } from '../micro/common'
+import { activePreset } from './visual'
 
 const v = new THREE.Vector3()
 const tmpT = new THREE.Vector3()
@@ -22,10 +23,11 @@ export function Labels() {
   useFrame(() => {
     const s = useApp.getState()
     const step = activeStep()
+    const preset = step ? null : activePreset(s)
     let ids: string[]
     if (!s.labels) ids = []
     else if (step) ids = step.micro ? step.labels ?? [] : step.labels ?? step.focus ?? []
-    else if (s.preset) ids = s.preset.labels ?? []
+    else if (preset) ids = preset.labels ?? []
     else if (s.isolated) ids = [s.isolated]
     else {
       const near = camera.position.distanceTo(cam.controls?.getTarget(tmpT) ?? tmpT) < 6.5

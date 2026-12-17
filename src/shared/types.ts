@@ -4,6 +4,10 @@
  * This file is owned by the lead and frozen while the workstreams run. Do not edit it in a
  * workstream branch: if a type is wrong or missing, say so in your report and the lead changes it
  * at integration. Everything here is types and id lists only, no behaviour.
+ *
+ * State rule (docs/BUILD_PLAN.md, State model): every piece of app state is declared here or in
+ * the inventory of the plan. Anything else must be derived with a pure function, or be transient
+ * UI inside one component.
  */
 import type { Path3 } from '../core/paths'
 import type { L10n, Lang, Vec3 } from '../core/types'
@@ -123,17 +127,49 @@ export type SceneTargetId = MaternalOrganId | PregnancyPartId
 export type Region = 'us' | 'uk' | 'who'
 
 // =============================================================================================
-// App state shared through stores (core/store.ts and shared/profile.ts)
+// App state (core/store.ts useApp, shared/profile.ts useProfile, src/gate/store.ts useGate)
 // =============================================================================================
 
-/** Top-level screen of the app shell (workstream A). Tours (journeys, questions, gate) play on top of any screen. */
-export type Screen = 'onboarding' | 'home' | 'settings' | 'explore'
+/** The card open on the home scene: one of its three tap targets, or the red-flag sheet. */
+export type HomeCard =
+  | { kind: 'none' }
+  | { kind: 'baby' }
+  | { kind: 'plate' }
+  | { kind: 'body'; region: BodyRegion | null }
+  | { kind: 'safety' }
+
+/**
+ * Where the user is in the app: the one app-level flow, owned by workstream A.
+ * Journeys, body questions and the gate are not flow states: they play on top of the flow through
+ * the tour engine (useApp.tour), and the user returns to the same flow state when the tour ends.
+ * The first-run journey is the tour played over { onboarding, step: 'plate' }.
+ */
+export type Flow =
+  | { kind: 'onboarding'; step: 'plate' | 'week' }
+  | { kind: 'home'; card: HomeCard }
+  | { kind: 'settings' }
+  /** the legacy Body Flow 3D explorer (?explore=1), for QA */
+  | { kind: 'explore' }
+
+/** What is on screen. Derived from Flow and the tour engine (shared/selectors.ts appView), never stored. */
+export type AppView =
+  | { kind: 'flow'; flow: Flow }
+  /** a generated tour: meal journey, body question or the gate (journey.kind says which) */
+  | { kind: 'journey'; journey: Journey; flow: Flow }
+  /** one of the five legacy tours (explore only) */
+  | { kind: 'legacyTour'; tourId: string; flow: Flow }
+
+/** Rendering tier. Starts from device hints, can only go down during a session (A's frame monitor). */
+export type QualityTier = 'high' | 'low'
+
+/** Loading of the anatomy model. Derived from core/model.ts and useApp.ready (selectors.ts), never stored. */
+export type LoadStatus = { kind: 'loading'; received: number; total: number } | { kind: 'ready' } | { kind: 'error'; message: string }
 
 /**
  * A static view used while no tour is playing (home, onboarding): the same visibility language as
- * a tour step, minus timing and effects. Set with useApp.getState().setPreset().
- * Organs and pregnancy parts follow it; the camera follows `camera` (CameraRig, workstream A);
- * the hull follows `body` (BodyHull, workstream B).
+ * a tour step, minus timing and effects. Never stored: workstream A derives it from the flow and the
+ * scene week (src/app/presets.ts scenePreset). Organs and pregnancy parts follow it; the camera
+ * follows `camera` (CameraRig, A); the hull follows `body` (BodyHull, B).
  */
 export type ScenePreset = Pick<TourStep, 'systems' | 'show' | 'hide' | 'focus' | 'xray' | 'ghost' | 'body' | 'labels'> & {
   id: string

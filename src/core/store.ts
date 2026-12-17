@@ -1,6 +1,6 @@
 import { create } from 'zustand'
-import type { ScenePreset, Screen } from '../shared/types'
-import { clampWeek, DEFAULT_WEEK } from '../shared/week'
+import type { Flow, QualityTier } from '../shared/types'
+import { clampWeek, toIsoDate } from '../shared/week'
 import type { Lang, SystemId } from './types'
 
 export interface TourState {
@@ -12,27 +12,37 @@ export interface TourState {
   epoch: number
 }
 
+/**
+ * Transient app state (not persisted, except `lang` in localStorage). Every field is listed in the
+ * state inventory of docs/BUILD_PLAN.md with its owner and transitions; add nothing without it.
+ */
 interface AppState {
   lang: Lang
+  /** legacy explore state: meaningful only while flow.kind === 'explore' */
   labels: boolean
   systems: Record<SystemId, boolean>
   selected: string | null
   hovered: string | null
   isolated: string | null
+  /** the tour engine: also plays Inside Nine journeys, body questions and the gate */
   tour: TourState
   /** bumps when meshes register so derived UI (labels) can refresh */
   registryVersion: number
+  /** organ meshes are built and registered */
   ready: boolean
+
+  // --- Inside Nine -----------------------------------------------------------------------------
+  /** where the user is in the app (A is the only writer). Tours play on top of it. */
+  flow: Flow
   /**
-   * Inside Nine. Scene week shown by the 3D body (float while scrubbing, clamped to 4..40).
-   * Written by the shell (A); read every frame by the anatomy (B). Journeys are built for its
-   * rounded value and do not change it.
+   * the week being scrubbed (drag to now, the 40-week body), else null. The scene week is derived:
+   * shared/selectors.ts getSceneWeek(). Set from ?week= for QA.
    */
-  week: number
-  /** top-level screen of the shell (A); 'explore' is the legacy Body Flow 3D explorer */
-  screen: Screen
-  /** static view used while no tour plays (home, onboarding); null = legacy explore rules */
-  preset: ScenePreset | null
+  scrubWeek: number | null
+  /** today's local date (ISO), the clock input of every week derivation; A refreshes it */
+  today: string
+  /** rendering tier; A's frame monitor is the only writer and never raises it within a session */
+  quality: QualityTier
 
   setLang: (l: Lang) => void
   toggleLabels: () => void
@@ -49,9 +59,10 @@ interface AppState {
   setSpeed: (s: number) => void
   bumpRegistry: () => void
   setReady: () => void
-  setWeek: (week: number) => void
-  setScreen: (screen: Screen) => void
-  setPreset: (preset: ScenePreset | null) => void
+  setFlow: (flow: Flow) => void
+  setScrubWeek: (week: number | null) => void
+  setToday: (iso: string) => void
+  setQuality: (tier: QualityTier) => void
 }
 
 const initialLang: Lang = (() => {
@@ -66,13 +77,13 @@ const initialLang: Lang = (() => {
   }
 })()
 
-/** ?week=24 deep link (QA and screenshots); otherwise the default until the shell loads the profile */
-const initialWeek: number = (() => {
+/** ?week=24 deep link (QA and screenshots) starts the scene scrubbed to that week */
+const initialScrubWeek: number | null = (() => {
   try {
     const q = new URLSearchParams(window.location.search).get('week')
-    return q === null ? DEFAULT_WEEK : clampWeek(parseFloat(q))
+    return q === null ? null : clampWeek(parseFloat(q))
   } catch {
-    return DEFAULT_WEEK
+    return null
   }
 })()
 
@@ -94,9 +105,10 @@ export const useApp = create<AppState>((set, get) => ({
   tour: { id: null, step: 0, playing: false, speed: 1, epoch: 0 },
   registryVersion: 0,
   ready: false,
-  week: initialWeek,
-  screen: 'onboarding',
-  preset: null,
+  flow: { kind: 'onboarding', step: 'plate' },
+  scrubWeek: initialScrubWeek,
+  today: toIsoDate(new Date()),
+  quality: 'high',
 
   setLang: (lang) => {
     try { localStorage.setItem('bf3d-lang', lang) } catch { /* private mode */ }
@@ -118,10 +130,13 @@ export const useApp = create<AppState>((set, get) => ({
   setSpeed: (speed) => set({ tour: { ...get().tour, speed } }),
   bumpRegistry: () => set({ registryVersion: get().registryVersion + 1 }),
   setReady: () => set({ ready: true }),
-  setWeek: (week) => {
-    const w = clampWeek(week)
-    if (w !== get().week) set({ week: w })
+  setFlow: (flow) => set({ flow }),
+  setScrubWeek: (week) => {
+    const w = week === null ? null : clampWeek(week)
+    if (w !== get().scrubWeek) set({ scrubWeek: w })
   },
-  setScreen: (screen) => set({ screen }),
-  setPreset: (preset) => set({ preset }),
+  setToday: (today) => {
+    if (today !== get().today) set({ today })
+  },
+  setQuality: (quality) => set({ quality }),
 }))

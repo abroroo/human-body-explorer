@@ -12,6 +12,7 @@ import { buildMealJourney, buildQuestionJourney, mealJourneyId, questionJourneyI
 import { pregnancyLayout } from '../pregnancy/layout'
 import { ORGANS } from '../systems/registry'
 import { isTourDone, registerTour, TOUR_BY_ID, TOURS, unregisterTour } from '../tours'
+import { appView } from './selectors'
 import { GATE_MECHANISM, SUBSTANCE_INFO } from './substances'
 import {
   BABY_PARTS,
@@ -116,11 +117,16 @@ describe('journeys (C) and the gate (D) on the tour engine', () => {
   })
 })
 
-describe('store', () => {
-  it('clamps the scene week', () => {
-    useApp.getState().setWeek(55)
-    expect(useApp.getState().week).toBe(40)
-    useApp.getState().setWeek(12.5)
-    expect(useApp.getState().week).toBe(12.5)
+describe('state model across workstreams', () => {
+  it('shows a generated journey as a view over the flow, without a second machine', () => {
+    const flow = { kind: 'home', card: { kind: 'plate' } } as const
+    const meal = buildMealJourney('eggs', 24)
+    registerTour(meal)
+    expect(appView(flow, meal.id)).toEqual({ kind: 'journey', journey: meal, flow })
+    unregisterTour(meal.id)
+    const gate = buildGateTour(24)
+    registerTour(gate)
+    expect(appView(flow, GATE_TOUR_ID)).toMatchObject({ kind: 'journey', journey: { kind: 'gate' } })
+    unregisterTour(GATE_TOUR_ID)
   })
 })

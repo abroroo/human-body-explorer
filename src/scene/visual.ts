@@ -1,5 +1,8 @@
+import { scenePreset } from '../app/presets'
 import type { useApp } from '../core/store'
 import type { SystemId } from '../core/types'
+import { getSceneWeek } from '../shared/selectors'
+import type { ScenePreset } from '../shared/types'
 import type { TourStep } from '../tours/types'
 import type { OrganDef } from '../systems/types'
 
@@ -16,6 +19,16 @@ export interface OrganVisual {
 type VisibilitySpec = Pick<TourStep, 'micro' | 'systems' | 'show' | 'hide' | 'focus' | 'xray' | 'ghost'>
 
 const HIDDEN: Readonly<OrganVisual> = { visible: false, opacity: 0, highlight: 0, pickable: false }
+const NEUTRAL: ScenePreset = { id: 'neutral' }
+
+/**
+ * The scene preset in force, derived (never stored): none while a tour plays (its step rules) or in
+ * the legacy explorer (its own rules); otherwise A's preset for the flow at the scene week.
+ */
+export function activePreset(s: AppSnapshot): ScenePreset | null {
+  if (s.tour.id || s.flow.kind === 'explore') return null
+  return scenePreset(s.flow, getSceneWeek()) ?? NEUTRAL
+}
 
 /** `system` null = not filtered by step.systems (pregnancy parts). */
 function specVisual(id: string, system: SystemId | null, base: number, step: VisibilitySpec): OrganVisual {
@@ -36,13 +49,14 @@ function specVisual(id: string, system: SystemId | null, base: number, step: Vis
 
 /**
  * Single source of truth for how an organ should look right now: the tour step if one plays,
- * else the scene preset (Inside Nine home and onboarding), else the legacy explore rules.
+ * else the scene preset of the flow (Inside Nine), else the legacy explore rules.
  */
 export function organVisual(o: OrganDef, s: AppSnapshot, step: TourStep | null): OrganVisual {
   if (step) return specVisual(o.id, o.system, o.opacity ?? 1, step)
-  if (s.preset) {
-    const v = specVisual(o.id, o.system, o.opacity ?? 1, s.preset)
-    v.pickable = v.pickable && !!s.preset.pickable
+  const preset = activePreset(s)
+  if (preset) {
+    const v = specVisual(o.id, o.system, o.opacity ?? 1, preset)
+    v.pickable = v.pickable && !!preset.pickable
     return v
   }
   const visible = s.systems[o.system] && (!s.isolated || s.isolated === o.id)
@@ -59,8 +73,8 @@ export function organVisual(o: OrganDef, s: AppSnapshot, step: TourStep | null):
  * Never pickable: taps on the baby go to the shell's hotspots.
  */
 export function partVisual(id: string, base: number, s: AppSnapshot, step: TourStep | null): OrganVisual {
-  if (s.screen === 'explore') return { ...HIDDEN }
-  const spec = step ?? s.preset
+  if (s.flow.kind === 'explore') return { ...HIDDEN }
+  const spec = step ?? activePreset(s)
   const v = spec ? specVisual(id, null, base, spec) : { visible: true, opacity: base, highlight: 0, pickable: false }
   v.pickable = false
   return v

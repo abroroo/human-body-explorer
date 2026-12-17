@@ -1,5 +1,6 @@
 import { useApp } from '../core/store'
 import type { Vec3 } from '../core/types'
+import { getSceneWeek } from '../shared/selectors'
 import type { Journey } from '../shared/types'
 import { registerTour } from '../tours'
 
@@ -45,6 +46,6 @@ export function buildGateTour(week: number): Journey {
 
 /** Opens the gate at the scene week (called by the shell). */
 export function openPlacentaGate() {
-  registerTour(buildGateTour(useApp.getState().week))
+  registerTour(buildGateTour(getSceneWeek()))
   useApp.getState().startTour(GATE_TOUR_ID)
 }
