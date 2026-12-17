@@ -2,8 +2,8 @@
  * Design tokens: the one source of colour, type, space, radius, elevation and motion values for the
  * DOM (as CSS variables, see css.ts) and for the 3D scene (as numbers and hex strings). Every value
  * here was chosen against the craft bar (docs/BUILD_PLAN.md section 6) and is checked by
- * tokens.test.ts: text colours meet WCAG AA on every surface they are allowed on, the type lands
- * on whole pixels, spacing sits on its grid.
+ * design.test.ts: text colours meet WCAG AA on every surface they are allowed on, the curves are
+ * calm (no jump at the start, no overshoot), exits are faster than entrances.
  *
  * Owner: workstream F (Feel). Token names are a contract: F may tune values and add names, but
  * renaming or removing one is a reported change. Other workstreams never hardcode a colour,
@@ -153,23 +153,56 @@ export const LAYOUT = { designWidth: 390, designHeight: 844, gutter: 20, readabl
 
 /**
  * Durations (seconds). Pick by distance travelled and importance; nothing in the UI is linear.
- * instant: state flips (pressed); quick: small UI changes; base: panels and cards; gentle: emphasis
- * and fades of the scene; scene: camera flights.
+ * instant: state flips (pressed); quick: controls; base: panels and cards; gentle: emphasis and fades
+ * of the scene; scene: camera flights; crossfade: what a camera flight becomes under reduced
+ * motion; breath: the period of a slow idle loop (the "new" dot), never under reduced motion.
+ * Leaving takes EXIT_RATIO of the entering time (exitDuration() in motion.ts).
  */
-export const DURATION = { instant: 0.1, quick: 0.2, base: 0.32, gentle: 0.6, scene: 1.2 } as const
+export const DURATION = { instant: 0.1, quick: 0.2, base: 0.36, gentle: 0.6, scene: 1.2, crossfade: 0.2, breath: 4.8 } as const
 
-/** Cubic-bezier control points. standard: most movement; enter: things arriving; exit: leaving; inOut: camera. */
+export type DurationName = keyof typeof DURATION
+
+/** Things leave faster than they came: exit duration = entering duration × EXIT_RATIO. */
+export const EXIT_RATIO = 0.7
+
+/**
+ * Cubic-bezier control points, chosen for calm: every curve starts gently (no jump), never
+ * overshoots and settles with a long soft tail. Peak speed is given relative to linear motion.
+ * standard (peak 2.9×): most movement; enter (starts at 1.9×, lands softly): things arriving;
+ * exit (accelerates away, ends at 1.4×): things leaving; inOut (peak 2.3× a third of the way,
+ * long landing): camera flights; breathe (symmetric sine, peak 1.6×): slow loops and scene
+ * crossfades.
+ */
 export const EASE = {
-  standard: [0.2, 0, 0, 1],
-  enter: [0, 0, 0, 1],
+  standard: [0.28, 0.12, 0.12, 1],
+  enter: [0.22, 0.4, 0.25, 1],
   exit: [0.3, 0, 1, 1],
-  inOut: [0.65, 0, 0.35, 1],
+  inOut: [0.4, 0.05, 0.3, 1],
+  breathe: [0.37, 0, 0.63, 1],
 } as const satisfies Record<string, readonly [number, number, number, number]>
 
 export type EaseName = keyof typeof EASE
 
-/** Delay between items that appear in sequence (seconds). */
-export const STAGGER = 0.04
+/** Delay between items that appear in sequence (seconds), and the most a whole sequence may take. */
+export const STAGGER = 0.05
+export const STAGGER_MAX = 0.3
+
+/**
+ * Rates (1/s) for damp() in motion.ts: how fast a value follows its target, independent of frame
+ * rate. follow: a value under the finger (a 55 ms lag smooths jitter without feeling late);
+ * settle: a drag release coming to rest (about 0.45 s); camera: camera smoothing; drift: slow
+ * ambient movement.
+ */
+export const DAMPING = { follow: 18, settle: 7, camera: 3.5, drift: 1.2 } as const
+
+/**
+ * What prefers-reduced-motion changes (craft bar): camera flights become crossfades of
+ * DURATION.crossfade, travel distances are zero (css: --motion-scale), particles slower and fewer.
+ */
+export const REDUCED_MOTION = { particleSpeed: 0.6, particleCount: 0.6 } as const
+
+/** What quality 'low' changes (craft bar): device pixel ratio, particle counts, the panel blur. */
+export const LOW_QUALITY = { dpr: 1, particleCount: 0.5 } as const
 
 /** Frame budget (ms) behind the 60 fps craft rule, and the slow-frame level that lowers quality. */
 export const FRAME = { budgetMs: 16.7, slowMs: 22 } as const

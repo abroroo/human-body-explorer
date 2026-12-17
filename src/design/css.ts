@@ -10,9 +10,11 @@
  *   `-tracking`
  * - `--space-<name>`, `--radius-<name>`, `--touch-min`, `--elev-<name>` (box-shadow),
  *   `--blur-<name>`, `--layer-<name>` (z-index), `--layout-<name>`
- * - `--dur-<name>` (ms), `--ease-<name>`
+ * - `--dur-<name>` (ms) and `--dur-<name>-exit` (EXIT_RATIO of it), `--ease-<name>`, `--stagger`
  *
  * Set by the environment, never inline (see runtimeCss):
+ * - `--motion-scale`: 1, or 0 under prefers-reduced-motion. Multiply travel distances by it:
+ *   `transform: translateY(calc(var(--space-xl) * var(--motion-scale)))`.
  * - inside `[data-quality='low']` (the shell sets it from `quality`): no panel blur, a more opaque
  *   panel.
  */
@@ -23,10 +25,12 @@ import {
   DURATION,
   EASE,
   ELEVATION,
+  EXIT_RATIO,
   LAYER,
   LAYOUT,
   RADIUS,
   SPACE,
+  STAGGER,
   TOUCH_MIN,
   TYPE,
   TYPE_STEPS,
@@ -35,6 +39,9 @@ import {
 
 const kebab = (s: string) => s.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)
 const ms = (s: number) => `${Math.round(s * 1000)}ms`
+
+/** Durations that describe a movement in and out (the others are loops or replacements). */
+const EXITING = ['instant', 'quick', 'base', 'gentle', 'scene'] as const
 
 /** The variables as a plain record (also used by tests). */
 export function tokenVariables(): Record<string, string> {
@@ -58,17 +65,21 @@ export function tokenVariables(): Record<string, string> {
   for (const [k, z] of Object.entries(LAYER)) v[`--layer-${k}`] = String(z)
   for (const [k, px] of Object.entries(LAYOUT)) v[`--layout-${kebab(k)}`] = `${px}px`
   for (const [k, s] of Object.entries(DURATION)) v[`--dur-${k}`] = ms(s)
+  for (const k of EXITING) v[`--dur-${k}-exit`] = ms(DURATION[k] * EXIT_RATIO)
   for (const k of Object.keys(EASE) as EaseName[]) v[`--ease-${kebab(k)}`] = cssEase(k)
+  v['--stagger'] = ms(STAGGER)
   return v
 }
 
 /**
- * The rules that depend on the environment, as a stylesheet: they cannot be inline variables on
- * :root. Custom properties inherit, so the low-quality block works on any ancestor that carries
- * `data-quality='low'`.
+ * The rules that depend on the environment, as a stylesheet: they cannot be inline variables,
+ * because an inline value on :root would beat the media query. Custom properties inherit, so the
+ * low-quality block works on any ancestor that carries `data-quality='low'`.
  */
 export function runtimeCss(): string {
   return [
+    ':root { --motion-scale: 1; }',
+    '@media (prefers-reduced-motion: reduce) { :root { --motion-scale: 0; } }',
     `[data-quality='low'] { --blur-panel: 0px; --blur-scrim: 0px; --color-panel: ${COLOR.panelOpaque}; }`,
   ].join('\n')
 }
