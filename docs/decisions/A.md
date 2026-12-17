@@ -110,10 +110,12 @@ Entries follow the format of `docs/DECISIONS.md`. Owner of every entry: A.
   fruit comparisons. A dimension line reads as a length (the first draft, a glowing bar, read as a
   slider); a drawn figure would make a claim about the baby's shape.
 - State added: none (the measured width is transient UI).
-- The close-up above the card is framed from B's layout at the scene week: the camera looks at the
-  baby's face (`parts.eyes - center`, turned a little toward the front of the belly), from a
-  distance that grows with the drawn length, so a reworked stage needs no change. The pregnancy
-  parts go nearly clear and the organs fade to a ghost.
+- The close-up above the card is framed from B's `fetusBounds` at the scene week: the camera looks
+  at the baby's face (turned a little toward the front of the belly), at the distance that fits the
+  whole curled body (its bounding sphere) into the part of the reference screen the card leaves free
+  (`fitSphereDistance`), so the head never hides under the card and a reworked stage needs no
+  change. The pregnancy parts go nearly clear and the organs fade to a ghost. The belly region is
+  fitted to the uterus the same way.
 - Medical claims: E's `size` (length, measure, weight).
 
 ## A-009 · Feedback: one cue per action; "arrive" is C's alone
