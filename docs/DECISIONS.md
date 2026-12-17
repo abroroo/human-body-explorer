@@ -11,7 +11,7 @@ never edits the same file. The lead links them here at integration.
 
 ```
 ## L-000 · Short title
-- Date: yyyy-mm-dd · Owner: lead | A … F · Status: accepted | proposed | superseded by X-000
+- Date: yyyy-mm-dd · Owner: lead | A … F · Status: accepted | proposed | default, awaiting owner | superseded by X-000
 - Decision: what we do, in one or two sentences.
 - Why: the principle it serves or the problem it removes; for additions beyond the spec, why it
   earns its place.
@@ -188,4 +188,22 @@ first entry).
 - State added: none.
 - Alternatives: the lead merging branches directly (no review record).
 - Medical claims: none.
+
+## L-016 · Journey pacing: a glance line while playing, the full sentence on pause
+- Date: 2026-12-17 · Owner: lead (decision); E writes the glance lines, C passes them through, A
+  renders them · Status: default, awaiting owner
+- Problem: a meal journey runs about 24 s over about ten stops, so each stop is on screen for about
+  2 s, too short to read its 15 to 20 word caption. The spec wants journeys of 15 to 25 s and first
+  value in under 30 s.
+- Decision: while a journey plays, each stop shows a glanceable line of at most 8 words (the
+  optional `glance` on `StopContent`); the full sentence appears when the user pauses or taps the
+  stop; the ending stays on screen until the user dismisses it.
+- Why: it keeps the journey's timing and the 30-second first value (show before ask), and it is the
+  spec's "one tap to go deeper" (one idea per screen).
+- State added: none. Whether the full sentence shows is derived from the tour engine's `playing`;
+  the ending is the last step, held by the engine's stop at the end of a tour.
+- Alternatives: a longer journey (4 to 5 s per stop, enough to read a full sentence, makes it 40 to
+  50 s: past the spec's 25 s, and the first-run journey past the 30-second first value); auto-pause
+  at each stop (a tap at every stop, and an engine change).
+- Medical claims: the glance lines are content from E, sourced like every caption (`Fact`).
 
