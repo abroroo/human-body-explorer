@@ -1,51 +1,94 @@
 import { useApp } from '../core/store'
 import type { Vec3 } from '../core/types'
+import { COLOR } from '../design/tokens'
+import { registerLabels } from '../micro/labels'
+import { pregnancyLayout } from '../pregnancy/layout'
 import { getSceneWeek } from '../shared/selectors'
 import type { Journey } from '../shared/types'
 import { registerTour } from '../tours'
+import type { CameraSpec } from '../tours/types'
+import { GATE_UI } from './i18n'
 
 /**
- * STUB (workstream D replaces the bodies, keeps the signatures). The placenta gate is a one-step
- * tour (micro: 'placenta', effect 'gate:interactive') so camera, body fade and labels come from the
- * tour engine; the drag tray is D's DOM overlay (PlacentaGateOverlay), mounted by the shell while
- * this tour is active. Kept free of rendering code so journey data can import it.
+ * The placenta gate is a one-step tour (micro: 'placenta', effect 'gate:interactive') so camera,
+ * body fade and labels come from the tour engine; the drag tray is D's DOM overlay
+ * (PlacentaGateOverlay), mounted by the shell while this tour is active. Kept free of rendering
+ * code so journey data can import it; the 3D scene loads on demand (effects.ts).
  */
 export const GATE_TOUR_ID = 'placenta-gate'
 
 /**
- * World point where the placental-villus close-up is drawn (like micro/places.ts for the gut).
- * Journeys (C) aim the camera here at the placenta stop. Stub: a fixed point in front of the belly.
+ * Label ids of the villus parts, for journey steps that want in-scene labels (anchors are
+ * registered by the scene while it is shown). The gate itself names them in its legend.
  */
-export function placentaVillusAt(_week: number): Vec3 {
-  return [0, -1.9, 1.6]
+export const GATE_LABELS = ['gateMaternal', 'gateLayer', 'gateFetal'] as const
+
+registerLabels({
+  gateMaternal: { name: GATE_UI.labelMaternal, color: COLOR.bloodRich },
+  gateLayer: { name: GATE_UI.labelLayer, color: COLOR.gateSoft },
+  gateFetal: { name: GATE_UI.labelFetal, color: COLOR.baby },
+})
+
+/**
+ * World point at the CENTRE of the placental-villus close-up: the middle of the placenta at that
+ * week, so the camera seems to fly into it. The villus stands about 1.6 units tall along +Y around
+ * it, like the gut villus (micro/Villus.tsx), so both can be framed alike.
+ */
+export function placentaVillusAt(week: number): Vec3 {
+  const c = pregnancyLayout(week).placenta.center
+  return [c[0], c[1], c[2]]
+}
+
+/**
+ * The shared villus framing (C uses the same numbers for the gut villus), for a journey's
+ * placenta stop: centred, slightly from the right and above.
+ */
+export function villusCamera(week: number): CameraSpec {
+  return { target: placentaVillusAt(week), dir: [0.2, 0.15, 1], distance: 4.2 }
+}
+
+/**
+ * The gate's own framing: the villus sits in the upper part of a portrait phone, clear of the tray
+ * below (the target is below its centre), seen almost straight on so both cut faces read.
+ */
+export function gateCamera(week: number): CameraSpec {
+  const [x, y, z] = placentaVillusAt(week)
+  return { target: [x, y - 0.6, z], dir: [0, 0.1, 1], distance: 5.2 }
 }
 
 export function buildGateTour(week: number): Journey {
-  const at = placentaVillusAt(week)
   return {
     id: GATE_TOUR_ID,
     kind: 'gate',
     week: Math.round(week),
     icon: '',
-    title: { en: 'The placenta gate', ru: 'Плацентарный барьер' },
-    summary: { en: 'What crosses to the baby', ru: 'Что проходит к малышу' },
+    title: GATE_UI.title,
+    summary: GATE_UI.summary,
     stops: [],
     steps: [
       {
-        title: { en: 'The placenta gate', ru: 'Плацентарный барьер' },
+        title: GATE_UI.title,
         caption: { en: '', ru: '' },
-        // interactive: the gate animates in real time; the tour clock only frames the step
-        duration: 600,
-        camera: { target: at, dir: [0, 0.2, 1], distance: 3.2 },
+        // interactive and real time: the step's clock only frames it, so it is long
+        duration: 3600,
+        camera: gateCamera(week),
         micro: 'placenta',
+        // the overlay's legend names the parts: leader lines crowd a phone-width close-up
+        labels: [],
         effects: [{ type: 'gate:interactive' }],
       },
     ],
   }
 }
 
+/** Starts loading the close-up's code before it is needed (safe to call often). */
+export function preloadPlacentaGate() {
+  void import('./PlacentaVillus')
+}
+
 /** Opens the gate at the scene week (called by the shell). */
 export function openPlacentaGate() {
+  preloadPlacentaGate()
   registerTour(buildGateTour(getSceneWeek()))
   useApp.getState().startTour(GATE_TOUR_ID)
 }

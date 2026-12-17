@@ -1,0 +1,325 @@
+/*
+ * The placenta gate overlay (workstream D). Classes start with .gate-; only the token variables of
+ * src/design/css.ts are used (colours, type, space, radius, elevation, backdrop, layers, durations,
+ * easings), per src/design/CRAFT_REVIEW.md. Designed at 390 x 844 first; the panel stays a centred
+ * sheet on wider screens. Travel distances are multiplied by --motion-scale (0 under reduced
+ * motion); on the low-quality path the backdrop variables drop the blur by themselves.
+ */
+
+.gate-root {
+  position: fixed;
+  inset: 0;
+  z-index: var(--layer-overlay);
+  pointer-events: none;
+  font-family: var(--font);
+  color: var(--color-text);
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* --- header: title and close, on a scrim so the text keeps its contrast over the scene --------- */
+.gate-head {
+  position: absolute;
+  inset: 0 0 auto 0;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-md);
+  padding: calc(env(safe-area-inset-top) + var(--space-md)) var(--layout-gutter) var(--space-xxl);
+  background: linear-gradient(to bottom, var(--color-scrim) 0%, color-mix(in srgb, var(--color-scrim) 70%, transparent) 55%, transparent 100%);
+}
+.gate-title {
+  margin: 0;
+  font: var(--type-lead);
+  font-weight: var(--type-title-weight);
+  color: var(--color-gate-soft);
+}
+.gate-note {
+  margin: 2px 0 0;
+  font: var(--type-caption);
+  color: var(--color-text-muted);
+}
+.gate-close {
+  pointer-events: auto;
+  flex: none;
+  width: var(--touch-min);
+  height: var(--touch-min);
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--color-line);
+  background: var(--color-panel);
+  color: var(--color-text);
+  box-shadow: var(--elev-raised);
+  -webkit-backdrop-filter: var(--backdrop-panel);
+  backdrop-filter: var(--backdrop-panel);
+  transition: transform var(--dur-quick) var(--ease-standard);
+}
+.gate-close svg path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+.gate-close:active { transform: scale(0.94); }
+.gate-close:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+
+/* --- the panel: result above, tray below ------------------------------------------------------ */
+.gate-panel {
+  pointer-events: auto;
+  position: absolute;
+  left: var(--space-md);
+  right: var(--space-md);
+  bottom: calc(env(safe-area-inset-bottom) + var(--space-md));
+  max-width: var(--layout-sheet);
+  margin: 0 auto;
+  padding: var(--space-lg) var(--space-md);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--color-line);
+  background: var(--color-panel);
+  -webkit-backdrop-filter: var(--backdrop-panel);
+  backdrop-filter: var(--backdrop-panel);
+  box-shadow: var(--elev-floating);
+  animation: gate-up var(--dur-base) var(--ease-enter) both;
+}
+@keyframes gate-up {
+  from { opacity: 0; transform: translateY(calc(var(--space-xl) * var(--motion-scale, 1))); }
+  to { opacity: 1; transform: none; }
+}
+
+/* its height follows the content (set from the overlay) with a transition, so the tray glides */
+.gate-caption {
+  overflow: hidden;
+  margin-bottom: var(--space-md);
+  transition: height var(--dur-base) var(--ease-standard);
+}
+.gate-reduced .gate-caption { transition: none; }
+.gate-caption-in { animation: gate-in var(--dur-base) var(--ease-enter) both; }
+@keyframes gate-in {
+  from { opacity: 0; transform: translateY(calc(var(--space-sm) * var(--motion-scale, 1))); }
+  to { opacity: 1; transform: none; }
+}
+.gate-name {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  margin: 0 0 var(--space-xs);
+  font: var(--type-body);
+  font-weight: var(--type-title-weight);
+}
+.gate-name i {
+  width: var(--space-sm);
+  height: var(--space-sm);
+  border-radius: var(--radius-pill);
+  background: var(--gate-c);
+  box-shadow: 0 0 var(--space-sm) var(--gate-c);
+}
+.gate-text,
+.gate-instruction {
+  margin: 0;
+  font: var(--type-lead);
+  text-wrap: pretty;
+}
+.gate-instruction {
+  color: var(--color-text-muted);
+  transition: color var(--dur-quick) var(--ease-standard);
+}
+.gate-instruction.is-over,
+.gate-instruction.is-nudged { color: var(--color-text); }
+.gate-title:focus { outline: none; }
+
+/* what the colours in the close-up are */
+.gate-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs) var(--space-lg);
+  margin: var(--space-sm) 0 0;
+  padding: 0;
+  list-style: none;
+  font: var(--type-caption);
+  color: var(--color-text-muted);
+}
+.gate-legend li { display: flex; align-items: center; gap: var(--space-xs); }
+.gate-legend li::before {
+  content: '';
+  width: var(--space-sm);
+  height: var(--space-sm);
+  border-radius: var(--radius-pill);
+  background: var(--color-blood-rich);
+}
+.gate-legend .gate-key-layer::before { background: var(--color-gate); box-shadow: 0 0 0 1px var(--color-gate-soft); }
+.gate-legend .gate-key-baby::before { background: var(--color-baby); }
+
+/* mother / baby levels: shapes, no numbers */
+.gate-levels {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-lg);
+  margin-top: var(--space-md);
+}
+.gate-level { display: grid; gap: var(--space-xs); }
+.gate-level b {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  font: var(--type-caption);
+  color: var(--color-text-muted);
+}
+.gate-level b::before {
+  content: '';
+  width: var(--space-sm);
+  height: var(--space-sm);
+  border-radius: var(--radius-pill);
+  background: var(--color-blood-rich);
+}
+.gate-level-baby b::before { background: var(--color-baby); }
+.gate-bar {
+  height: 6px;
+  border-radius: var(--radius-pill);
+  background: var(--color-line);
+  overflow: hidden;
+}
+.gate-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--gate-c);
+  transform: scaleX(0);
+  transform-origin: left center;
+}
+
+/* --- tray: the six substances, each one draggable ------------------------------------------- */
+.gate-slot {
+  position: relative;
+  display: grid;
+  animation: gate-in var(--dur-base) var(--ease-enter) both;
+}
+/* the send button for keyboard and assistive tech: covers the substance, invisible, and takes no
+   pointer input, so a sighted tap or drag reaches the substance beneath it */
+.gate-send {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: none;
+  opacity: 0;
+  pointer-events: none;
+}
+.gate-send:focus-visible + .gate-chip { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.gate-tray {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-sm) var(--space-xs);
+}
+.gate-chip {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-xs);
+  min-height: calc(var(--touch-min) + var(--space-lg));
+  padding: var(--space-sm) 2px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-line);
+  background: var(--color-bg-raised);
+  color: var(--color-text);
+  box-shadow: var(--elev-raised);
+  cursor: grab;
+  /* the drag starts here: no scrolling, text selection or callout from this element only */
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  transition:
+    transform var(--dur-quick) var(--ease-standard),
+    border-color var(--dur-quick) var(--ease-standard),
+    background-color var(--dur-quick) var(--ease-standard);
+}
+.gate-chip:active { cursor: grabbing; transform: scale(0.97); }
+.gate-chip.is-active { border-color: color-mix(in srgb, var(--gate-c) 65%, transparent); }
+.gate-chip-name {
+  max-width: 100%;
+  font: var(--type-caption);
+  line-height: 1.2;
+  text-align: center;
+  /* wrap between words only ("ДГК / (омега-3)"); the longest Russian name fits a 390 px tray */
+  overflow-wrap: normal;
+  hyphens: none;
+}
+
+/* the substance itself: a small cluster of glowing particles in its colour */
+.gate-orb {
+  position: relative;
+  display: block;
+  flex: none;
+  font-size: 28px;
+  width: 1em;
+  height: 1em;
+  border-radius: var(--radius-pill);
+  background: radial-gradient(circle, color-mix(in srgb, var(--gate-c) 45%, transparent) 0%, transparent 68%);
+  transition:
+    opacity var(--dur-quick) var(--ease-standard),
+    transform var(--dur-quick) var(--ease-standard);
+}
+.gate-orb > span {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background:
+    radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--gate-c) 35%, var(--color-text)) 0 0.07em, transparent 0.1em),
+    radial-gradient(circle at 34% 40%, var(--gate-c) 0 0.085em, transparent 0.12em),
+    radial-gradient(circle at 64% 33%, var(--gate-c) 0 0.075em, transparent 0.11em),
+    radial-gradient(circle at 60% 65%, var(--gate-c) 0 0.095em, transparent 0.13em),
+    radial-gradient(circle at 32% 67%, var(--gate-c) 0 0.07em, transparent 0.1em);
+  filter: drop-shadow(0 0 0.1em var(--gate-c));
+  animation: gate-swirl 16s linear infinite;
+}
+@keyframes gate-swirl { to { transform: rotate(1turn); } }
+.gate-chip.is-held .gate-orb { opacity: 0.22; transform: scale(0.82); }
+.gate-chip.is-hop .gate-orb { animation: gate-hop var(--dur-gentle) var(--ease-standard); }
+@keyframes gate-hop {
+  0% { transform: none; }
+  40% { transform: translateY(calc(-1 * var(--space-md) * var(--motion-scale, 1))) scale(1.1); }
+  70% { transform: translateY(calc(-1 * var(--space-xs) * var(--motion-scale, 1))); }
+  100% { transform: none; }
+}
+
+/* the substance while it is dragged */
+.gate-ghost {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: calc(var(--layer-overlay) + 1);
+  pointer-events: none;
+  opacity: 0;
+  will-change: transform, opacity;
+}
+.gate-orb-big {
+  font-size: 46px;
+  box-shadow: 0 0 0.5em color-mix(in srgb, var(--gate-c) 40%, transparent);
+  transition: box-shadow var(--dur-quick) var(--ease-standard);
+}
+.gate-ghost.is-over .gate-orb-big { box-shadow: 0 0 0.9em color-mix(in srgb, var(--gate-c) 70%, transparent); }
+
+.gate-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* --- reduced motion: no loops, fades instead of slides ---------------------------------------- */
+.gate-reduced .gate-orb > span { animation: none; }
+.gate-reduced .gate-panel,
+.gate-reduced .gate-caption-in,
+.gate-reduced .gate-slot { animation-name: gate-fade; }
+.gate-reduced .gate-chip.is-hop .gate-orb { animation: none; }
+@keyframes gate-fade { from { opacity: 0; } to { opacity: 1; } }
