@@ -5,7 +5,7 @@
  */
 import { useApp } from '../core/store'
 import { feedback } from '../feedback'
-import { openPlacentaGate } from '../gate'
+import * as gate from '../gate'
 import { startBodyQuestion, startMealJourney } from '../journeys'
 import { getSceneWeek } from '../shared/selectors'
 import { useProfile } from '../shared/profile'
@@ -51,6 +51,21 @@ export function watchTourEnd(): () => void {
   })
 }
 
+/**
+ * Starts loading the placenta gate's close-up before the user asks for it (the baby card, the end
+ * of a meal journey), if workstream D provides `preloadPlacentaGate`. Never throws.
+ */
+export function preloadGate() {
+  const preload = (gate as unknown as Record<string, unknown>).preloadPlacentaGate
+  if (typeof preload === 'function') {
+    try {
+      preload()
+    } catch {
+      /* loading early is only a head start */
+    }
+  }
+}
+
 const todayDate = () => parseIsoDate(useApp.getState().today) ?? new Date()
 
 // --- actions: the only writers of the flow --------------------------------------------------------
@@ -70,7 +85,7 @@ export const actions = {
 
   openGate() {
     feedback('open', 'select')
-    openPlacentaGate()
+    gate.openPlacentaGate()
   },
 
   closeTour() {

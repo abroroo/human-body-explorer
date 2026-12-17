@@ -6,7 +6,7 @@ import { useSceneWeek } from '../../shared/selectors'
 import { FOOD_IDS, type BodyRegion, type WeekContent } from '../../shared/types'
 import { keyWeekFor } from '../../shared/week'
 import { completedWeeks, realSize, type NewDots } from '../derive'
-import { actions, weekSeenKey } from '../flow'
+import { actions, preloadGate, weekSeenKey } from '../flow'
 import { APP_UI, REGION_NAME, t } from '../i18n'
 import { isAboutBaby, questionsFor, regionsWithQuestions } from '../regions'
 import { FoodButton } from '../ui/Common'
@@ -27,6 +27,8 @@ export function BabyCard() {
 
   // opening the card is what "seen" means for this week's dot
   useEffect(() => useProfile.getState().markSeen(weekSeenKey(key)), [key])
+  // the gate is one tap away from here
+  useEffect(preloadGate, [])
 
   const eyebrow = t(mode === 'pregnant' ? APP_UI.babyEyebrow : APP_UI.babyEyebrowGuest, lang, { n: completedWeeks(week) })
   return (

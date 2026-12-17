@@ -5,7 +5,7 @@ import { useApp } from '../../core/store'
 import type { L10n } from '../../core/types'
 import type { Flow, Journey } from '../../shared/types'
 import { isTourDone } from '../../tours'
-import { actions } from '../flow'
+import { actions, preloadGate } from '../flow'
 import { APP_UI, t } from '../i18n'
 import { journeyText, stepMagnification } from '../journeyText'
 import { Icon } from './Icon'
@@ -101,6 +101,12 @@ export function JourneyBar({ journey, flow }: { journey: Journey; flow: Flow }) 
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   })
+
+  // the end of a meal at home offers the gate: start loading it
+  const offersGate = done && !firstRun && journey.kind === 'meal'
+  useEffect(() => {
+    if (offersGate) preloadGate()
+  }, [offersGate])
 
   const position = t(APP_UI.stopOf, lang, { n: current + 1, total: markers.length })
   const text = journeyText(journey, stepIndex, playing, done)
