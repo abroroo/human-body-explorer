@@ -48,12 +48,12 @@ export const PLACENTA_ROWS: Record<number, { radius: number; thickness: number }
   24: { radius: 0.72, thickness: 0.18 },
   28: { radius: 0.82, thickness: 0.2 },
   32: { radius: 0.92, thickness: 0.22 },
-  36: { radius: 1.0, thickness: 0.23 },
-  40: { radius: 1.05, thickness: 0.24 },
+  36: { radius: 0.93, thickness: 0.23 },
+  40: { radius: 0.96, thickness: 0.24 },
 }
 
-/** Direction of the placenta's centre in the uterus frame (x left, y up, z front): back wall, high, a little left. */
-export const PLACENTA_SITE: [number, number, number] = [0.22, 0.48, -0.85]
+/** Direction of the placenta's centre in the uterus frame (x left, y up, z front): the back wall, a little high and left. */
+export const PLACENTA_SITE: [number, number, number] = [0.16, 0.3, -0.94]
 
 /**
  * The early sac (amnion) around the embryo: a bubble until it fills the cavity at about 14 weeks.

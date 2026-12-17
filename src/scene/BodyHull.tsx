@@ -5,7 +5,7 @@ import { bakeWorldGeometry } from '../core/geometry'
 import { loadModel } from '../core/model'
 import { useApp } from '../core/store'
 import { DURATION } from '../design/tokens'
-import { bellyTarget, feminize, HULL_WEEKS } from '../pregnancy/hull'
+import { bellyTarget, feminize, HULL_WEEKS, hullShape, womanOutline } from '../pregnancy/hull'
 import { createPregnantHullMaterial } from '../pregnancy/hullMaterial'
 import { live, syncLive } from '../pregnancy/live'
 import { activeStep } from '../tours'
@@ -20,8 +20,9 @@ interface HullTarget {
  * Semi-transparent body outline (from the BodyParts3D skin mesh). Inside Nine reshapes it into a
  * woman's outline and grows the belly with the uterus: the shader blends the two week shapes
  * around the scene week (HULL_WEEKS), each computed on first use and kept (a memo of a pure
- * function of the week). In the legacy explorer it is the original outline. Opacity follows the
- * tour step's `body`, else the scene preset's.
+ * function of the week). While week content is paused it is a woman's outline with a flat belly;
+ * in the legacy explorer the original outline. Opacity follows the tour step's `body`, else the
+ * scene preset's (activePreset().body).
  */
 export function BodyHull() {
   const nodes = use(loadModel())
@@ -43,7 +44,8 @@ export function BodyHull() {
     const target = (i: number): HullTarget => {
       let t = targets.get(i)
       if (!t) {
-        const pos = bellyTarget(fem, HULL_WEEKS[i], new Float32Array(fem.length))
+        // i = -1: the non-pregnant woman's outline (week content paused)
+        const pos = i < 0 ? womanOutline(fem) : bellyTarget(fem, HULL_WEEKS[i], new Float32Array(fem.length))
         scratch.setAttribute('position', new THREE.BufferAttribute(pos, 3))
         scratch.deleteAttribute('normal')
         scratch.computeVertexNormals()
@@ -64,30 +66,35 @@ export function BodyHull() {
     syncLive()
     const { mesh, mat, geo, target, shown } = hull
     const u = mat.uniforms
-    // the two week shapes around the scene week
-    const W = HULL_WEEKS
-    const w = live.week
-    let i = W.length - 2
-    for (let k = 0; k < W.length - 1; k++)
-      if (w <= W[k + 1]) {
-        i = k
-        break
-      }
-    const t = Math.min(1, Math.max(0, (w - W[i]) / (W[i + 1] - W[i])))
-    if (live.active && (shown[0] !== i || shown[1] !== i + 1)) {
-      const a = target(i), b = target(i + 1)
+    // which outline: the explorer's original, a woman's with a flat belly (paused), or the week's
+    const shape = hullShape(!live.drawn, live.active ? 'pregnancy' : 'body', live.week)
+    let i = -1, j = -1, t = 0
+    if (shape.kind === 'pregnant') {
+      // the two week shapes around the scene week
+      const W = HULL_WEEKS
+      i = W.length - 2
+      for (let k = 0; k < W.length - 1; k++)
+        if (shape.week <= W[k + 1]) {
+          i = k
+          break
+        }
+      j = i + 1
+      t = Math.min(1, Math.max(0, (shape.week - W[i]) / (W[j] - W[i])))
+    }
+    if (shape.kind !== 'legacy' && (shown[0] !== i || shown[1] !== j)) {
+      const a = target(i), b = target(j)
       ;(geo.attributes.aPosA.array as Float32Array).set(a.pos)
       ;(geo.attributes.aNorA.array as Float32Array).set(a.nor)
       ;(geo.attributes.aPosB.array as Float32Array).set(b.pos)
       ;(geo.attributes.aNorB.array as Float32Array).set(b.nor)
       for (const k of ['aPosA', 'aNorA', 'aPosB', 'aNorB']) geo.attributes[k].needsUpdate = true
       shown[0] = i
-      shown[1] = i + 1
+      shown[1] = j
     }
     u.uMix.value = t
     const kk = 1 - Math.exp(-dt / (DURATION.gentle / 3))
-    u.uPreg.value += ((live.active ? 1 : 0) - u.uPreg.value) * kk
-    u.uGlow.value = live.active ? 0.35 + 0.35 * Math.min(1, Math.max(0, (w - 12) / 20)) : 0
+    u.uPreg.value += ((shape.kind === 'legacy' ? 0 : 1) - u.uPreg.value) * kk
+    u.uGlow.value = shape.kind === 'pregnant' ? 0.35 + 0.35 * Math.min(1, Math.max(0, (shape.week - 12) / 20)) : 0
     // opacity: the tour step's body, else the scene preset's
     const step = activeStep()
     const preset = step ? null : activePreset(useApp.getState())

@@ -13,9 +13,9 @@ export const HULL_WEEKS = [4, 8, 12, 16, 20, 24, 28, 32, 36, 40] as const
 /** Reshaping of the outline (scene units), illustrative proportions. */
 export const SHAPE = {
   /** shoulders brought in above this height */
-  shoulders: { from: 1.25, to: 2.05, keep: 0.72, scale: 0.86 },
-  waist: { y: -1.15, half: 0.75, keep: 0.78, scale: 0.84 },
-  hips: { y: -3.1, half: 0.85, keep: 0.75, scale: 1.05 },
+  shoulders: { from: 1.2, to: 2.05, keep: 0.66, scale: 0.78 },
+  waist: { y: -1.15, half: 0.8, keep: 0.74, scale: 0.78 },
+  hips: { y: -3.15, half: 0.9, keep: 0.72, scale: 1.09 },
   neck: { from: 2.35, to: 3.05, scale: 0.93 },
   breasts: { x: 0.56, y: 0.66, rx: 0.32, ry: 0.3, size: 0.24, grow: 0.07 },
   /** front of the pubic area, smoothed (z at the top and its slope down) */
@@ -140,4 +140,28 @@ export function hullBracket(week: number): { i: number; t: number } {
   if (week <= W[0]) return { i: 0, t: 0 }
   for (let i = 0; i < W.length - 1; i++) if (week <= W[i + 1]) return { i, t: (week - W[i]) / (W[i + 1] - W[i]) }
   return { i: W.length - 2, t: 1 }
+}
+
+/**
+ * Which outline the body shows (BodyHull.tsx), derived: the legacy explorer's original skin; a
+ * woman's outline with a flat belly while week content is paused; or the pregnant outline of a week.
+ */
+export type HullShape = { kind: 'legacy' } | { kind: 'woman' } | { kind: 'pregnant'; week: number }
+
+export function hullShape(explore: boolean, mode: 'pregnancy' | 'body', week: number): HullShape {
+  if (explore) return { kind: 'legacy' }
+  return mode === 'body' ? { kind: 'woman' } : { kind: 'pregnant', week }
+}
+
+/** The non-pregnant woman's outline: feminised, no belly, breasts at rest (new array). */
+export function womanOutline(fem: Float32Array): Float32Array {
+  const out = new Float32Array(fem.length)
+  const p = new Float32Array(3)
+  for (let i = 0; i < fem.length; i += 3) {
+    breasts(fem[i], fem[i + 1], fem[i + 2], 0, p, 0)
+    out[i] = p[0]
+    out[i + 1] = p[1]
+    out[i + 2] = p[2]
+  }
+  return out
 }

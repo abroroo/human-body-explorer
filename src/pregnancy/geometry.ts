@@ -40,8 +40,11 @@ export class Tube {
     this.geometry.setAttribute('uv', new THREE.BufferAttribute(this.uv, 2).setUsage(THREE.DynamicDrawUsage))
   }
 
-  /** Re-sweeps the tube through `n` control points with radius r(u), u in [0, 1]. */
-  update(ctrl: ArrayLike<number>, n: number, radius: (u: number) => number) {
+  /**
+   * Re-sweeps the tube through `n` control points with radius r(u), u in [0, 1]. `coil` twists the
+   * surface like a soft rope: three strands, `amp` of the radius, `rate` turns per scene unit.
+   */
+  update(ctrl: ArrayLike<number>, n: number, radius: (u: number) => number, coil?: { amp: number; rate: number }) {
     const S = this.segments, R = this.radial
     const P = this.pts, F = this.frames
     for (let i = 0; i <= S; i++) catmullRom(ctrl, n, i / S, 0.5, P, i * 3)
@@ -98,9 +101,10 @@ export class Tube {
         const vy = F[i * 6 + 1] * c + F[i * 6 + 4] * s
         const vz = F[i * 6 + 2] * c + F[i * 6 + 5] * s
         const k = i * (R + 1) + j
-        this.pos[k * 3] = P[i * 3] + vx * r
-        this.pos[k * 3 + 1] = P[i * 3 + 1] + vy * r
-        this.pos[k * 3 + 2] = P[i * 3 + 2] + vz * r
+        const rr = coil ? r * (1 + coil.amp * Math.sin(3 * ang - len * coil.rate * Math.PI * 2)) : r
+        this.pos[k * 3] = P[i * 3] + vx * rr
+        this.pos[k * 3 + 1] = P[i * 3 + 1] + vy * rr
+        this.pos[k * 3 + 2] = P[i * 3 + 2] + vz * rr
         this.nor[k * 3] = vx
         this.nor[k * 3 + 1] = vy
         this.nor[k * 3 + 2] = vz

@@ -25,6 +25,6 @@ export function PregnancyAnatomy() {
       scene.dispose()
     }
   }, [scene])
-  useFrame((state, dt) => scene.frame(state.clock.elapsedTime, Math.min(dt, 0.1)))
+  useFrame((state, dt) => scene.frame(state.clock.elapsedTime, Math.min(dt, 0.1), state.camera))
   return <primitive object={scene.root} />
 }
