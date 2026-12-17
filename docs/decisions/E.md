@@ -78,16 +78,19 @@
 - Alternatives: USDA values (not an allowed source).
 - Medical claims: food components.
 
-## E-008 · No choline use while its only source cannot be opened
-- Date: 2026-12-17 · Owner: E · Status: accepted
-- Decision: the weeks no longer say what choline does for the baby. The ACOG nutrition FAQ that said
-  it moved (old URL dead) and acog.org refuses automated fetching, and no NHS, MedlinePlus, WHO or
-  NIH page I could open says it. Eggs keep choline in their components and particles and end their
-  journey on amino acids, which MedlinePlus supports.
-- Why: medical accuracy (plan section 1, rule 7) over completeness.
+## E-008 · Choline says only what a confirmed source says
+- Date: 2026-12-17 · Owner: E · Status: accepted (revised in the third content pull request)
+- Decision: every key week has one choline use, worded no more strongly than its source: "Choline
+  plays a role in the baby's brain development." It cites ACOG's healthy-eating FAQ, which the
+  independent reviewer opened ("Choline plays a role in your fetus's brain development"); the
+  author's fetch was refused, so the claim stays `needsReview`. Eggs end their journey on it at
+  every key week (tested).
+- Why: choline is the egg's distinctive nutrient, and the plate's first food deserves an ending
+  about it; the second pull request had removed the stronger "brain and spinal cord" claim when its
+  only source, an older ACOG URL, turned out dead.
 - State added: none.
-- Alternatives: keep the claim with `needsReview` on an ACOG URL that could not be checked.
-- Medical claims: removes one.
+- Alternatives: leave choline out and end eggs on amino acids (true but generic).
+- Medical claims: one choline role, under review.
 
 ## E-009 · Content lookups never throw
 - Date: 2026-12-17 · Owner: E · Status: accepted

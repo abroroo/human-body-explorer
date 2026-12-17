@@ -4,15 +4,18 @@ import type { SourceRef } from '../shared/types'
  * Every page the content cites, in one place, with how it was checked (2026-12-17).
  *
  * - 'opened': the page was fetched and read, and it supports the claims that cite it.
+ * - 'reviewerConfirmed': the author's fetch was refused (acog.org answers 402), and the
+ *   independent reviewer opened the page on 2026-12-17 and confirmed the wording the content
+ *   relies on. Not opened by the author.
  * - 'searchExcerpt': the site refused automated fetching (NIH ODS fact sheets and one NHLBI page
- *   answer 403, acog.org answers 402), so the wording was seen only in a search-engine excerpt of
- *   that exact page. A claim citing such a page always has needsReview: true (content.test.ts).
- *   A reviewer reported that the ACOG coffee answer and infographic open in a browser; they still
- *   answered 402 here on 2026-12-17, so they stay 'searchExcerpt' until someone confirms them.
+ *   answer 403), so the wording was seen only in a search-engine excerpt of that exact page.
+ *
+ * A claim citing anything but an 'opened' page always has needsReview: true (content.test.ts):
+ * needsReview: false means the author checked the claim against every page it cites.
  *
  * Content cites pages only through SRC, so the check status of every URL is known.
  */
-export type SourceCheck = 'opened' | 'searchExcerpt'
+export type SourceCheck = 'opened' | 'reviewerConfirmed' | 'searchExcerpt'
 
 interface CatalogueEntry extends SourceRef {
   check: SourceCheck
@@ -47,9 +50,10 @@ const { refs, checks } = catalogue({
   nhsFish: { org: 'NHS', title: 'Fish and shellfish', url: 'https://www.nhs.uk/live-well/eat-well/food-types/fish-and-shellfish-nutrition/', check: 'opened' },
 
   // NHS: week-by-week guide (Best Start in Life)
+  nhsWeek5: { org: 'NHS', title: '5 weeks pregnant guide', url: `${NHS_WEEKS}/1st-trimester/week-5/`, check: 'opened' },
   nhsWeek6: { org: 'NHS', title: '6 weeks pregnant guide', url: `${NHS_WEEKS}/1st-trimester/week-6/`, check: 'opened' },
   nhsWeek8: { org: 'NHS', title: '8 weeks pregnant guide', url: `${NHS_WEEKS}/1st-trimester/week-8/`, check: 'opened' },
-  nhsWeek10: { org: 'NHS', title: '10 weeks pregnant guide', url: `${NHS_WEEKS}/1st-trimester/week-10/`, check: 'opened' },
+  nhsWeek11: { org: 'NHS', title: '11 weeks pregnant guide', url: `${NHS_WEEKS}/1st-trimester/week-11/`, check: 'opened' },
   nhsWeek12: { org: 'NHS', title: '12 weeks pregnant guide', url: `${NHS_WEEKS}/1st-trimester/week-12/`, check: 'opened' },
   nhsWeek14: { org: 'NHS', title: '14 weeks pregnant guide', url: `${NHS_WEEKS}/2nd-trimester/week-14/`, check: 'opened' },
   nhsWeek16: { org: 'NHS', title: '16 weeks pregnant guide', url: `${NHS_WEEKS}/2nd-trimester/week-16/`, check: 'opened' },
@@ -85,10 +89,10 @@ const { refs, checks } = catalogue({
   odsIodine: { org: 'NIH', title: 'NIH ODS: Iodine fact sheet for health professionals', url: `${ODS}/Iodine-HealthProfessional/`, check: 'searchExcerpt' },
   odsOmega3: { org: 'NIH', title: 'NIH ODS: Omega-3 fatty acids fact sheet for health professionals', url: `${ODS}/Omega3FattyAcids-HealthProfessional/`, check: 'searchExcerpt' },
 
-  // ACOG (fetch refused with 402)
-  acogHealthyEating: { org: 'ACOG', title: 'Healthy eating during pregnancy (FAQ)', url: 'https://www.acog.org/womens-health/faqs/healthy-eating-during-pregnancy', check: 'searchExcerpt' },
-  acogCaffeine: { org: 'ACOG', title: "How much coffee can I drink while I'm pregnant?", url: 'https://www.acog.org/womens-health/experts-and-stories/ask-acog/how-much-coffee-can-i-drink-while-pregnant', check: 'searchExcerpt' },
-  acogFetalGrowth: { org: 'ACOG', title: 'Changes during pregnancy (infographic)', url: 'https://www.acog.org/womens-health/infographics/changes-during-pregnancy', check: 'searchExcerpt' },
+  // ACOG (the author's fetch was refused with 402; the independent reviewer opened these)
+  acogHealthyEating: { org: 'ACOG', title: 'Healthy eating during pregnancy (FAQ)', url: 'https://www.acog.org/womens-health/faqs/healthy-eating-during-pregnancy', check: 'reviewerConfirmed' },
+  acogCaffeine: { org: 'ACOG', title: "How much coffee can I drink while I'm pregnant?", url: 'https://www.acog.org/womens-health/experts-and-stories/ask-acog/how-much-coffee-can-i-drink-while-pregnant', check: 'reviewerConfirmed' },
+  acogFetalGrowth: { org: 'ACOG', title: 'Changes during pregnancy (infographic)', url: 'https://www.acog.org/womens-health/infographics/changes-during-pregnancy', check: 'reviewerConfirmed' },
 })
 
 /** Cited pages by key. Content cites through these so every URL has a known check status. */

@@ -72,9 +72,9 @@ export const FOODS: Record<FoodId, Food> = {
     journey: ['dha', 'aminoAcids'],
     note: fact(
       'Eat salmon cooked, not raw or cold-smoked, which can carry listeria. Fish about twice a week is good in pregnancy, and salmon counts.',
-      'Ешьте лосося приготовленным, а не сырым или холодного копчения: в них могут быть листерии. Рыба примерно дважды в неделю полезна во время беременности, и лосось тоже подходит.',
+      'Ешьте лосося приготовленным, а не сырым или холодного копчения: в них могут быть листерии. Во время беременности полезно есть рыбу примерно дважды в неделю, и лосось для этого подходит.',
       [SRC.nhsFoodsToAvoid, SRC.nhsHealthyDiet, SRC.nhsFish, SRC.acogHealthyEating],
-      'Worded to hold in both regions: the NHS advises 2 portions of fish a week (1 oily, no more than 2 oily); ACOG advises 2 to 3 servings of fish a week. Portion sizes differ (NHS 140 g, ACOG 4 oz) and are not stated. ACOG FAQ answered 402 here; confirm its URL is live.',
+      'Worded to hold in both regions: the NHS advises 2 portions of fish a week (1 oily, no more than 2 oily); ACOG says "two or three servings of fish or shellfish per week" and "A serving of fish is 4 ounces" (FAQ confirmed by the independent reviewer on 2026-12-17, not opened by the author). Portion sizes differ (NHS 140 g, ACOG 4 oz) and are not stated.',
     ),
   },
 
@@ -109,7 +109,7 @@ export const FOODS: Record<FoodId, Food> = {
       'The advice is no more than 200 mg of caffeine a day, about 2 cups of instant coffee. Tea, cola and chocolate count too.',
       'Советуют не больше 200 мг кофеина в день: это примерно 2 чашки растворимого кофе. Чай, кола и шоколад тоже содержат кофеин.',
       [SRC.nhsFoodsToAvoid, SRC.acogCaffeine, SRC.mlpCaffeine],
-      'Regional difference: ACOG and NHS share 200 mg a day (used here); WHO sets its threshold at 300 mg a day. NHS and MedlinePlus confirmed; ACOG page not opened (402).',
+      'Regional difference: ACOG and NHS share 200 mg a day (used here); WHO sets its threshold at 300 mg a day. NHS and MedlinePlus opened; the ACOG answer (under 200 mg a day) confirmed by the independent reviewer on 2026-12-17, not opened by the author.',
     ),
   },
 

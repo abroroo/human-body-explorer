@@ -60,7 +60,7 @@ export const GATE_FACTS: Record<GateSubstanceId, GateFact> = {
       "Caffeine crosses freely, and the baby's young liver clears it slowly. In pregnancy, the advice is no more than 200 mg a day.",
       'Кофеин проходит свободно, а незрелая печень малыша выводит его медленно. Во время беременности советуют не больше 200 мг кофеина в день.',
       [SRC.mlpCaffeine, SRC.nhsFoodsToAvoid, SRC.acogCaffeine],
-      'The two sentences are stated side by side, not as cause and effect: the sources give the limit for other reasons (NHS: high intake linked to miscarriage and stillbirth). MedlinePlus confirms caffeine reaches the placenta and the limit, as does NHS; slow clearance by the baby\'s liver is standard pharmacology no opened page states. ACOG answered 402 here. Regional: WHO\'s threshold is 300 mg a day.',
+      'The two sentences are stated side by side, not as cause and effect: the sources give the limit for other reasons (NHS: high intake linked to miscarriage and stillbirth). MedlinePlus confirms caffeine reaches the placenta and the limit, as does NHS; slow clearance by the baby\'s liver is standard pharmacology no opened page states. The ACOG answer is confirmed by the independent reviewer on 2026-12-17, not opened by the author. Regional: WHO\'s threshold is 300 mg a day.',
     ),
   },
   alcohol: {
