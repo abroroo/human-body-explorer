@@ -322,6 +322,7 @@ export function PlacentaVillus({ mode }: { mode: VillusMode }) {
 
     // the substances
     b.sim.step(simDt * timeScale)
+    if (interactive) gateView.clock = b.sim.t
     const mm = b.motes.instanceMatrix.array as Float32Array
     const mc = b.motes.instanceColor!.array as Float32Array
     const motion = b.motes.geometry.getAttribute('aMotion') as THREE.InstancedBufferAttribute

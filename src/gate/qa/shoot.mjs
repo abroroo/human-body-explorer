@@ -7,8 +7,9 @@
 //
 // Env: URL, DEVICES ("Pixel 7,iPhone 13"), SUBSTANCES (comma list), LANG_QA (en|ru), REDUCED=1
 // (prefers-reduced-motion), QUALITY=low, KEYBOARD=1 (Enter on the substance's send button, the
-// path keyboard and screen-reader users take, instead of a drag), CROSS_MS (wait before the crossing shot, default 2600), DPR (default 2), EXTRA=1 (also a
-// late crossing shot at +5 s). Headless Chromium renders WebGL in software: screenshots are
+// path keyboard and screen-reader users take, instead of a drag), CROSS_SIM (seconds of the
+// crossing, on the scene's clock, before the crossing shot; default 3), DPR (default 2), EXTRA=1
+// (also a later shot, 4 s on). Headless Chromium renders WebGL in software: screenshots are
 // faithful, frame rates are not.
 import fs from 'node:fs'
 import { chromium, devices } from 'playwright'
@@ -19,7 +20,9 @@ const deviceNames = (process.env.DEVICES ?? 'Pixel 7,iPhone 13').split(',').map(
 const substances = (process.env.SUBSTANCES ?? 'glucose,aminoAcids,iron,dha,caffeine,alcohol').split(',')
 const lang = process.env.LANG_QA ?? 'en'
 const keyboard = !!process.env.KEYBOARD
-const crossMs = Number(process.env.CROSS_MS ?? 2600)
+// seconds of the crossing on the scene's own clock before the crossing shot: a software renderer
+// runs the scene slower than real time, so waiting on wall time would catch the drop still blooming
+const crossSim = Number(process.env.CROSS_SIM ?? 3)
 fs.mkdirSync(out, { recursive: true })
 
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] })
@@ -53,6 +56,11 @@ for (const name of deviceNames) {
 
   const target = () => page.evaluate(() => ({ ...window.__gate.view.target }))
   const gateState = () => page.evaluate(() => window.__gate.store.getState().state)
+  // the clock restarts with each drop: see it restart, then reach `sec`
+  const waitSim = async (sec) => {
+    await page.waitForFunction(() => window.__gate.view.clock < 1, null, { timeout: 60000, polling: 100 })
+    await page.waitForFunction((t) => window.__gate.view.clock >= t, sec, { timeout: 180000, polling: 200 })
+  }
   const touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y, radiusX: 8, radiusY: 8, force: 1 }] })
   const shot = (label) => page.screenshot({ path: `${out}/${tag}-${label}.jpg`, type: 'jpeg', quality: 82 })
 
@@ -67,7 +75,8 @@ for (const name of deviceNames) {
       await page.keyboard.press('Enter')
       await page.waitForTimeout(260)
       await shot(`${id}-2-flying`)
-      await page.waitForTimeout(crossMs)
+      await page.waitForFunction(() => window.__gate.store.getState().state.kind === 'crossing', null, { timeout: 30000 })
+      await waitSim(crossSim)
       const st = await gateState()
       if (st.kind !== 'crossing' || st.substance !== id) logs.push(`[${name}] keyboard ${id}: expected crossing, got ${JSON.stringify(st)}`)
       await shot(`${id}-3-crossing`)
@@ -93,12 +102,12 @@ for (const name of deviceNames) {
     if (state.kind !== 'dragging') logs.push(`[${name}] ${id}: expected dragging, got ${JSON.stringify(state)}`)
     await shot(`${id}-2-drag`)
     await touch('touchEnd', ex, ey)
-    await page.waitForTimeout(crossMs)
+    await waitSim(crossSim)
     const after = await gateState()
     if (after.kind !== 'crossing' || after.substance !== id) logs.push(`[${name}] ${id}: expected crossing, got ${JSON.stringify(after)}`)
     await shot(`${id}-3-crossing`)
     if (process.env.EXTRA) {
-      await page.waitForTimeout(5000)
+      await page.waitForFunction((t) => window.__gate.view.clock >= t, crossSim + 4, { timeout: 180000, polling: 200 })
       await shot(`${id}-4-later`)
     }
     console.log(`${tag} ${id}: ${after.kind}`)

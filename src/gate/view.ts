@@ -11,12 +11,15 @@
  *   scene when the state turns to crossing, so the particles bloom right there.
  * - `nudge`: time (performance.now) of the last tap without a drag, so the villus can show where to
  *   drag to.
+ * - `clock`: seconds of the current crossing on the scene's own clock (QA waits on it: a software
+ *   renderer runs the scene slower than real time).
  */
 export interface GateView {
   target: { ok: boolean; cx: number; cy: number; rx: number; ry: number }
   pointer: { active: boolean; x: number; y: number; over: boolean }
   drop: { x: number; y: number }
   nudge: number
+  clock: number
 }
 
 export const gateView: GateView = {
@@ -24,6 +27,7 @@ export const gateView: GateView = {
   pointer: { active: false, x: 0, y: 0, over: false },
   drop: { x: 0, y: 0 },
   nudge: -1,
+  clock: 0,
 }
 
 /** Extra room around the villus that still counts as a drop on it (px): generous for fingers. */
