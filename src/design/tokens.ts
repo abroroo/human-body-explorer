@@ -196,6 +196,13 @@ export const STAGGER_MAX = 0.3
 export const DAMPING = { follow: 18, settle: 7, camera: 3.5, drift: 1.2 } as const
 
 /**
+ * Soft detents of the week drag (weeks). Within `radius` of a key week the drag slows to `hold` of
+ * the finger's speed and the week is pulled towards the key week; a release inside `radius` settles
+ * on it. See detents.ts.
+ */
+export const DETENT = { radius: 0.6, hold: 0.25 } as const
+
+/**
  * What prefers-reduced-motion changes (craft bar): camera flights become crossfades of
  * DURATION.crossfade, travel distances are zero (css: --motion-scale), particles slower and fewer.
  */
