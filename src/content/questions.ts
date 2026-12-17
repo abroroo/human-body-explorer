@@ -159,15 +159,15 @@ export const QUESTIONS: Record<QuestionId, BodyQuestion> = {
       {
         text: {
           en: 'Movements should not slow down near the end. You should feel them right up to birth.',
-          ru: 'Ближе к родам шевеления не должны становиться реже: вы будете чувствовать их до самых родов.',
+          ru: 'Ближе к родам шевеления не должны становиться реже: вы должны чувствовать их до самых родов.',
         },
         targets: ['fetus', 'uterus'],
       },
     ],
     weeks: [16, 40],
     whenToCall: fact(
-      'If the baby moves less, stops moving or the pattern changes, call your midwife or maternity unit now. Do not wait until tomorrow.',
-      'Если малыш шевелится меньше, перестал шевелиться или изменился привычный ритм, сразу звоните врачу или в роддом. Не ждите до утра.',
+      'Tell your midwife if you have felt no movements by 24 weeks. If movements slow, stop or change, call your midwife or maternity unit now, even at night.',
+      'Если к 24-й неделе вы ещё не чувствовали шевелений, скажите акушерке или врачу. Если шевеления стали реже, пропали или изменились, сразу звоните в роддом или врачу, даже ночью.',
       [SRC.nhsMovements],
     ),
     sources: [SRC.nhsMovements, SRC.nhsWeek32, SRC.nhsWeek40],
