@@ -340,3 +340,24 @@ first entry).
 - Medical claims: none (the glance lines are E's sourced content; this entry decides only where
   and how long they show).
 
+## L-025 · The body can always be explored freely; the guide proposes, the user's hands win
+- Date: 2026-12-18 · Owner: owner (decision), A (implementation, `inside-nine/a-shell-2`) ·
+  Status: accepted (owner)
+- Decision: every 3D screen has a free orbit, zoom and pan camera, and a tap on a part focuses on
+  it. Guided framing (presets and tour steps) is an offer, never enforced. One explicit state, the
+  camera control, is `guided` or `free`:
+  - a user gesture on the scene (orbit, zoom, pan, tap to focus) → `free`, at once, mid-flight
+    included;
+  - "follow the guide" (a quiet control shown only while `free`), or the user starting a journey,
+    a body question or opening a card → `guided`.
+- What it does not change: journeys keep playing while the user looks around (the camera simply
+  stops following the step); the placenta gate keeps its own framing and drag (the control does not
+  apply there); the camera pose itself stays transient.
+- Why: the owner tried the merged app and wants to look at the body from every side and focus by
+  himself, "not only through the animation". It also serves "the body is the menu" and "the input
+  is the visual".
+- State added: camera control `guided | free` (A, not persisted; BUILD_PLAN.md section 4).
+- Open design points (A, with F for feel): gesture conflicts with the week ruler and the hotspots
+  (which touch wins, and the drag threshold); limits (zoom range, how far the user can pan away,
+  keeping the body findable); reduced motion (no eased fly-back when returning to the guide).
+- Medical claims: none.
