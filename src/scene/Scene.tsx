@@ -1,11 +1,13 @@
-import { Canvas } from '@react-three/fiber'
+import { Canvas, type ThreeEvent } from '@react-three/fiber'
 import { Suspense } from 'react'
 import * as THREE from 'three'
 import { FrameMonitor } from '../app/FrameMonitor'
 import { HotspotProjector } from '../app/hotspots'
-import { CAMERA_FOV } from '../core/camera'
+import { organSphere } from '../core/anatomy'
+import { CAMERA_FOV, focusOn } from '../core/camera'
 import { useApp } from '../core/store'
 import { COLOR } from '../design/tokens'
+import { GATE_TOUR_ID } from '../gate'
 import { PregnancyAnatomy } from '../pregnancy/PregnancyAnatomy'
 import { TourRuntime } from '../tours/TourRuntime'
 import { BodyHull } from './BodyHull'
@@ -26,6 +28,30 @@ function Lights() {
       <directionalLight position={[0, -5, 6]} intensity={0.35} color={COLOR.fillLight} />
     </>
   )
+}
+
+/** a pointer that moved more than this (px) turned the body; it did not tap a part */
+const TAP_SLOP = 6
+
+/**
+ * Inside Nine: a tap on a visible organ flies to it (the user's own focus; the camera becomes
+ * theirs). Ghosted organs let the tap through to the next one. Not in the explorer, which selects,
+ * nor in the gate, whose camera is D's.
+ */
+function focusTapped(e: ThreeEvent<MouseEvent>) {
+  const s = useApp.getState()
+  if (s.flow.kind === 'explore' || s.tour.id === GATE_TOUR_ID || e.delta > TAP_SLOP) return
+  for (const hit of e.intersections) {
+    const o = hit.object as THREE.Mesh
+    const id = o.userData.organId as string | undefined
+    const mat = o.material as THREE.Material | THREE.Material[]
+    if (!id || !o.visible || Array.isArray(mat) || mat.opacity < 0.2) continue
+    const sphere = organSphere(id)
+    if (!sphere) continue
+    e.stopPropagation()
+    focusOn(sphere.center, sphere.radius)
+    return
+  }
 }
 
 /** The one Canvas (Inside Nine and the legacy explorer). Low quality renders at DPR 1. */
@@ -50,7 +76,9 @@ export function Scene() {
       <fog attach="fog" args={[COLOR.bg, 18, 40]} />
       <Lights />
       <Suspense fallback={null}>
-        <Organs />
+        <group onClick={focusTapped}>
+          <Organs />
+        </group>
         <BodyHull />
         <PregnancyAnatomy />
         <TourRuntime />
