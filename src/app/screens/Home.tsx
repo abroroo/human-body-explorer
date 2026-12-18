@@ -8,6 +8,7 @@ import { regionsWithQuestions } from '../regions'
 import { BodyTypeSwitch } from '../ui/BodyTypeSwitch'
 import { Hotspots } from '../ui/Hotspots'
 import { Icon, type IconName } from '../ui/Icon'
+import { LabelsToggle } from '../ui/LabelsToggle'
 import { Presence, stagger } from '../ui/Presence'
 import { WeekScrubber } from '../ui/WeekScrubber'
 import { BabyCard, BodyCard, PlateCard, SafetyCard } from './Cards'
@@ -73,9 +74,13 @@ function PausedHome({ card }: { card: HomeCard }) {
         <div className="app-home-typerow">
           <BodyTypeSwitch />
         </div>
-        <button className="app-icon-btn" onClick={actions.openSettings} aria-label={t(APP_UI.settings, lang)}>
-          <Icon name="settings" />
-        </button>
+        <p className="app-wordmark app-wordmark--rest">{t(APP_UI.appName, lang)}</p>
+        <div className="app-home-tools">
+          <LabelsToggle />
+          <button className="app-icon-btn" onClick={actions.openSettings} aria-label={t(APP_UI.settings, lang)}>
+            <Icon name="settings" />
+          </button>
+        </div>
       </header>
       <Presence show={!safety}>
         <section className="app-home-bottom app-scrim-bottom" data-avoid="bottom">
@@ -120,17 +125,25 @@ function HomeTop({ header }: { header: WeekHeader }) {
                     ? t(APP_UI.guest, lang)
                     : t(TRIMESTER[header.trimester], lang)}
             </p>
-            {header.kind === 'looking' && (
+            {header.kind === 'looking' ? (
               <button className="app-btn app-home-pill app-enter" onClick={actions.backToNow}>
                 {t(APP_UI.backToNow, lang)}
+              </button>
+            ) : (
+              // the week is the user's to give or change at any moment, never asked first
+              <button className="app-btn app-home-pill app-enter" onClick={actions.openWeek}>
+                {t(header.kind === 'own' ? APP_UI.changeWeek : APP_UI.setWeek, lang)}
               </button>
             )}
           </>
         )}
       </div>
-      <button className="app-icon-btn" onClick={actions.openSettings} aria-label={t(APP_UI.settings, lang)}>
-        <Icon name="settings" />
-      </button>
+      <div className="app-home-tools">
+        <LabelsToggle />
+        <button className="app-icon-btn" onClick={actions.openSettings} aria-label={t(APP_UI.settings, lang)}>
+          <Icon name="settings" />
+        </button>
+      </div>
     </header>
   )
 }
