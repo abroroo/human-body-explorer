@@ -168,6 +168,7 @@ component; anything else needs the lead's approval through your pull request.
 | State | Lives in | Allowed values | Only writer | Persisted |
 | --- | --- | --- | --- | --- |
 | `flow` | `useApp` (`core/store.ts`) | `Flow` union (4.3) | A | no |
+| camera control | A; where it lives (a field in `useApp`, or derived from the last user gesture and the last guided start) is to be confirmed from A's pull request (`inside-nine/a-shell-2`) | `'guided' \| 'free'` (4.3, L-025) | A | no |
 | `tour` (`id, step, playing, speed, epoch`) | `useApp` | the existing tour engine: one active tour or none | the engine actions, called by A (start, exit) and the tour bar; C and D only *build* tours | no |
 | `scrubWeek` | `useApp` | `null`, or a week 4 to 40 while the user scrubs or views another week | A (drag); `?week=` at boot | no |
 | `today` | `useApp` | ISO date; the clock input of every week derivation | A (boot, page becoming visible, local midnight) | no |
@@ -258,6 +259,14 @@ to none.
 home) → follows the finger → on release in onboarding it becomes the due date and returns to null;
 at home it stays (the user is looking at that week) until “back to now” sets null. Guests keep it.
 Never persisted.
+
+**Camera control** (owner, `docs/DECISIONS.md` L-025): `guided` → `free` on any user gesture on
+the scene (orbit, zoom, pan, tap to focus), at once, even mid-flight; `free` → `guided` on "follow
+the guide", or when the user starts a journey or a body question or opens a card. A journey keeps
+playing while `free` (the camera stops following its steps). The placenta gate keeps its own
+framing and drag; the control does not apply there. The camera pose (position, target, zoom) stays
+transient inside the camera controls and is never stored. Where the control itself lives is
+confirmed from A's pull request (4.1).
 
 **`today`**: set at boot, when the page becomes visible, and at local midnight. The week therefore
 moves on by itself; nothing else stores a week.
