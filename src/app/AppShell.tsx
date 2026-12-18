@@ -11,7 +11,6 @@ import type { AppView, HomeCard } from '../shared/types'
 import { LabelOverlay } from '../ui/LabelOverlay'
 import { BodyHome } from './screens/BodyHome'
 import { Home } from './screens/Home'
-import { PlateScreen } from './screens/PlateScreen'
 import { Settings } from './screens/Settings'
 import { WeekScreen } from './screens/WeekScreen'
 import { FollowGuide } from './ui/FollowGuide'
@@ -83,9 +82,6 @@ function Screens({ view }: { view: AppView }) {
     <>
       <Presence show={flow?.kind === 'explore'}>
         <BodyHome />
-      </Presence>
-      <Presence show={flow?.kind === 'onboarding' && flow.step === 'plate'}>
-        <PlateScreen />
       </Presence>
       <Presence show={flow?.kind === 'onboarding' && flow.step === 'week'}>
         <WeekScreen />

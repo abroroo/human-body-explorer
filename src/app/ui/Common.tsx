@@ -6,7 +6,9 @@ import { feedback } from '../../feedback'
 import { SUBSTANCE_INFO } from '../../shared/substances'
 import type { FoodId } from '../../shared/types'
 import { APP_UI, t } from '../i18n'
+import { actions } from '../flow'
 import { BodyTypeSwitch } from './BodyTypeSwitch'
+import { Icon } from './Icon'
 import { stagger } from './Presence'
 import './common.css'
 
@@ -32,11 +34,18 @@ export function LangToggle() {
 }
 
 /** The top of a first-run screen: the quiet wordmark and the language. */
+/** "Set your week"'s top: the body type, the language and a way back home without choosing. */
 export function OnboardingTop() {
+  const lang = useApp((s) => s.lang)
   return (
     <header className="app-top app-scrim-top" data-avoid="top">
       <BodyTypeSwitch />
-      <LangToggle />
+      <div className="app-home-tools">
+        <LangToggle />
+        <button className="app-icon-btn" onClick={actions.closeWeek} aria-label={t(APP_UI.closeWeek, lang)}>
+          <Icon name="close" />
+        </button>
+      </div>
     </header>
   )
 }
@@ -75,28 +84,6 @@ export function FoodButton({
         ))}
       </span>
     </button>
-  )
-}
-
-/** A round plate with foods spaced evenly around it, the first at the top (any number of foods). */
-export function Plate({ foods, onPick, pending, label }: { foods: readonly FoodId[]; onPick: (id: FoodId) => void; pending: FoodId | null; label: string }) {
-  return (
-    <div className="app-plate app-enter" role="group" aria-label={label} style={stagger(1)}>
-      <div className="app-plate-dish" aria-hidden="true" />
-      {foods.map((id, i) => {
-        const a = (i / foods.length) * 2 * Math.PI - Math.PI / 2
-        return (
-          <FoodButton
-            key={id}
-            id={id}
-            index={i}
-            onPick={onPick}
-            pending={pending === id}
-            style={{ left: `${50 + Math.cos(a) * 31}%`, top: `${50 + Math.sin(a) * 31}%` }}
-          />
-        )
-      })}
-    </div>
   )
 }
 

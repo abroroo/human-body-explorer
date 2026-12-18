@@ -3,6 +3,7 @@ import { fetusBounds } from '../pregnancy/layout'
 import { BODY_REGIONS, type BodyRegion, type Flow, type SceneMode, type ScenePreset } from '../shared/types'
 import type { Vec3 } from '../core/types'
 import type { CameraSpec } from '../tours/types'
+import { ORGANS } from '../systems/registry'
 import { REGION_VIEW, regionTargets } from './regions'
 
 /**
@@ -35,14 +36,6 @@ interface Recipe {
 }
 
 const fixed = (preset: ScenePreset): Recipe => ({ key: preset.id, byWeek: false, build: () => preset })
-
-/** The first screen: a softly lit body above the plate, organs faint, the baby glowing through. */
-const PLATE = fixed({
-  id: 'plate',
-  ghost: 0.18,
-  focus: ['fetus'],
-  camera: { target: [0, -0.9, 0.15], dir: [0.5, 0.12, 1], distance: 19.5 },
-})
 
 /** "Drag to now": a side view where the belly, uterus and baby visibly grow under the finger. */
 const WEEK = fixed({
@@ -132,7 +125,7 @@ function recipeFor(flow: Flow, mode: SceneMode): Recipe | null {
   if (mode === 'body') return BODY_AT_REST
   switch (flow.kind) {
     case 'onboarding':
-      return flow.step === 'plate' ? PLATE : WEEK
+      return WEEK
     case 'settings':
       return HOME
     case 'home':
@@ -151,6 +144,25 @@ function recipeFor(flow: Flow, mode: SceneMode): Recipe | null {
   }
 }
 
+// --- labels ---------------------------------------------------------------------------------------
+
+/** the pregnancy parts that carry a name on the body (the rest are context: spine, pelvis, ...) */
+const PART_LABELS = ['uterus', 'placenta', 'fetus']
+const MAJOR_ORGANS = ORGANS.filter((o) => !o.minor && !o.noLabel)
+
+/**
+ * Every look names what it shows, as the original explorer did: its own targets first, then the
+ * major organs of the systems it draws, then the pregnancy parts it does not hide (paused: Labels
+ * drops those). Only the user's labels switch hides them.
+ */
+export function withLabels(p: ScenePreset): ScenePreset {
+  const hidden = new Set(p.hide ?? [])
+  const organs = MAJOR_ORGANS.filter((o) => (!p.systems || p.systems.includes(o.system) || p.show?.includes(o.id)) && !hidden.has(o.id)).map((o) => o.id)
+  const parts = PART_LABELS.filter((id) => !hidden.has(id))
+  const labels = [...new Set([...(p.labels ?? []), ...organs, ...parts])]
+  return { ...p, labels }
+}
+
 const cache = new Map<string, ScenePreset>()
 /** the last answer: the scene asks with the same flow object and week many times per frame */
 let last: { flow: Flow; week: number; mode: SceneMode; preset: ScenePreset | null } | null = null
@@ -164,7 +176,7 @@ export function scenePreset(flow: Flow, week: number, mode: SceneMode = 'pregnan
     preset = cache.get(key) ?? null
     if (!preset) {
       if (cache.size > 64) cache.clear()
-      preset = r.build(week)
+      preset = withLabels(r.build(week))
       cache.set(key, preset)
     }
   }

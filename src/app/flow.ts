@@ -12,23 +12,25 @@ import { getSceneWeek } from '../shared/selectors'
 import { useProfile } from '../shared/profile'
 import type { FoodId, Flow, HomeCard, QuestionId } from '../shared/types'
 import { dueDateFromWeek, isPlausibleDueDate, parseIsoDate } from '../shared/week'
+import { waitAfterFirstStop } from './playback'
 import { eraseProfile } from './storage'
 
-export const PLATE: Flow = { kind: 'onboarding', step: 'plate' }
+/** "Set your week": the drag-to-now screen, opened from the pregnancy's home whenever the user wants */
 export const WEEK_STEP: Flow = { kind: 'onboarding', step: 'week' }
 export const HOME: Flow = { kind: 'home', card: { kind: 'none' } }
 /**
  * The body explorer, the app's home for everyone: a general human body (never pregnant) to turn,
  * tap and watch work. It reuses the `explore` flow; the body type is the flow (Body: this one;
- * Pregnancy: onboarding, home and settings), so no second value says which.
+ * Pregnancy: home, settings and setting the week), so no second value says which.
  */
 export const BODY: Flow = { kind: 'explore' }
 
 // --- pure transitions ----------------------------------------------------------------------------
 
 /**
- * Where the app starts once the profile is hydrated: the body, unless this device finished the
- * pregnancy's first run (then its home). `?explore=1` always opens the body.
+ * Where the app starts once the profile is hydrated: the body, unless this device has given the
+ * pregnancy something to keep (a week, or "not pregnant"): then its home. `?explore=1` always opens
+ * the body.
  */
 export function bootFlow(o: { explore: boolean; onboarded: boolean }): Flow {
   if (o.explore) return BODY
@@ -38,14 +40,6 @@ export function bootFlow(o: { explore: boolean; onboarded: boolean }): Flow {
 /** Pure: the body type a flow belongs to. */
 export const bodyType = (flow: Flow): 'body' | 'pregnancy' => (flow.kind === 'explore' ? 'body' : 'pregnancy')
 
-/**
- * Where the flow goes when the tour on top of it ends (finished and dismissed, or closed): the
- * first-run journey leads to "drag to now"; everywhere else the user is back where they were.
- */
-export function flowAfterTour(flow: Flow): Flow {
-  return flow.kind === 'onboarding' && flow.step === 'plate' ? WEEK_STEP : flow
-}
-
 /** The open home card, or none outside home. */
 export const homeCard = (flow: Flow): HomeCard['kind'] => (flow.kind === 'home' ? flow.card.kind : 'none')
 
@@ -54,15 +48,6 @@ export const weekSeenKey = (keyWeek: number) => `week:${keyWeek}`
 export const questionSeenKey = (id: QuestionId) => `question:${id}`
 
 // --- the tour layer ------------------------------------------------------------------------------
-
-/** Applies flowAfterTour whenever the active tour ends. Returns the unsubscribe function. */
-export function watchTourEnd(): () => void {
-  return useApp.subscribe((s, prev) => {
-    if (!prev.tour.id || s.tour.id) return
-    const next = flowAfterTour(s.flow)
-    if (next !== s.flow) s.setFlow(next)
-  })
-}
 
 /** Starts loading the placenta gate's close-up before the user asks for it (workstream D). */
 export const preloadGate = () => {
@@ -74,16 +59,18 @@ const todayDate = () => parseIsoDate(useApp.getState().today) ?? new Date()
 // --- actions: the only writers of the flow --------------------------------------------------------
 
 export const actions = {
-  /** a food on the plate (first run or home): its journey plays on top of the flow */
+  /** a food on the plate: its journey opens on top of the flow, its first stop plays and waits */
   pickFood(id: FoodId) {
     // null: nothing to play (week content is paused); then the tap does nothing at all
     if (startMealJourney(id, getSceneWeek()) === null) return
+    waitAfterFirstStop()
     followGuide()
     feedback('pick', 'select')
   },
 
   askQuestion(id: QuestionId) {
     if (startBodyQuestion(id, getSceneWeek()) === null) return
+    waitAfterFirstStop()
     followGuide()
     feedback('open', 'select')
     useProfile.getState().markSeen(questionSeenKey(id))
@@ -114,7 +101,7 @@ export const actions = {
     app.setFlow(BODY)
   },
 
-  /** the body type switch: the pregnancy, from its first run (the plate) until that is finished */
+  /** the body type switch: the pregnancy's home, with everything in it open at once (nothing asked first) */
   choosePregnancy() {
     const app = useApp.getState()
     if (app.flow.kind !== 'explore') return
@@ -123,14 +110,15 @@ export const actions = {
     app.isolate(null)
     app.select(null)
     followGuide()
-    app.setFlow(useProfile.getState().onboarded ? HOME : PLATE)
+    app.setFlow(HOME)
   },
 
-  /** the body explorer: one of the systems' tours (the legacy tours 1 to 5) */
+  /** a system's tour (the legacy tours 1 to 5), from either body type's home */
   playTour(id: string) {
     feedback('open', 'select')
     followGuide()
     useApp.getState().startTour(id)
+    waitAfterFirstStop()
   },
 
   /** the body explorer: close an organ's card (the organ is no longer singled out) */
@@ -191,7 +179,21 @@ export const actions = {
     return true
   },
 
-  /** the week is set (dragged or typed): the first run ends at home ('arrive' is C's, at journey endings) */
+  /** "Set your week", whenever the user wants it (the pregnancy's home) */
+  openWeek() {
+    feedback('open', 'tap')
+    useApp.getState().setScrubWeek(null)
+    useApp.getState().setFlow(WEEK_STEP)
+  },
+
+  /** leave "set your week" without choosing; a week already dragged or typed stays */
+  closeWeek() {
+    feedback('close')
+    useApp.getState().setScrubWeek(null)
+    useApp.getState().setFlow(HOME)
+  },
+
+  /** the week is set (dragged or typed): back to the pregnancy's home ('arrive' is C's, at journey endings) */
   finishOnboarding() {
     feedback('open', 'success')
     useProfile.getState().completeOnboarding()

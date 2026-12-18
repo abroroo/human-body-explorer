@@ -278,3 +278,56 @@ Entries follow the format of `docs/DECISIONS.md`. Owner of every entry: A.
   covers digestion. C would need a body-only meal: `buildMealJourney(food, week, { to: 'blood' })`
   ending at the liver and the bloodstream, with no uterine stops, buildable in the explore flow.
 - Medical claims: none (the organ info is the explorer's existing content).
+
+## A-018 · The user's freedom: labels stay, every process is open, nothing moves on by itself
+- Date: 2026-12-18 · Owner: A · Status: accepted
+- Decision:
+  - **Labels.** Labels are on by default, as in the original explorer, and one switch hides them
+    (`useApp.labels`, `LabelsToggle`). The switch is in both homes and in the tour bar.
+    - Every pregnancy look now names what it shows (`withLabels` in presets.ts): its own targets
+      first, then the major organs of the systems it draws, then the uterus, placenta and baby.
+      While paused, Labels drops the pregnancy parts.
+    - Labels that do not fit the free height are not drawn over a panel. That is the only
+      decluttering; nothing hides labels wholesale.
+    - The body explorer keeps the original rule: every visible organ is labelled, and minor ones
+      only up close.
+    - During tours, Labels (the lead's) labels what each step names (`labels ?? focus`), as the
+      original did.
+  - **Text.** Every step shows its whole caption, playing or not; the glance is no longer used.
+    The legend and the magnification note stay.
+  - **Every process from home.** The body home lists the five system tours. In Pregnancy:
+    - The baby (by week, and the gate from week 12) and the plate (every food's journey) are on
+      the dock.
+    - "Your body" lists the body questions and all five system tours.
+    - The red flags stay one tap away.
+    - "Set your week" (or "Change your week") sits in the home's header, whenever the user wants
+      it. Its screen has a close button.
+  - **No forced first run.** Pregnancy opens its home at once and asks nothing; the plate screen
+    is gone.
+  - **Inside a tour.** The bar lists every stop by name, so any stop is one tap away, in any
+    order. A tour the user opens plays its first stop and waits; nothing moves on unless the user
+    pressed play (A-016's stop rule, applied at the start too).
+- Places that moved the user or the tour without being asked, and what happened to each:
+  - The end of the first-run journey moved to "drag to now" (`watchTourEnd`, `flowAfterTour`):
+    removed.
+  - Choosing Pregnancy forced plate → journey → week: removed.
+  - Opening a tour played on through every stop: now it waits after the first.
+  - Kept, because the user asked or safety needs them:
+    - Pausing week content ends a playing tour.
+    - Switching to Body ends a pregnancy tour.
+    - "Something feels wrong?" closes the question and opens the red flags.
+    - "Delete everything" returns to Body.
+    - Launch opens Pregnancy when the device holds pregnancy data, else Body.
+- Why: the owner found the app took too much freedom from the user.
+- State: no state added. Removed:
+  - the `{ kind: 'onboarding', step: 'plate' }` flow (no longer reached);
+  - the tour-end transition;
+  - the plate screen;
+  - the glance text kind.
+
+  The lead may drop `'plate'` from the `Flow` union. `step: 'week'` stays as "set your week".
+  - Boot now opens Pregnancy when `onboarded || mode !== null`, so a week dragged and then closed
+    is kept.
+  - Not done: resuming a tour where the user left it. `startTour` always restarts at stop 1, and
+    remembering the stop would be new state.
+- Medical claims: none.

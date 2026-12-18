@@ -2,7 +2,7 @@
 import 'fake-indexeddb/auto'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { EARLY_PLACENTA_WEEK, FOODS, QUESTIONS, SAFETY, weekContent } from '../../content'
+import { EARLY_PLACENTA_WEEK, QUESTIONS, SAFETY, weekContent } from '../../content'
 import { fx } from '../../core/fx'
 import { useApp } from '../../core/store'
 import { buildQuestionJourney, startMealJourney } from '../../journeys'
@@ -10,8 +10,8 @@ import { registerTour, unregisterTour } from '../../tours'
 import { tr, type Lang } from '../../core/types'
 import { useProfile } from '../../shared/profile'
 import { MAX_WORDS_PER_SCREEN, wordCount } from '../../shared/text'
-import { BODY_REGIONS, KEY_WEEKS, PLATE_FOODS } from '../../shared/types'
-import { actions, HOME, PLATE, WEEK_STEP } from '../flow'
+import { BODY_REGIONS, KEY_WEEKS } from '../../shared/types'
+import { actions, HOME, WEEK_STEP } from '../flow'
 import { APP_UI, fmt, REGION_NAME, t } from '../i18n'
 import { isAboutBaby, questionsFor } from '../regions'
 import { GATE_TOUR_ID, openPlacentaGate } from '../../gate'
@@ -20,7 +20,6 @@ import { JourneyBar } from '../ui/JourneyBar'
 import { WeekScrubber } from '../ui/WeekScrubber'
 import { BabyCard, BodyCard, SafetyCard } from './Cards'
 import { Home } from './Home'
-import { PlateScreen } from './PlateScreen'
 import { WeekScreen } from './WeekScreen'
 
 const LANGS: Lang[] = ['en', 'ru']
@@ -32,22 +31,12 @@ beforeEach(() => {
   app.exitTour()
   app.setScrubWeek(null)
   app.setToday('2026-12-17')
-  app.setFlow(PLATE)
+  app.setFlow(HOME)
   useProfile.getState().hydrate(null)
 })
 afterEach(cleanup)
 
-describe('the first run on screen', () => {
-  it('shows the plate foods as named buttons, in both languages', () => {
-    for (const lang of LANGS) {
-      act(() => useApp.getState().setLang(lang))
-      render(<PlateScreen />)
-      for (const id of PLATE_FOODS) expect(screen.getByRole('button', { name: new RegExp(t(FOODS[id].name, lang)) })).toBeTruthy()
-      expect(screen.getByRole('heading', { name: t(APP_UI.plateTitle, lang) })).toBeTruthy()
-      cleanup()
-    }
-  })
-
+describe('setting the week on screen', () => {
   it('drag to now: the slider moves by keyboard, and a set week asks to continue', () => {
     act(() => useApp.getState().setLang('en'))
     useApp.getState().setFlow(WEEK_STEP)
@@ -235,10 +224,10 @@ describe('the system back gesture', () => {
     const tour = { id: null, step: 0, playing: false, speed: 1, epoch: 0 }
     const selected = null
     expect(isOpen({ flow: HOME, tour, selected })).toBe(false)
-    expect(isOpen({ flow: PLATE, tour, selected })).toBe(false)
+    expect(isOpen({ flow: WEEK_STEP, tour, selected })).toBe(false)
     expect(isOpen({ flow: { kind: 'home', card: { kind: 'baby' } }, tour, selected })).toBe(true)
     expect(isOpen({ flow: { kind: 'settings' }, tour, selected })).toBe(true)
-    expect(isOpen({ flow: PLATE, tour: { ...tour, id: 'meal:eggs:w20' }, selected })).toBe(true)
+    expect(isOpen({ flow: WEEK_STEP, tour: { ...tour, id: 'meal:eggs:w20' }, selected })).toBe(true)
     // the body explorer: an organ's card is open while an organ is singled out
     expect(isOpen({ flow: { kind: 'explore' }, tour, selected })).toBe(false)
     expect(isOpen({ flow: { kind: 'explore' }, tour, selected: 'heart' })).toBe(true)

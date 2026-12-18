@@ -207,3 +207,47 @@
 .app-journey-text.is-glance {
   min-height: 0;
 }
+
+/* the whole process: every stop by name, any one a tap away, the current one in view */
+.app-journey-stops {
+  display: flex;
+  gap: var(--space-xs);
+  margin: var(--space-xs) calc(var(--space-lg) * -1) 0;
+  padding: 2px var(--space-lg);
+  list-style: none;
+  overflow-x: auto;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+}
+.app-journey-stops::-webkit-scrollbar {
+  display: none;
+}
+.app-journey-stops li {
+  flex: none;
+}
+.app-journey-stops button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 0 var(--space-sm);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: var(--type-caption-size);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.app-journey-stops button.past {
+  color: var(--color-text);
+}
+.app-journey-stops button.on {
+  background: var(--color-fill-strong);
+  border-color: transparent;
+  color: var(--color-text);
+}
+.app-journey-stops .app-num {
+  opacity: 0.6;
+}

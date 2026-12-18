@@ -5,6 +5,7 @@ import { useProfile } from '../../shared/profile'
 import { useSceneWeek } from '../../shared/selectors'
 import { FOOD_IDS, type BodyRegion, type WeekContent } from '../../shared/types'
 import { keyWeekFor } from '../../shared/week'
+import { TOURS } from '../../tours'
 import { completedWeeks, gateOffered, realSize, visibleRedFlags, type NewDots } from '../derive'
 import { actions, preloadGate, weekSeenKey } from '../flow'
 import { APP_UI, REGION_NAME, t } from '../i18n'
@@ -199,6 +200,22 @@ export function BodyCard({ region, dots }: { region: BodyRegion | null; dots: Ne
         <button className="app-btn app-btn--quiet app-safety-link" onClick={() => actions.openCard({ kind: 'safety' })}>
           {t(APP_UI.somethingWrong, lang)}
         </button>
+      )}
+      {/* every system's tour, as in the body explorer: any of them, in any order */}
+      {!region && (
+        <>
+          <p className="app-eyebrow">{t(APP_UI.howTheBodyWorks, lang)}</p>
+          <ul className="app-questions">
+            {TOURS.map((tour) => (
+              <li key={tour.id}>
+                <button className="app-question" onClick={() => actions.playTour(tour.id)}>
+                  <span className="app-body">{t(tour.title, lang)}</span>
+                  <Icon name="chevron" size={18} />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </>
       )}
     </Sheet>
   )

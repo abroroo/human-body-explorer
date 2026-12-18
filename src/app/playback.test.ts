@@ -2,7 +2,8 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { fx } from '../core/fx'
 import { useApp } from '../core/store'
 import { TOURS } from '../tours'
-import { DEFAULT_SPEED, holdAtStopEnd, isHeld, nextSpeed, pause, play, release, speedLabel, SPEEDS, stepTo } from './playback'
+import { buildMealJourney } from '../journeys'
+import { DEFAULT_SPEED, holdAtStopEnd, isHeld, nextSpeed, pause, play, release, speedLabel, SPEEDS, stepTo, stopEnd, waitAfterFirstStop } from './playback'
 
 const tour = TOURS[0]
 
@@ -65,5 +66,24 @@ describe('stop by stop', () => {
     stepTo(1)
     useApp.getState().setStep(3)
     expect(isHeld()).toBe(false)
+  })
+})
+
+describe('nothing moves on unless the user pressed play', () => {
+  it('a tour the user opens plays its first stop and waits at its end', () => {
+    useApp.getState().startTour(tour.id)
+    waitAfterFirstStop()
+    expect(isHeld()).toBe(true)
+    fx.clock.t = tour.steps[0].duration - 0.001
+    holdAtStopEnd(0.05)
+    expect(useApp.getState().tour).toMatchObject({ step: 0, playing: false })
+  })
+
+  it('a journey\'s stop ends where the next one starts; an explorer tour\'s stop is one step', () => {
+    const meal = buildMealJourney('salmon', 24)
+    const [a, b] = meal.stops
+    expect(stopEnd(meal, a.step)).toBe(b.step - 1)
+    expect(stopEnd(meal, meal.stops[meal.stops.length - 1].step)).toBe(meal.steps.length - 1)
+    expect(stopEnd(tour, 3)).toBe(3)
   })
 })

@@ -8,7 +8,8 @@ import { useProfile } from '../shared/profile'
 import { getSceneWeek } from '../shared/selectors'
 import { DEFAULT_WEEK, gestationalAge, parseIsoDate } from '../shared/week'
 import { TOURS } from '../tours'
-import { actions, BODY, bodyType, bootFlow, flowAfterTour, HOME, PLATE, watchTourEnd, WEEK_STEP } from './flow'
+import { actions, BODY, bodyType, bootFlow, HOME, WEEK_STEP } from './flow'
+import { isHeld } from './playback'
 
 const TODAY = '2026-12-17'
 
@@ -17,36 +18,36 @@ beforeEach(() => {
   app.exitTour()
   app.setScrubWeek(null)
   app.setToday(TODAY)
-  app.setFlow(PLATE)
+  app.setFlow(HOME)
   useProfile.getState().hydrate(null)
 })
 
 describe('pure transitions', () => {
-  it('boots into the body, or the pregnancy\'s home once its first run is done', () => {
+  it('boots into the body, or the pregnancy\'s home once it has been given something to keep', () => {
     expect(bootFlow({ explore: true, onboarded: true })).toEqual(BODY)
     expect(bootFlow({ explore: false, onboarded: false })).toEqual(BODY)
     expect(bootFlow({ explore: false, onboarded: true })).toEqual(HOME)
   })
 
-  it('leads from the first journey to "drag to now", and back to the same place elsewhere', () => {
-    expect(flowAfterTour(PLATE)).toEqual(WEEK_STEP)
-    const card = { kind: 'home', card: { kind: 'plate' } } as const
-    expect(flowAfterTour(card)).toBe(card)
-    expect(flowAfterTour(WEEK_STEP)).toBe(WEEK_STEP)
-    const settings = { kind: 'settings' } as const
-    expect(flowAfterTour(settings)).toBe(settings)
-  })
 })
 
-describe('the first run, end to end on the stores', () => {
-  it('plate -> journey -> drag to now -> home, with zero typing', () => {
-    const stop = watchTourEnd()
+describe('no forced first run: the pregnancy\'s home first, the week whenever the user wants', () => {
+  it('a meal opens at once, waits after its first stop, and closing it leaves the user where they were', () => {
     actions.pickFood('yogurt')
     expect(useApp.getState().tour.id).toBe(mealJourneyId('yogurt', DEFAULT_WEEK))
-    expect(useApp.getState().flow).toEqual(PLATE)
-
+    expect(isHeld()).toBe(true)
     actions.closeTour()
+    expect(useApp.getState().flow).toEqual(HOME)
+  })
+
+  it('"set your week" from home: drag to now -> home, with zero typing; or close it without choosing', () => {
+    actions.openWeek()
     expect(useApp.getState().flow).toEqual(WEEK_STEP)
+    actions.closeWeek()
+    expect(useApp.getState().flow).toEqual(HOME)
+    expect(useProfile.getState().dueDate).toBeNull()
+
+    actions.openWeek()
 
     // the drag scrubs live, the release sets the due date and ends the scrub
     useApp.getState().setScrubWeek(23.4)
@@ -61,7 +62,6 @@ describe('the first run, end to end on the stores', () => {
     actions.finishOnboarding()
     expect(useProfile.getState().onboarded).toBe(true)
     expect(useApp.getState().flow).toEqual(HOME)
-    stop()
   })
 
   it('accepts a plausible typed date and refuses others without changing anything', () => {
@@ -96,7 +96,6 @@ describe('home', () => {
   })
 
   it('plays journeys, questions and the gate on top of the open card, and returns to it', () => {
-    const stop = watchTourEnd()
     const card = { kind: 'home', card: { kind: 'body', region: 'chest' } } as const
     useApp.getState().setFlow(card)
     actions.askQuestion('heartburn')
@@ -109,7 +108,6 @@ describe('home', () => {
     expect(useApp.getState().tour.id).toBe(GATE_TOUR_ID)
     actions.closeTour()
     expect(useApp.getState().flow).toBe(card)
-    stop()
   })
 
   it('a journey or question with nothing to play (paused) changes nothing: no tour, no seen mark', () => {
@@ -172,24 +170,20 @@ describe('home', () => {
 describe('the body type', () => {
   it('is the flow: the body explorer, or anywhere in the pregnancy', () => {
     expect(bodyType(BODY)).toBe('body')
-    expect(bodyType(PLATE)).toBe('pregnancy')
+    expect(bodyType(WEEK_STEP)).toBe('pregnancy')
     expect(bodyType(HOME)).toBe('pregnancy')
     expect(bodyType({ kind: 'settings' })).toBe('pregnancy')
   })
 
-  it('leads from the body to the pregnancy\'s first run, or its home once that is done, and back', () => {
+  it('leads from the body straight to the pregnancy\'s home, asking nothing, and back', () => {
     useApp.getState().setFlow(BODY)
     useApp.getState().select('heart')
     actions.choosePregnancy()
-    expect(useApp.getState().flow).toEqual(PLATE)
+    expect(useApp.getState().flow).toEqual(HOME)
     expect(useApp.getState().selected).toBeNull()
+    expect(useProfile.getState()).toMatchObject({ mode: null, onboarded: false })
     actions.chooseBody()
     expect(useApp.getState().flow).toEqual(BODY)
-
-    useProfile.getState().setDueDate('2027-05-06', 'drag')
-    useProfile.getState().completeOnboarding()
-    actions.choosePregnancy()
-    expect(useApp.getState().flow).toEqual(HOME)
   })
 
   it('plays the body explorer\'s tours and closes an organ\'s card', () => {
