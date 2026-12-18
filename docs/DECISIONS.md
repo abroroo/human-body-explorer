@@ -361,3 +361,20 @@ first entry).
   (which touch wins, and the drag threshold); limits (zoom range, how far the user can pan away,
   keeping the body findable); reduced motion (no eased fly-back when returning to the guide).
 - Medical claims: none.
+
+## L-026 · Before the placenta takes over, the picture shows the forming placenta, not the villus
+- Date: 2026-12-18 · Owner: lead (decision); C (placenta stop), A (gate entry) · Status: default,
+  awaiting owner
+- Decision: before E's `EARLY_PLACENTA_WEEK` (12, in `src/content/lookup.ts`), a meal journey's
+  placenta stop frames the forming placenta and the sac (B's early structures), not the mature
+  placental villus close-up; and the placenta gate is offered only from that week on. The threshold
+  is E's constant, read as data, never a literal in C or A.
+- Why: accuracy. Before week 12 E's early captions say the placenta's blood supply is still being
+  set up; a mature villus with maternal blood flowing around it would contradict the sentence on the
+  same screen.
+- State added: none (derived from the scene week and E's constant).
+- Alternatives: show the mature villus at every week with the early caption (the picture would teach
+  what the caption denies); hide the placenta stop before week 12 (the meal would reach the baby
+  with no step in between).
+- Medical claims: when the placenta's maternal circulation is established (E's sourced early
+  captions).
