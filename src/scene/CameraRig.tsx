@@ -7,12 +7,9 @@ import {
   body,
   bodyClearance,
   cam,
-  cancelFlight,
   fitDistance,
   flyTo,
-  flyToOrgan,
   focusOn,
-  goHome,
   HOME,
   isFlying,
   portraitDistanceScale,
@@ -31,8 +28,9 @@ import { GATE_TOUR_ID } from '../gate'
 import { fetusBounds } from '../pregnancy/layout'
 import { getSceneMode, getSceneWeek } from '../shared/selectors'
 import { ORGAN_BY_ID } from '../systems/registry'
-import { activeStep, TOUR_BY_ID } from '../tours'
+import { activeStep } from '../tours'
 import type { CameraSpec } from '../tours/types'
+import { BODY_VIEW } from '../app/presets'
 import { activePreset } from './visual'
 
 const { ACTION } = CameraControlsImpl
@@ -66,11 +64,10 @@ export function applyCameraSpec(spec: CameraSpec, scale = 1): boolean {
 
 /**
  * The one camera. Precedence (docs/BUILD_PLAN.md 5.1): the active tour step's camera, else the
- * scene preset of the flow (Inside Nine), else the legacy explorer's rules (?explore=1 only).
- * Every flight is eased (core/camera.ts); the view centre stays in the part of the screen that
- * panels leave free.
+ * scene preset of the flow, else (the body explorer) the whole body. Every flight is eased
+ * (core/camera.ts); the view centre stays in the part of the screen that panels leave free.
  *
- * Inside Nine the guide is optional: one finger turns the body, a pinch or the wheel zooms, two
+ * The guide is optional, in the body explorer as in the pregnancy: one finger turns the body, a pinch or the wheel zooms, two
  * fingers (or the right button) pan a little, arrows and + / - do the same from the keyboard. The
  * first real movement makes the camera the user's (`useCameraControl`, 'free'): flights stop and
  * no step or preset moves it until the user follows the guide again or starts a journey or card.
@@ -79,13 +76,7 @@ export function applyCameraSpec(spec: CameraSpec, scale = 1): boolean {
  */
 export function CameraRig() {
   const ref = useRef<CameraControls>(null)
-  const explore = useApp((s) => s.flow.kind === 'explore')
   const selected = useApp((s) => s.selected)
-  const isolated = useApp((s) => s.isolated)
-  const tourId = useApp((s) => s.tour.id)
-  const step = useApp((s) => s.tour.step)
-  const epoch = useApp((s) => s.tour.epoch)
-  const ready = useApp((s) => s.ready)
   const size = useThree((s) => s.size)
 
   useEffect(() => {
@@ -93,11 +84,8 @@ export function CameraRig() {
     cam.controls = c
     if (c) {
       void c.setLookAt(HOME.position.x, HOME.position.y, HOME.position.z, HOME.target.x, HOME.target.y, HOME.target.z, false)
-      // the legacy explorer: grabbing the scene stops a flight at once
-      c.addEventListener('controlstart', onExploreGrab)
     }
     return () => {
-      c?.removeEventListener('controlstart', onExploreGrab)
       cam.controls = null
     }
   }, [])
@@ -116,23 +104,21 @@ export function CameraRig() {
     }
   }, [])
 
-  // Inside Nine: turn, zoom and pan a little; the gate's camera (D's) keeps its own rules: turn and
-  // pinch, no pan, and the guide never lets go of it
+  // turn, zoom and pan a little; the gate's camera (D's) keeps its own rules: turn and pinch, no
+  // pan, and the guide never lets go of it
   const gateOpen = useApp((s) => s.tour.id === GATE_TOUR_ID)
   useEffect(() => {
     const c = ref.current
     if (!c) return
-    const pan = explore || !gateOpen
-    c.mouseButtons.right = pan ? ACTION.TRUCK : ACTION.NONE
-    c.touches.two = pan ? ACTION.TOUCH_DOLLY_TRUCK : ACTION.TOUCH_DOLLY
-    c.touches.three = explore ? ACTION.TOUCH_TRUCK : ACTION.NONE
-  }, [explore, gateOpen])
+    c.mouseButtons.right = gateOpen ? ACTION.NONE : ACTION.TRUCK
+    c.touches.two = gateOpen ? ACTION.TOUCH_DOLLY : ACTION.TOUCH_DOLLY_TRUCK
+    c.touches.three = ACTION.NONE
+  }, [gateOpen])
 
-  // Inside Nine: a pointer that really moves on the scene (not a tap), the wheel, or the keyboard
+  // a pointer that really moves on the scene (not a tap), the wheel, or the keyboard
   // makes the camera the user's
   const dom = useThree((s) => s.gl.domElement)
   useEffect(() => {
-    if (explore) return
     let down: { id: number; x: number; y: number } | null = null
     const usable = () => !!ref.current?.enabled && useApp.getState().tour.id !== GATE_TOUR_ID
     const onDown = (e: PointerEvent) => {
@@ -179,13 +165,13 @@ export function CameraRig() {
       window.removeEventListener('pointercancel', onUp)
       window.removeEventListener('keydown', onKey)
     }
-  }, [explore, dom])
+  }, [dom])
 
   // a free camera keeps its target on the body; the guide's targets are its own
   const control = useCameraControl((s) => s.control)
   useEffect(() => {
     const c = ref.current
-    if (!c || explore) return
+    if (!c) return
     if (control === 'free' && body.box) {
       const box = body.box.clone()
       box.expandByScalar(body.radii.y * 2 * PAN_MARGIN)
@@ -194,48 +180,29 @@ export function CameraRig() {
       c.setBoundary()
       c.minDistance = MIN_DISTANCE
     }
-  }, [control, explore])
+  }, [control])
 
-  // explore mode: fly to the clicked organ
+  // an organ the user picks (a tap in the body explorer, or where a step lets it be picked) is a
+  // focus of their own: fly to it
   useEffect(() => {
-    if (!explore || !ready || tourId) return
-    if (selected) {
-      const def = ORGAN_BY_ID[selected]
-      flyToOrgan(selected, def?.view, isolated ? fitDistance(organSphere(selected)?.radius ?? 1, 0.7) : undefined)
-    }
-  }, [explore, selected, isolated, ready, tourId])
-
-  // Inside Nine: an organ a step lets the user pick is a tap to fly to it, like any other organ
-  useEffect(() => {
-    if (explore || !selected || useApp.getState().tour.id === GATE_TOUR_ID) return
+    if (!selected || useApp.getState().tour.id === GATE_TOUR_ID) return
     const sphere = organSphere(selected)
     if (sphere) focusOn(sphere.center, sphere.radius)
-  }, [explore, selected])
+  }, [selected])
 
-  // explore mode: tours set their camera per step, home otherwise
-  useEffect(() => {
-    if (!explore || !ready) return
-    if (!tourId) {
-      goHome()
-      return
-    }
-    const s = TOUR_BY_ID[tourId]?.steps[step]
-    if (s) applyCameraSpec(s.camera)
-  }, [explore, tourId, step, epoch, ready])
-
-  // Inside Nine: the step's camera, else the preset's; flown again when either changes, when a step
+  // the step's camera, else the preset's (the whole body in the explorer); flown again when either changes, when a step
   // restarts, or when the screen or its panels change the fit noticeably (not for every pixel a
   // sheet moves while it slides in)
   const applied = useRef<{ spec: CameraSpec | null; epoch: number; scale: number }>({ spec: null, epoch: -1, scale: 0 })
   useFrame(() => {
     const s = useApp.getState()
-    if (s.flow.kind === 'explore' || !s.ready) return
+    if (!s.ready) return
     if (useCameraControl.getState().control === 'free') {
       // the guide lets go; following it again flies to its view
       applied.current.spec = null
       return
     }
-    const spec = activeStep()?.camera ?? activePreset(s)?.camera ?? null
+    const spec = activeStep()?.camera ?? activePreset(s)?.camera ?? (s.flow.kind === 'explore' ? BODY_VIEW : null)
     const m = labelLayout.margins
     const scale = portraitDistanceScale(size.width, size.height, m.top + m.bottom)
     const a = applied.current
@@ -252,7 +219,7 @@ export function CameraRig() {
   const baby = useRef({ week: -1, center: new THREE.Vector3(), radius: 0 })
   useFrame(() => {
     const c = ref.current
-    if (!c || explore || !body.box || useCameraControl.getState().control !== 'free' || isFlying()) return
+    if (!c || !body.box || useCameraControl.getState().control !== 'free' || isFlying()) return
     const l = look.current
     c.getPosition(l.pos)
     c.getTarget(l.target)
@@ -261,7 +228,7 @@ export function CameraRig() {
     l.dir.normalize()
     let min = Math.max(body.radii.y * 2 * FREE_NEAR, bodyClearance(l.target, l.dir))
     // looking at the baby: stay outside the curled body too (B's bounds, read once per week)
-    if (getSceneMode() === 'pregnancy') {
+    if (useApp.getState().flow.kind !== 'explore' && getSceneMode() === 'pregnancy') {
       const b = baby.current
       const week = getSceneWeek()
       if (week !== b.week) {
@@ -314,16 +281,11 @@ export function CameraRig() {
       ref={ref}
       makeDefault
       minDistance={MIN_DISTANCE}
-      maxDistance={explore ? 22 : 30}
+      maxDistance={30}
       smoothTime={still ? 0.04 : 1 / DAMPING.camera}
       draggingSmoothTime={still ? 0.02 : 1 / DAMPING.follow}
-      // Inside Nine zooms toward the centre, so what is looked at stays in view
-      dollyToCursor={explore}
+      // zoom toward the centre, so what is looked at stays in view
+      dollyToCursor={false}
     />
   )
-}
-
-/** the legacy explorer: a grab stops a flight (Inside Nine waits for a real movement) */
-function onExploreGrab() {
-  if (useApp.getState().flow.kind === 'explore') cancelFlight()
 }

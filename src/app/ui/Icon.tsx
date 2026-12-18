@@ -12,6 +12,19 @@ const PATHS = {
     </>
   ),
   play: <path d="M8 5.5v13l10.5-6.5z" fill="currentColor" stroke="none" />,
+  /** one stop back, one stop on */
+  prev: (
+    <>
+      <path d="M7 6v12" />
+      <path d="M18 6.5v11L10 12z" fill="currentColor" stroke="none" />
+    </>
+  ),
+  next: (
+    <>
+      <path d="M17 6v12" />
+      <path d="M6 6.5v11l8-5.5z" fill="currentColor" stroke="none" />
+    </>
+  ),
   /** follow the guide: a view centred again */
   guide: (
     <>

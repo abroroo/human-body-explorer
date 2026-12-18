@@ -6,6 +6,7 @@ import { feedback } from '../../feedback'
 import { SUBSTANCE_INFO } from '../../shared/substances'
 import type { FoodId } from '../../shared/types'
 import { APP_UI, t } from '../i18n'
+import { BodyTypeSwitch } from './BodyTypeSwitch'
 import { stagger } from './Presence'
 import './common.css'
 
@@ -32,10 +33,9 @@ export function LangToggle() {
 
 /** The top of a first-run screen: the quiet wordmark and the language. */
 export function OnboardingTop() {
-  const lang = useApp((s) => s.lang)
   return (
     <header className="app-top app-scrim-top" data-avoid="top">
-      <p className="app-wordmark">{t(APP_UI.appName, lang)}</p>
+      <BodyTypeSwitch />
       <LangToggle />
     </header>
   )

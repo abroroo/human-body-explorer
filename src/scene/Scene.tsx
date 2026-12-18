@@ -1,8 +1,9 @@
-import { Canvas, type ThreeEvent } from '@react-three/fiber'
+import { Canvas, useFrame, type ThreeEvent } from '@react-three/fiber'
 import { Suspense } from 'react'
 import * as THREE from 'three'
 import { FrameMonitor } from '../app/FrameMonitor'
 import { HotspotProjector } from '../app/hotspots'
+import { holdAtStopEnd } from '../app/playback'
 import { organSphere } from '../core/anatomy'
 import { CAMERA_FOV, focusOn } from '../core/camera'
 import { useApp } from '../core/store'
@@ -34,13 +35,13 @@ function Lights() {
 const TAP_SLOP = 6
 
 /**
- * Inside Nine: a tap on a visible organ flies to it (the user's own focus; the camera becomes
- * theirs). Ghosted organs let the tap through to the next one. Not in the explorer, which selects,
- * nor in the gate, whose camera is D's.
+ * A tap on a visible organ flies to it (the user's own focus; the camera becomes theirs). Ghosted
+ * organs let the tap through to the next one. An organ that can be picked (the body explorer)
+ * selects itself first (Organs.tsx), and CameraRig flies to it. Not in the gate, whose camera is D's.
  */
 function focusTapped(e: ThreeEvent<MouseEvent>) {
   const s = useApp.getState()
-  if (s.flow.kind === 'explore' || s.tour.id === GATE_TOUR_ID || e.delta > TAP_SLOP) return
+  if (s.tour.id === GATE_TOUR_ID || e.delta > TAP_SLOP) return
   for (const hit of e.intersections) {
     const o = hit.object as THREE.Mesh
     const id = o.userData.organId as string | undefined
@@ -54,7 +55,13 @@ function focusTapped(e: ThreeEvent<MouseEvent>) {
   }
 }
 
-/** The one Canvas (Inside Nine and the legacy explorer). Low quality renders at DPR 1. */
+/** A stop the viewer stepped to waits at its end: checked before the engine advances (priority -1). */
+function StopHold() {
+  useFrame((_, dt) => holdAtStopEnd(dt), -1)
+  return null
+}
+
+/** The one Canvas (the body explorer and the pregnancy). Low quality renders at DPR 1. */
 export function Scene() {
   const select = useApp((s) => s.select)
   const quality = useApp((s) => s.quality)
@@ -81,6 +88,7 @@ export function Scene() {
         </group>
         <BodyHull />
         <PregnancyAnatomy />
+        <StopHold />
         <TourRuntime />
         <Labels />
       </Suspense>

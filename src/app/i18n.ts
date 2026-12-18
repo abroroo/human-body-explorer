@@ -35,6 +35,16 @@ export const APP_UI = {
   whatCrosses: { en: 'What crosses the placenta?', ru: 'Что проходит через плаценту?' },
   closeJourney: { en: 'Close the journey', ru: 'Закрыть путь' },
   followGuide: { en: 'Follow the guide', ru: 'Следовать за гидом' },
+  playback: { en: 'Playback', ru: 'Воспроизведение' },
+  bodyType: { en: 'Body type', ru: 'Тип тела' },
+  typeBody: { en: 'Body', ru: 'Тело' },
+  typePregnancy: { en: 'Pregnancy', ru: 'Беременность' },
+  howItWorks: { en: 'Watch how it works', ru: 'Посмотрите, как это работает' },
+  tapAnOrgan: { en: 'Turn the body, or tap any organ to learn about it.', ru: 'Поворачивайте тело или нажмите на любой орган, чтобы узнать о нём.' },
+  showAlone: { en: 'Show it alone', ru: 'Показать отдельно' },
+  prevStop: { en: 'Previous stop', ru: 'Предыдущая остановка' },
+  nextStop: { en: 'Next stop', ru: 'Следующая остановка' },
+  speedIs: { en: 'Speed {s}, change', ru: 'Скорость {s}, изменить' },
   notToScale: { en: 'not to scale', ru: 'не в масштабе' },
 
   // first run: drag to now

@@ -5,6 +5,7 @@ import { newDots, weekHeader, type NewDots, type WeekHeader } from '../derive'
 import { actions } from '../flow'
 import { APP_UI, t, TRIMESTER } from '../i18n'
 import { regionsWithQuestions } from '../regions'
+import { BodyTypeSwitch } from '../ui/BodyTypeSwitch'
 import { Hotspots } from '../ui/Hotspots'
 import { Icon, type IconName } from '../ui/Icon'
 import { Presence, stagger } from '../ui/Presence'
@@ -69,7 +70,9 @@ function PausedHome({ card }: { card: HomeCard }) {
   return (
     <div className="app-home app-home--paused">
       <header className="app-top app-home-top app-scrim-top" data-avoid="top">
-        <p className="app-wordmark app-wordmark--rest">{t(APP_UI.appName, lang)}</p>
+        <div className="app-home-typerow">
+          <BodyTypeSwitch />
+        </div>
         <button className="app-icon-btn" onClick={actions.openSettings} aria-label={t(APP_UI.settings, lang)}>
           <Icon name="settings" />
         </button>
@@ -99,6 +102,9 @@ function HomeTop({ header }: { header: WeekHeader }) {
   const lang = useApp((s) => s.lang)
   return (
     <header className="app-top app-home-top app-scrim-top" data-avoid="top">
+      <div className="app-home-typerow">
+        <BodyTypeSwitch />
+      </div>
       <div className="app-home-week">
         {header.kind !== 'paused' && (
           <>

@@ -3,12 +3,14 @@ import { JOURNEY_STOPS } from '../../content'
 import { fx } from '../../core/fx'
 import { useApp } from '../../core/store'
 import type { L10n } from '../../core/types'
-import type { Flow, Journey } from '../../shared/types'
+import { isJourney, type Flow, type Journey } from '../../shared/types'
 import { isTourDone } from '../../tours'
+import type { Tour } from '../../tours/types'
 import { actions, preloadGate } from '../flow'
 import { APP_UI, t } from '../i18n'
 import { gateOffered } from '../derive'
 import { journeyText, stepMagnification } from '../journeyText'
+import { cycleSpeed, isHeld, pause, play, release, speedLabel, stepTo } from '../playback'
 import { Icon } from './Icon'
 import './journey.css'
 
@@ -23,6 +25,9 @@ export function journeyMarkers(j: Journey): Marker[] {
   return j.steps.map((s, i) => ({ step: i, title: s.title }))
 }
 
+/** Stop markers of any tour: a journey's stops, else each step of a body explorer tour. */
+export const tourMarkers = (t: Tour): Marker[] => (isJourney(t) ? journeyMarkers(t) : t.steps.map((s, i) => ({ step: i, title: s.title })))
+
 /** Index of the marker a step belongs to. */
 export const markerAt = (markers: Marker[], step: number) => {
   let m = 0
@@ -33,16 +38,21 @@ export const markerAt = (markers: Marker[], step: number) => {
 }
 
 /**
- * The bar of a meal journey or a body question: where we are (stop markers, tap or drag to jump),
- * the one sentence of this step, pause, close. When the journey has played to the end it offers
- * what comes next. The caption is a live region, so the journey reads aloud step by step.
+ * The bar of every tour (a body explorer tour, a meal journey, a body question): where we are (stop
+ * markers, tap or drag to go to any stop), the sentence of this step, and the viewer's controls,
+ * always there: back, play or pause, next, the speed. A stop the viewer goes to plays once and
+ * waits at its end (playback.ts). When the tour has played to the end it offers what comes next.
+ * The caption is a live region, so the tour reads aloud step by step.
  */
-export function JourneyBar({ journey, flow }: { journey: Journey; flow: Flow }) {
+export function JourneyBar({ tour: journey, flow }: { tour: Tour; flow: Flow }) {
   const lang = useApp((s) => s.lang)
   const stepIndex = useApp((s) => s.tour.step)
   const playing = useApp((s) => s.tour.playing)
+  const speed = useApp((s) => s.tour.speed)
+  useApp((s) => s.tour.epoch) // a new step or stop re-renders (what is held is read from it)
   const step = journey.steps[stepIndex] ?? journey.steps[0]
-  const markers = useMemo(() => journeyMarkers(journey), [journey])
+  const meal = isJourney(journey) && journey.kind === 'meal' ? journey : null
+  const markers = useMemo(() => tourMarkers(journey), [journey])
   const current = markerAt(markers, stepIndex)
   const done = isTourDone()
   const firstRun = flow.kind === 'onboarding'
@@ -69,11 +79,11 @@ export function JourneyBar({ journey, flow }: { journey: Journey; flow: Flow }) 
     return () => cancelAnimationFrame(raf)
   }, [journey, markers])
 
+  /** go to stop `i`, play it once and wait at its end */
   const goTo = (i: number) => {
-    const m = markers[Math.max(0, Math.min(markers.length - 1, i))]
-    const app = useApp.getState()
-    if (m.step !== app.tour.step) app.setStep(m.step)
-    if (!app.tour.playing) app.setPlaying(true)
+    const k = Math.max(0, Math.min(markers.length - 1, i))
+    const last = k + 1 < markers.length ? markers[k + 1].step - 1 : journey.steps.length - 1
+    stepTo(markers[k].step, last)
   }
 
   const markerFromX = (x: number) => {
@@ -81,34 +91,36 @@ export function JourneyBar({ journey, flow }: { journey: Journey; flow: Flow }) 
     return Math.floor(((x - r.left) / Math.max(1, r.width)) * markers.length)
   }
 
-  const togglePlay = () => {
-    const app = useApp.getState()
-    if (isTourDone()) app.startTour(journey.id)
-    else app.setPlaying(!app.tour.playing)
+  const replay = () => {
+    release()
+    useApp.getState().startTour(journey.id)
   }
-  const replay = () => useApp.getState().startTour(journey.id)
+  const togglePlay = () => {
+    if (isTourDone()) replay()
+    else if (useApp.getState().tour.playing) pause()
+    else play()
+  }
 
-  // keyboard: space plays and pauses, arrows move between stops (Escape closes: the shell)
+  // keyboard: space plays and pauses (arrows turn the body; on the focused track they move between
+  // stops; Escape closes: the shell)
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement | null
-      if (el && (el.tagName === 'INPUT' || el.getAttribute('role') === 'slider')) return
-      if (e.key === ' ') {
-        e.preventDefault()
-        togglePlay()
-      }
-      if (e.key === 'ArrowRight') goTo(markerAt(markers, useApp.getState().tour.step) + 1)
-      if (e.key === 'ArrowLeft') goTo(markerAt(markers, useApp.getState().tour.step) - 1)
+      if (e.key !== ' ' || e.defaultPrevented) return
+      if (el && (el.tagName === 'INPUT' || el.tagName === 'BUTTON' || el.getAttribute('role') === 'slider')) return
+      e.preventDefault()
+      togglePlay()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   })
 
-  // a held step (the ending, when to call) offers what comes next at once; so does the end
-  const text = journeyText(journey, stepIndex, playing)
+  // a held step (the ending, when to call) offers what comes next at once; so does the end. A stop
+  // the viewer went to shows its whole caption while it plays.
+  const text = journeyText(journey, stepIndex, playing && !isHeld())
   const settled = done || text.kind === 'held'
   // the end of a meal at home offers the gate: start loading it
-  const offersGate = settled && !firstRun && journey.kind === 'meal' && gateOffered(journey.week)
+  const offersGate = settled && !firstRun && !!meal && gateOffered(meal.week)
   useEffect(() => {
     if (offersGate) preloadGate()
   }, [offersGate])
@@ -127,12 +139,8 @@ export function JourneyBar({ journey, flow }: { journey: Journey; flow: Flow }) 
       <header className="app-journey-head">
         <p className="app-eyebrow">
           {t(journey.title, lang)} <span className="app-num">· {position}</span>
+          {step.clock && <span className="app-num"> · {t(step.clock, lang)}</span>}
         </p>
-        {!settled && (
-          <button className="app-icon-btn app-journey-play" onClick={togglePlay} aria-label={t(playing ? APP_UI.pause : APP_UI.play, lang)}>
-            <Icon name={playing ? 'pause' : 'play'} />
-          </button>
-        )}
         <button className="app-icon-btn app-journey-close" onClick={actions.closeTour} aria-label={t(APP_UI.closeJourney, lang)}>
           <Icon name="close" />
         </button>
@@ -206,11 +214,27 @@ export function JourneyBar({ journey, flow }: { journey: Journey; flow: Flow }) 
         </ul>
       )}
 
+      <div className="app-journey-controls" role="group" aria-label={t(APP_UI.playback, lang)}>
+        <button className="app-icon-btn" onClick={() => goTo(current - 1)} disabled={current === 0} aria-label={t(APP_UI.prevStop, lang)}>
+          <Icon name="prev" />
+        </button>
+        <button
+          className="app-icon-btn app-journey-play"
+          onClick={togglePlay}
+          aria-label={t(done ? APP_UI.replay : playing ? APP_UI.pause : APP_UI.play, lang)}
+        >
+          <Icon name={done ? 'replay' : playing ? 'pause' : 'play'} />
+        </button>
+        <button className="app-icon-btn" onClick={() => goTo(current + 1)} disabled={current === markers.length - 1} aria-label={t(APP_UI.nextStop, lang)}>
+          <Icon name="next" />
+        </button>
+        <button className="app-btn app-journey-speed app-num" onClick={cycleSpeed} aria-label={t(APP_UI.speedIs, lang, { s: speedLabel(speed) })}>
+          {speedLabel(speed)}
+        </button>
+      </div>
+
       {settled && (
         <div className="app-journey-actions app-enter">
-          <button className="app-icon-btn app-journey-replay" onClick={replay} aria-label={t(APP_UI.replay, lang)} title={t(APP_UI.replay, lang)}>
-            <Icon name="replay" />
-          </button>
           {firstRun ? (
             <button className="app-btn app-btn--primary app-journey-next" onClick={actions.closeTour}>
               {t(APP_UI.nextYourWeek, lang)}

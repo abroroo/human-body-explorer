@@ -1,4 +1,6 @@
+import { useEffect, useRef } from 'react'
 import { useCameraControl } from '../../core/camera'
+import { labelLayout } from '../../core/labels'
 import { useApp } from '../../core/store'
 import { GATE_TOUR_ID } from '../../gate'
 import { actions } from '../flow'
@@ -7,16 +9,36 @@ import { Icon } from './Icon'
 import { Presence } from './Presence'
 
 /**
- * A quiet way back to the guide's view, shown only while the camera is the user's ('free'). The
- * gate's camera is D's, so not there.
+ * A quiet way back to the guide's view, shown only while the camera is the user's ('free'), just
+ * under whatever covers the top of the screen. The gate's camera is D's, so not there.
  */
 export function FollowGuide() {
   const free = useCameraControl((s) => s.control === 'free')
   const gate = useApp((s) => s.tour.id === GATE_TOUR_ID)
   const lang = useApp((s) => s.lang)
+  const ref = useRef<HTMLButtonElement>(null)
+  const show = free && !gate
+
+  // the top panels differ per screen (one row or two): sit below them, as measured for the labels
+  useEffect(() => {
+    if (!show) return
+    let raf = 0
+    let last = -1
+    const tick = () => {
+      const top = Math.round(labelLayout.margins.top)
+      if (ref.current && top !== last) {
+        last = top
+        ref.current.style.top = `${top + 8}px`
+      }
+      raf = requestAnimationFrame(tick)
+    }
+    raf = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(raf)
+  }, [show])
+
   return (
-    <Presence show={free && !gate}>
-      <button className="app-guide" onClick={actions.followGuide}>
+    <Presence show={show}>
+      <button ref={ref} className="app-guide" onClick={actions.followGuide}>
         <Icon name="guide" size={18} />
         <span>{t(APP_UI.followGuide, lang)}</span>
       </button>
