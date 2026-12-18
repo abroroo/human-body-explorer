@@ -52,7 +52,9 @@ export function watchTourEnd(): () => void {
 }
 
 /** Starts loading the placenta gate's close-up before the user asks for it (workstream D). */
-export const preloadGate = () => preloadPlacentaGate()
+export const preloadGate = () => {
+  void preloadPlacentaGate()
+}
 
 const todayDate = () => parseIsoDate(useApp.getState().today) ?? new Date()
 
@@ -73,8 +75,10 @@ export const actions = {
   },
 
   openGate() {
+    // the gate may decline (week content paused): then the tap does nothing at all
+    const result: unknown = openPlacentaGate()
+    if (result && typeof result === 'object' && (result as { opened?: boolean }).opened === false) return
     feedback('open', 'select')
-    openPlacentaGate()
   },
 
   closeTour() {

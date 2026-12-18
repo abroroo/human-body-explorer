@@ -3,7 +3,7 @@
  * function of the profile, `today`, the scene week and the content tables. The week drag's detents
  * are the feel workstream's (src/design/detents.ts).
  */
-import { QUESTIONS } from '../content'
+import { EARLY_PLACENTA_WEEK, QUESTIONS } from '../content'
 import type { Lang } from '../core/types'
 import { userAge } from '../shared/selectors'
 import { QUESTION_IDS, type PregnancyMode, type QuestionId } from '../shared/types'
@@ -142,3 +142,11 @@ export const RED_FLAGS_HIDDEN_WHEN_PAUSED: readonly string[] = []
 export function visibleRedFlags<T extends { id: string }>(flags: readonly T[], paused: boolean, hidden: readonly string[] = RED_FLAGS_HIDDEN_WHEN_PAUSED): T[] {
   return paused ? flags.filter((f) => !hidden.includes(f.id)) : [...flags]
 }
+
+// --- the placenta gate ----------------------------------------------------------------------------
+
+/**
+ * Whether the placenta gate is offered at a week: from the content's EARLY_PLACENTA_WEEK on. Before
+ * it, the content says the placenta is still forming, and a mature villus would contradict it.
+ */
+export const gateOffered = (week: number) => week >= EARLY_PLACENTA_WEEK

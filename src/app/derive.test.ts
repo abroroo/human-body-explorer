@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { EARLY_PLACENTA_WEEK } from '../content'
 import { emptyProfile } from '../shared/profile'
 import { dueDateFromWeek, parseIsoDate } from '../shared/week'
 import {
@@ -6,6 +7,7 @@ import {
   CSS_PX_PER_CM,
   dateOrder,
   formatDate,
+  gateOffered,
   newDots,
   parseTypedDate,
   realSize,
@@ -96,5 +98,13 @@ describe('red flags while paused', () => {
   it('hides only what the one rule lists, and only while paused', () => {
     expect(visibleRedFlags(flags, true, ['reducedMovements'])).toEqual([{ id: 'bleeding' }])
     expect(visibleRedFlags(flags, false, ['reducedMovements'])).toEqual(flags)
+  })
+})
+
+describe('the placenta gate by week', () => {
+  it('is offered from the week the content says the placenta has taken over', () => {
+    expect(gateOffered(EARLY_PLACENTA_WEEK)).toBe(true)
+    expect(gateOffered(EARLY_PLACENTA_WEEK - 0.5)).toBe(false)
+    expect(gateOffered(40)).toBe(true)
   })
 })

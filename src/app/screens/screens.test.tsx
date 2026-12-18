@@ -2,7 +2,7 @@
 import 'fake-indexeddb/auto'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { FOODS, QUESTIONS, SAFETY, weekContent } from '../../content'
+import { EARLY_PLACENTA_WEEK, FOODS, QUESTIONS, SAFETY, weekContent } from '../../content'
 import { fx } from '../../core/fx'
 import { useApp } from '../../core/store'
 import { buildQuestionJourney, startMealJourney } from '../../journeys'
@@ -18,7 +18,7 @@ import { GATE_TOUR_ID, openPlacentaGate } from '../../gate'
 import { closeTop, isOpen, startSystemBack } from '../systemBack'
 import { JourneyBar } from '../ui/JourneyBar'
 import { WeekScrubber } from '../ui/WeekScrubber'
-import { BodyCard, SafetyCard } from './Cards'
+import { BabyCard, BodyCard, SafetyCard } from './Cards'
 import { Home } from './Home'
 import { PlateScreen } from './PlateScreen'
 import { WeekScreen } from './WeekScreen'
@@ -122,6 +122,17 @@ describe('home', () => {
     expect(useApp.getState().flow).toEqual({ kind: 'home', card: { kind: 'safety' } })
     expect(useApp.getState().tour.id).toBeNull()
     unregisterTour(q.id)
+  })
+
+  it('offers the placenta gate from the week the placenta has taken over, not before', () => {
+    useApp.getState().setScrubWeek(EARLY_PLACENTA_WEEK - 2)
+    const early = render(<BabyCard />)
+    expect(screen.queryByRole('button', { name: new RegExp(plain(t(APP_UI.whatCrosses, 'en')).replace('?', '')) })).toBeNull()
+    early.unmount()
+    useApp.getState().setScrubWeek(EARLY_PLACENTA_WEEK + 8)
+    render(<BabyCard />)
+    expect(screen.getByRole('button', { name: new RegExp(plain(t(APP_UI.whatCrosses, 'en')).replace('?', '')) })).toBeTruthy()
+    useApp.getState().setScrubWeek(null)
   })
 
   it('red flags show the urgent message and every flag, never a scene', () => {

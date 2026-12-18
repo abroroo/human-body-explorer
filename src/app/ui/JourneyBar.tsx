@@ -7,6 +7,7 @@ import type { Flow, Journey } from '../../shared/types'
 import { isTourDone } from '../../tours'
 import { actions, preloadGate } from '../flow'
 import { APP_UI, t } from '../i18n'
+import { gateOffered } from '../derive'
 import { journeyText, stepMagnification } from '../journeyText'
 import { Icon } from './Icon'
 import './journey.css'
@@ -107,7 +108,7 @@ export function JourneyBar({ journey, flow }: { journey: Journey; flow: Flow }) 
   const text = journeyText(journey, stepIndex, playing)
   const settled = done || text.kind === 'held'
   // the end of a meal at home offers the gate: start loading it
-  const offersGate = settled && !firstRun && journey.kind === 'meal'
+  const offersGate = settled && !firstRun && journey.kind === 'meal' && gateOffered(journey.week)
   useEffect(() => {
     if (offersGate) preloadGate()
   }, [offersGate])
@@ -214,7 +215,7 @@ export function JourneyBar({ journey, flow }: { journey: Journey; flow: Flow }) 
             <button className="app-btn app-btn--primary app-journey-next" onClick={actions.closeTour}>
               {t(APP_UI.nextYourWeek, lang)}
             </button>
-          ) : journey.kind === 'meal' ? (
+          ) : offersGate ? (
             <button className="app-btn app-btn--primary app-journey-next" onClick={actions.openGate}>
               {t(APP_UI.whatCrosses, lang)}
             </button>
