@@ -1,5 +1,6 @@
 import './ui/base.css'
-import { lazy, Suspense, type ComponentType } from 'react'
+import { lazy, Suspense, useEffect, useState, type ComponentType } from 'react'
+import { isFlying } from '../core/camera'
 import { useApp } from '../core/store'
 import { GATE_TOUR_ID } from '../gate'
 import { PlacentaGateOverlay } from '../gate/PlacentaGateOverlay'
@@ -53,6 +54,7 @@ function InsideNine() {
   const quality = useApp((s) => s.quality)
   const view = useAppView()
   const gate = view.kind === 'journey' && view.journey.id === GATE_TOUR_ID
+  const gateInPlace = useInPlace(gate)
   return (
     <div className="app-shell" data-quality={quality}>
       {hasWebGL && <Scene />}
@@ -69,9 +71,37 @@ function InsideNine() {
       </div>
       {/* the placenta gate (workstream D) draws its own title, tray, caption, legend and close
           button, outside the shell's layer so none of the shell's rules reach into it */}
-      {hydrated && gate && <PlacentaGateOverlay />}
+      {hydrated && gate && gateInPlace && <PlacentaGateOverlay />}
     </div>
   )
+}
+
+/**
+ * True once the camera has arrived after `on` turned true: the gate's tray and caption come with
+ * the villus, not before it (the flight to the close-up takes about a second). Transient UI.
+ */
+function useInPlace(on: boolean): boolean {
+  const [inPlace, setInPlace] = useState(false)
+  useEffect(() => {
+    if (!on) {
+      setInPlace(false)
+      return
+    }
+    let raf = 0
+    let frames = 0
+    let flew = false
+    const tick = () => {
+      // the flight starts a frame or two after the tour; in place once it has ended (or, if the
+      // camera had nowhere to go, after half a second)
+      frames++
+      flew ||= isFlying()
+      if ((flew && !isFlying()) || (!flew && frames > 30)) setInPlace(true)
+      else raf = requestAnimationFrame(tick)
+    }
+    raf = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(raf)
+  }, [on])
+  return on && inPlace
 }
 
 function Screens({ view }: { view: AppView }) {
