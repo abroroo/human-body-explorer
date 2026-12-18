@@ -368,3 +368,11 @@
   white-space: nowrap;
   z-index: var(--layer-toast);
 }
+
+/* the labels switch (LabelsToggle): quieter when labels are off */
+.app-labels-toggle[aria-pressed='false'] {
+  color: var(--color-text-muted);
+}
+.app-labels-toggle[aria-pressed='false'] svg {
+  opacity: 0.55;
+}

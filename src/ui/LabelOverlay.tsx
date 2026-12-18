@@ -16,9 +16,8 @@ function nearestEdge(r: DOMRect, W: number, H: number) {
 }
 
 /**
- * Keeps labels (and, through CameraRig, the view centre) out of the panels on screen. The legacy
- * explorer's panels are found by class; Inside Nine's panels carry `data-avoid`, either with the
- * edge they cover (`top | bottom | left | right`) or empty to let their position decide (a sheet
+ * Keeps labels (and, through CameraRig, the view centre) out of the panels on screen. Panels carry
+ * `data-avoid`, either with the edge they cover (`top | bottom | left | right`) or empty to let their position decide (a sheet
  * at the bottom of a phone is a side panel on a desktop). Hidden or empty panels are ignored.
  */
 function measurePanels() {
@@ -31,9 +30,6 @@ function measurePanels() {
     else if (edge === 'top') top = Math.max(top, r.bottom)
     else if (edge === 'bottom') bottom = Math.max(bottom, H - r.top)
   }
-  add('left', document.querySelector('.sidebar')?.getBoundingClientRect())
-  add('right', document.querySelector('.info-panel')?.getBoundingClientRect())
-  add('bottom', document.querySelector('.tour-bar')?.getBoundingClientRect())
   for (const el of document.querySelectorAll<HTMLElement>('[data-avoid]')) {
     const r = el.getBoundingClientRect()
     add(el.dataset.avoid || nearestEdge(r, W, H), r)
@@ -75,6 +71,14 @@ export function LabelOverlay() {
         }
         const w = labelLayout.widths.get(id) ?? box.offsetWidth
         const h = labelLayout.height
+        // more labels than the free height holds: the ones pushed past it are not drawn over a panel
+        const m = labelLayout.margins
+        if (p.y - h / 2 < m.top - 1 || p.y + h / 2 > window.innerHeight - m.bottom + 1) {
+          box.style.opacity = '0'
+          path.style.opacity = '0'
+          dot.style.opacity = '0'
+          continue
+        }
         box.style.opacity = '1'
         box.style.transform = `translate(${p.x.toFixed(1)}px, ${(p.y - h / 2).toFixed(1)}px)`
         const ex = p.side === 'l' ? p.x + w : p.x

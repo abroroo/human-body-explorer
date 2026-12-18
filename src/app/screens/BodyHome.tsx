@@ -7,6 +7,7 @@ import { actions } from '../flow'
 import { APP_UI, t } from '../i18n'
 import { BodyTypeSwitch } from '../ui/BodyTypeSwitch'
 import { LangToggle } from '../ui/Common'
+import { LabelsToggle } from '../ui/LabelsToggle'
 import { Presence, stagger } from '../ui/Presence'
 import { Sheet } from '../ui/Sheet'
 import './body.css'
@@ -23,7 +24,10 @@ export function BodyHome() {
     <div className="app-home app-bodyhome">
       <header className="app-top app-scrim-top" data-avoid="top">
         <BodyTypeSwitch />
-        <LangToggle />
+        <div className="app-home-tools">
+          <LabelsToggle />
+          <LangToggle />
+        </div>
       </header>
       <Presence show={!organ}>
         <Systems />

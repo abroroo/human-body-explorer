@@ -73,8 +73,19 @@ describe('scene presets', () => {
       const p = scenePreset({ kind: 'home', card: { kind: 'body', region } }, 20)!
       const targets = questionsFor(region, false).flatMap((q) => q.beats.flatMap((b) => b.targets))
       expect(new Set(p.focus)).toEqual(new Set(targets))
-      expect(p.labels).toEqual(p.focus)
+      // its targets come first, then everything else it shows keeps its name too
+      expect(p.labels!.slice(0, p.focus!.length)).toEqual(p.focus)
+      expect(p.labels).toContain('heart')
     }
+  })
+
+  it('every look names the organs and parts it shows, never only a few', () => {
+    const home = scenePreset({ kind: 'home', card: { kind: 'none' } }, 24)!
+    expect(home.labels).toEqual(expect.arrayContaining(['heart', 'stomach', 'liver', 'uterus', 'placenta', 'fetus']))
+    // a look limited to some systems names only what it draws
+    const meal = scenePreset({ kind: 'home', card: { kind: 'plate' } }, 24)!
+    expect(meal.labels).toContain('stomach')
+    expect(meal.labels).not.toContain('heart')
   })
 })
 

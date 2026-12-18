@@ -133,6 +133,13 @@
   background: var(--color-fill-strong);
   color: var(--color-text);
 }
+/* the labels switch and settings (or language), side by side at the top right */
+.app-home-tools {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+}
+
 /* on the pregnancy's home it sits on a row of its own above the week */
 .app-home-top {
   flex-wrap: wrap;

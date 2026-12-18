@@ -12,6 +12,15 @@ const PATHS = {
     </>
   ),
   play: <path d="M8 5.5v13l10.5-6.5z" fill="currentColor" stroke="none" />,
+  /** labels on the body: a tag on a leader line */
+  labels: (
+    <>
+      <rect x="3.5" y="3.5" width="17" height="9" rx="2" />
+      <path d="M7.5 8h9" />
+      <path d="M12 12.5v5" />
+      <circle cx="12" cy="19.5" r="1.6" fill="currentColor" stroke="none" />
+    </>
+  ),
   /** one stop back, one stop on */
   prev: (
     <>
