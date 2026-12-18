@@ -60,6 +60,11 @@
   -webkit-user-select: text;
   user-select: text;
 }
+.app-sheet-actions {
+  flex: none;
+  padding: var(--space-md) var(--space-xl) var(--space-xl);
+  border-top: 1px solid var(--color-line);
+}
 .app-sheet-body::-webkit-scrollbar {
   display: none;
 }
@@ -80,11 +85,12 @@
   .app-sheet,
   .app-sheet.is-tall {
     left: auto;
-    top: var(--space-lg);
+    /* a side panel under the header that hugs its content, up to the screen's height */
+    top: calc(var(--touch-min) + var(--space-lg) * 2);
     right: var(--space-lg);
-    bottom: var(--space-lg);
+    bottom: auto;
     width: 400px;
-    max-height: none;
+    max-height: calc(100vh - var(--touch-min) - var(--space-lg) * 3);
     justify-content: flex-start;
   }
   .app-sheet-grab {

@@ -23,12 +23,16 @@ export function FollowGuide() {
   useEffect(() => {
     if (!show) return
     let raf = 0
-    let last = -1
+    let last = ''
     const tick = () => {
+      // below the top panels, and left of a side sheet (a card on a desktop)
       const top = Math.round(labelLayout.margins.top)
-      if (ref.current && top !== last) {
-        last = top
+      const right = Math.round(labelLayout.margins.right)
+      const key = `${top},${right}`
+      if (ref.current && key !== last) {
+        last = key
         ref.current.style.top = `${top + 8}px`
+        ref.current.style.right = `${right}px`
       }
       raf = requestAnimationFrame(tick)
     }

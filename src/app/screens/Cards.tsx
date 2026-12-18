@@ -36,7 +36,20 @@ export function BabyCard() {
 
   const eyebrow = t(mode === 'pregnant' ? APP_UI.babyEyebrow : APP_UI.babyEyebrowGuest, lang, { n: completedWeeks(week) })
   return (
-    <Sheet label={eyebrow} onClose={actions.closeCard}>
+    <Sheet
+      label={eyebrow}
+      onClose={actions.closeCard}
+      actions={
+        // the gate shows a mature villus: offered once the content says the placenta has taken
+        // over; its button stays in view while the card rests low
+        offered && (
+          <button className="app-btn app-btn--wide" onClick={actions.openGate}>
+            {t(APP_UI.whatCrosses, lang)}
+            <Icon name="chevron" size={18} />
+          </button>
+        )
+      }
+    >
       <p className="app-eyebrow">{eyebrow}</p>
       {content && (
         <h2 className="app-lead app-baby-fact" tabIndex={-1} data-autofocus>
@@ -44,13 +57,6 @@ export function BabyCard() {
         </h2>
       )}
       {content && <BabySize size={content.size} />}
-      {/* the gate shows a mature villus: offered once the content says the placenta has taken over */}
-      {gateOffered(week) && (
-        <button className="app-btn app-btn--wide app-enter" style={stagger(2)} onClick={actions.openGate}>
-          {t(APP_UI.whatCrosses, lang)}
-          <Icon name="chevron" size={18} />
-        </button>
-      )}
     </Sheet>
   )
 }

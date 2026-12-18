@@ -11,7 +11,20 @@ import './sheet.css'
  * swipe on its handle raises it, a swipe down lowers it again or closes it. The scene stays visible above it, and the camera keeps the subject in the free part
  * of the screen (`data-avoid`). Its title takes focus when it opens, for screen readers.
  */
-export function Sheet({ label, onClose, children, className = '' }: { label: string; onClose: () => void; children: ReactNode; className?: string }) {
+export function Sheet({
+  label,
+  onClose,
+  children,
+  actions,
+  className = '',
+}: {
+  label: string
+  onClose: () => void
+  children: ReactNode
+  /** the card's primary action: always in view under the content, even when the sheet rests low */
+  actions?: ReactNode
+  className?: string
+}) {
   const lang = useApp((s) => s.lang)
   const ref = useRef<HTMLElement>(null)
   const [tall, setTall] = useState(false)
@@ -30,6 +43,7 @@ export function Sheet({ label, onClose, children, className = '' }: { label: str
         </button>
       </div>
       <div className="app-sheet-body">{children}</div>
+      {actions && <div className="app-sheet-actions">{actions}</div>}
     </section>
   )
 }

@@ -4,16 +4,29 @@ import { useApp } from '../core/store'
 import { tr } from '../core/types'
 import { ORGAN_BY_ID } from '../systems/registry'
 import { MICRO_LABELS } from '../micro/labels'
-import { keepOut } from '../app/labelPlan'
+import { inside, keepOut } from '../app/labelPlan'
 
 const info = (id: string) => ORGAN_BY_ID[id] ?? MICRO_LABELS[id]
 
 const GAP = 12
 
-/** The screen edge a panel hugs: wide panels cover the top or bottom, narrow ones a side. */
-function nearestEdge(r: DOMRect, W: number, H: number) {
-  if (r.width > W * 0.6) return (r.top + r.bottom) / 2 > H / 2 ? 'bottom' : 'top'
+/**
+ * The screen edge a panel hugs: a wide panel covers the top or the bottom; a narrow one against a
+ * side of the screen covers that side (a desktop's side sheet); a narrow one in the middle (a bar
+ * centred at the bottom of a desktop) covers the top or the bottom.
+ */
+export function nearestEdge(r: { left: number; right: number; top: number; bottom: number; width: number }, W: number, H: number) {
+  const atSide = r.left < W * 0.1 || r.right > W * 0.9
+  if (r.width > W * 0.6 || !atSide) return (r.top + r.bottom) / 2 > H / 2 ? 'bottom' : 'top'
   return (r.left + r.right) / 2 > W / 2 ? 'right' : 'left'
+}
+
+/** a label, its leader and its dot, hidden at once (no fade over a panel that just arrived) */
+function hide(box: HTMLElement, path: SVGElement, dot: SVGElement) {
+  box.style.visibility = 'hidden'
+  path.style.visibility = 'hidden'
+  dot.style.visibility = 'hidden'
+  box.style.opacity = '0'
 }
 
 /**
@@ -71,21 +84,27 @@ export function LabelOverlay() {
         const box = boxes.current.get(id), path = lines.current.get(id), dot = dots.current.get(id)
         if (!box || !path || !dot) continue
         if (!p || !p.visible) {
-          box.style.opacity = '0'
-          path.style.opacity = '0'
-          dot.style.opacity = '0'
+          hide(box, path, dot)
           continue
         }
         const w = labelLayout.widths.get(id) ?? box.offsetWidth
         const h = labelLayout.height
-        // more labels than the free height holds: the ones pushed past it are not drawn over a panel
+        // the layout was planned a frame ago: check box and anchor against the panels as they are
+        // now, so a panel that just opened is never drawn over, not even for a frame
         const m = labelLayout.margins
-        if (p.y - h / 2 < m.top - 1 || p.y + h / 2 > window.innerHeight - m.bottom + 1) {
-          box.style.opacity = '0'
-          path.style.opacity = '0'
-          dot.style.opacity = '0'
+        const free = { left: m.left, top: m.top, right: window.innerWidth - m.right, bottom: window.innerHeight - m.bottom }
+        const r = { left: p.x, top: p.y - h / 2, right: p.x + w, bottom: p.y + h / 2 }
+        const out =
+          !inside(free, p.ax, p.ay) ||
+          r.left < free.left - 1 || r.right > free.right + 1 || r.top < free.top - 1 || r.bottom > free.bottom + 1 ||
+          keepOut.some((k) => inside(k, p.ax, p.ay) || (r.left < k.right && r.right > k.left && r.top < k.bottom && r.bottom > k.top))
+        if (out) {
+          hide(box, path, dot)
           continue
         }
+        box.style.visibility = ''
+        path.style.visibility = ''
+        dot.style.visibility = ''
         box.style.opacity = '1'
         box.style.transform = `translate(${p.x.toFixed(1)}px, ${(p.y - h / 2).toFixed(1)}px)`
         const ex = p.side === 'l' ? p.x + w : p.x

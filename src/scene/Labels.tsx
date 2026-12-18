@@ -40,7 +40,8 @@ export function Labels() {
     const step = activeStep()
     const preset = step ? null : activePreset(s)
     let ids: string[]
-    if (!s.labels) ids = []
+    // labels off: only the organ the user tapped is named, until they tap elsewhere
+    if (!s.labels) ids = s.selected ? [s.selected] : []
     else if (step) ids = step.micro ? step.labels ?? [] : step.labels ?? step.focus ?? []
     else if (preset) ids = preset.labels ?? []
     else if (s.isolated) ids = [s.isolated]
@@ -53,6 +54,8 @@ export function Labels() {
           organMeshes(o.id).some((m) => m.visible && (m.material as THREE.Material).opacity > 0.3),
       ).map((o) => o.id)
     }
+    // labels on: the tapped organ is always among them
+    if (s.labels && s.selected && !ids.includes(s.selected)) ids = [...ids, s.selected]
     // while week content is paused no pregnancy part is drawn, so none is labelled
     if (getSceneMode() === 'body') ids = withoutParts(ids) ?? []
 
