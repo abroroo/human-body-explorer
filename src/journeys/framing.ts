@@ -60,7 +60,7 @@ const norm = (v: Vec3): Vec3 => {
   const l = Math.hypot(v[0], v[1], v[2]) || 1
   return [v[0] / l, v[1] / l, v[2] / l]
 }
-const cross = (a: Vec3, b: Vec3): Vec3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
+export const cross = (a: Vec3, b: Vec3): Vec3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
 /** half extent of a box with half sizes `half` along unit axis `a` */
 const extent = (half: Vec3, a: Vec3) => Math.abs(a[0]) * half[0] + Math.abs(a[1]) * half[1] + Math.abs(a[2]) * half[2]
 
@@ -75,6 +75,42 @@ export function frameBox(box: Box, dir: Vec3, fill = 0.78, minDistance = 0.6): C
   const up = cross(back, right)
   const d = Math.max(extent(half, right) / TAN_H, extent(half, up) / TAN_V) / fill + extent(half, back)
   return { target: centreOf(box), dir, distance: Math.max(minDistance, Number(d.toFixed(3))), smooth: FLIGHT_SMOOTH }
+}
+
+/** the narrower field of view of the portrait reference (the horizontal one on a phone), radians */
+export const MIN_FOV = 2 * Math.atan(TAN_H)
+
+export interface Sphere {
+  center: Vec3
+  radius: number
+}
+
+/** a sphere about the points' box centre that holds every point (plus `pad`) */
+export function sphereOf(points: readonly Vec3[], pad = 0): Sphere {
+  const center = centreOf(boxOf(points))
+  let r = 0
+  for (const p of points) r = Math.max(r, Math.hypot(p[0] - center[0], p[1] - center[1], p[2] - center[2]))
+  return { center, radius: r + pad }
+}
+
+/**
+ * A camera that holds a whole sphere in the portrait reference (B's rule for the baby:
+ * `radius / sin(min(fovY, fovX) / 2)`), using `fill` of the narrower side, looking from `dir`.
+ */
+export function frameSphere(sphere: Sphere, dir: Vec3, fill = 1, minDistance = 0.3): CameraSpec {
+  const d = sphere.radius / Math.sin(MIN_FOV / 2) / fill
+  return { target: [...sphere.center] as Vec3, dir: norm(dir), distance: Math.max(minDistance, Number(d.toFixed(3))), smooth: FLIGHT_SMOOTH }
+}
+
+/** the unit vector of a weighted sum of directions (zero-length ones are skipped) */
+export function blend(...parts: [Vec3, number][]): Vec3 {
+  const out: Vec3 = [0, 0, 0]
+  for (const [v, w] of parts) {
+    const l = Math.hypot(v[0], v[1], v[2])
+    if (l < 1e-9) continue
+    for (let i = 0; i < 3; i++) out[i] += (v[i] / l) * w
+  }
+  return norm(out)
 }
 
 /** a numeric camera target of the non-pregnant body moved to where it sits at `week` (BUILD_PLAN 5.4) */

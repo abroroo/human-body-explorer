@@ -203,11 +203,9 @@ Format: `docs/DECISIONS.md`. Code: `src/journeys/`.
 
 ## C-017 · One reading rule: characters in the longer language, about 15 a second
 - Date: 2026-12-18 · Owner: C · Status: accepted
-- Decision: `reading.ts` gives every step its own time: a settle (2 s; for a meal step, its
-  picture's share of the journey in settles) plus its line's characters, in the language with more
-  of them, at 15 a second. Question beats take that time as it is; meal steps share the journey's
-  24 s in proportion to it. The line is what shows while playing: the glance (or the title alone),
-  a beat's sentence, the ending and when-to-call in full.
+- Decision: `reading.ts` says how long a line takes to read: its characters, in the language with
+  more of them, at 15 a second. A question beat takes a settle (2 s) plus that. A meal journey
+  gives each glance it shows at least that time (C-018).
 - Why: review: meal steps counted English glance words while beats counted the longer language's
   words; characters track reading time across English and Russian better than words, and one rule
   keeps the two kinds of journey alike. The longer language sets the time because the journey id
@@ -215,6 +213,64 @@ Format: `docs/DECISIONS.md`. Code: `src/journeys/`.
 - State added: none.
 - Alternatives: the active language (the id would need the language, or the tour would change
   under a language switch); words (Russian words run longer).
+
+## C-018 · A meal journey shows about five glances, each with its full reading time
+- Date: 2026-12-18 · Owner: C (lead's default, logged for the owner) · Status: accepted
+- Decision: the journey stays 24 s. Every step starts at a floor (`MEAL_PACING`: 1.5 s for a stop
+  shown by its title alone, 2 s for the held ending). Glances are then shown stop by stop in the
+  order of `glancePriority` (a column of the stop recipe table: placenta, villi, baby, heart,
+  uterine artery, portal vein, cord, stomach, liver, mouth), each raised to at least its full
+  reading time while the budget lasts; one that does not fit is skipped, so a cheaper one may still
+  fit. What is left goes to the pictures by recipe weight. A stop whose glance is not shown carries
+  no `glance` (the bar shows its title while playing) and keeps its full `caption` for pause or tap.
+  A mixed food shows five glances (villi, heart, uterine artery, placenta, baby); a food with
+  fewer stops shows more.
+- Why: review measured the merged code: scaling every step's reading time down to 24 s gave an
+  8-word glance (about 50 characters, 3.3 s to read) only 1.6 to 2.4 s. Five readable lines beat
+  ten unreadable ones; the full sentence is one tap away.
+- State added: none.
+- Alternatives: a longer journey (past the spec's 25 s and the first run's 30 s); a settle on top
+  of each glance's reading time (five glances would not fit in 24 s; reading starts with the
+  camera's flight).
+- Medical claims: none of C's own.
+
+## C-019 · The pregnancy half framed on B's anatomy
+- Date: 2026-12-18 · Owner: C · Status: accepted
+- Decision:
+  - Uterine artery: a sphere holding the whole uterus, both arteries, the aortic bifurcation and
+    where the legs' arteries go on, seen from the mother's front (`[0.3, 0.12, 1]`).
+  - Cord: a sphere holding the whole cord, the placenta's middle and the umbilicus, seen from the
+    front and from the side of the placenta's face, so the baby does not stand in front of it.
+  - Baby: B's `fetusBounds(week)`, at `radius / sin(min(fovY, fovX) / 2)` from its middle (B's
+    rule), seen from the face's side (weight 1), drawn toward the mother's front (0.6) and a
+    little from above (0.3): a profile of the face early, the curled back late.
+  - Ending: a sphere holding the part it names, the baby's heart and the umbilicus (the blood's way
+    and where the particles come in), at least two thirds of the baby's, seen from the front and
+    the part's side; for the fallback ending most of the baby.
+  - Cord and baby steps ghost the mother's organs (0.05) and hide her spine and pelvis.
+  - Placental villus: D's `villusCamera(week)`; the gut villus uses D's exported `VILLUS_VIEW`
+    from its own centre (D owns the one framing rule; a test keeps them equal).
+  - Steps only propose cameras; nothing forces the view (the shell lets the user's gesture take
+    the camera while a journey keeps playing).
+- Why: review on B's real anatomy: the baby close-ups filled the frame with a blob at weeks 8 and
+  40 and lost the part and the particles; the late cord was tiny behind the baby; the early
+  uterine-artery frame put the small, low uterus at the bottom edge under its labels.
+- Not toward the face alone: B's face direction points at the mother's back early and up toward
+  her ribs late, where the placenta or her organs would stand between camera and baby.
+- State added: none.
+
+## C-020 · Before week 12 the placenta stop shows the forming placenta, not the villus
+- Date: 2026-12-18 · Owner: C · Status: accepted
+- Decision: below E's `EARLY_PLACENTA_WEEK` the placenta stop's recipe takes its early variant:
+  no `gate:villus` close-up, but B's early scene framed whole (the small forming placenta disc on
+  the womb's wall, the sac from B's `sacAt`, the embryo from `fetusBounds`) with the same thin
+  maternal trickle as the early uterine-artery stop (`earlyTrickle`).
+  From week 12, D's villus with the food's substances crossing.
+- Why: D found that at week 8 the mature villus with substances crossing contradicted E's early
+  sentence (the placenta is still growing into the womb's wall; the yolk sac helps feed the baby).
+  The picture must say what the sentence says and nothing more.
+- State added: none (the week decides, through E's value).
+- Medical claims: E's `stops.placenta.early` (needsReview with E's note).
 
 ## Route simplifications (for the clinical and anatomy reviews)
 
