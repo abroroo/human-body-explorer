@@ -1,44 +1,96 @@
 /* the body explorer (BodyHome.tsx) */
 
+/*
+ * One spacing rule for panels: --space-lg inside every edge, --space-sm between items, rows of
+ * equal height. The body home's panel is a compact sheet: one row at rest, the tours and the
+ * systems when pulled up.
+ */
+.app-strong {
+  font-weight: var(--type-title-weight);
+}
 .app-bodyhome-panel {
   display: flex;
   flex-direction: column;
-  gap: var(--space-sm);
-  padding: var(--space-md) 0 var(--space-md);
+  max-height: min(72vh, 620px);
+  overflow: hidden;
 }
-.app-bodyhome-panel > .app-eyebrow,
-.app-bodyhome-panel > .app-caption {
-  margin: 0;
-  padding: 0 var(--space-lg);
-}
-
-/* the tours: one row to swipe sideways, each a card */
-.app-bodyhome-tours {
+.app-bodyhome-handle {
+  position: relative;
   display: flex;
-  gap: var(--space-sm);
-  margin: 0;
-  padding: 0 var(--space-lg);
-  list-style: none;
-  overflow-x: auto;
-  scroll-snap-type: x mandatory;
-  scrollbar-width: none;
-  overscroll-behavior-x: contain;
+  align-items: center;
+  gap: var(--space-md);
+  width: 100%;
+  min-height: 64px;
+  padding: var(--space-lg) var(--space-lg) var(--space-md);
+  border: 0;
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  touch-action: none;
 }
-.app-bodyhome-tours::-webkit-scrollbar {
+.app-bodyhome-handle .app-sheet-grab {
+  top: 6px;
+}
+.app-bodyhome-handle-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.app-bodyhome-handle-text > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.app-bodyhome-chevron {
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-pill);
+  background: var(--color-fill);
+  color: var(--color-text-muted);
+  transform: rotate(-90deg);
+  transition: transform var(--dur-quick) var(--ease-standard);
+}
+.app-bodyhome-chevron.is-open {
+  transform: rotate(90deg);
+}
+.app-bodyhome-more {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  padding: 0 var(--space-lg) var(--space-lg);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+.app-bodyhome-more::-webkit-scrollbar {
   display: none;
 }
-.app-bodyhome-tours li {
-  flex: none;
-  scroll-snap-align: start;
+.app-bodyhome-more > .app-eyebrow {
+  margin: var(--space-sm) 0 0;
+}
+
+/* the tours: one column of equal rows, title and one line of summary each */
+.app-bodyhome-tours {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 .app-bodyhome-tour {
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
-  width: 190px;
-  min-height: 76px;
-  padding: var(--space-sm) var(--space-md);
+  align-items: center;
+  gap: var(--space-md);
+  width: 100%;
+  height: 60px;
+  padding: 0 var(--space-lg);
   border: 1px solid var(--color-line);
   border-radius: var(--radius-md);
   background: var(--color-fill);
@@ -48,36 +100,61 @@
   cursor: pointer;
 }
 .app-bodyhome-tour:active {
-  transform: scale(0.97);
+  transform: scale(0.98);
+}
+.app-bodyhome-tour-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.app-bodyhome-tour-text > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.app-bodyhome-tour svg {
+  flex: none;
+  color: var(--color-accent);
 }
 
-/* the systems: shown or hidden */
+/* the systems: a two-column grid of equal chips (five systems and "all") */
 .app-bodyhome-systems {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-xs);
-  padding: 0 var(--space-lg);
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-sm);
 }
 .app-bodyhome-system {
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  gap: 6px;
-  min-height: 36px;
-  padding: 0 var(--space-sm);
+  gap: var(--space-sm);
+  min-width: 0;
+  height: var(--touch-min);
+  padding: 0 var(--space-md);
   border: 1px solid var(--color-line);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-md);
   background: transparent;
   color: var(--color-text-muted);
   font: inherit;
   font-size: var(--type-caption-size);
   cursor: pointer;
 }
+.app-bodyhome-system span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .app-bodyhome-system[aria-pressed='true'] {
   background: var(--color-fill);
   color: var(--color-text);
 }
+.app-bodyhome-system--all {
+  justify-content: center;
+}
 .app-bodyhome-system i,
 .app-organ-system i {
+  flex: none;
   width: 8px;
   height: 8px;
   border-radius: 50%;
@@ -87,6 +164,37 @@
 .app-bodyhome-system[aria-pressed='true'] i,
 .app-organ-system i {
   opacity: 1;
+}
+/* a tapped organ: its name, "About", close; one slim row */
+.app-organ-pick {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  min-height: 64px;
+  padding: var(--space-sm) var(--space-sm) var(--space-sm) var(--space-lg);
+}
+.app-organ-pick > p {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+.app-organ-pick > p span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.app-organ-about {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  min-height: var(--touch-min);
+}
+.app-organ-close {
+  background: transparent;
+  border-color: transparent;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  color: var(--color-text-muted);
 }
 .app-organ-system {
   display: flex;
