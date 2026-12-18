@@ -188,3 +188,27 @@ Entries follow the format of `docs/DECISIONS.md`. Owner of every entry: A.
   shell's layer once made D's screen-reader buttons swallow every tap, so no drag could start.
 - State added: none.
 - Medical claims: E's `EARLY_PLACENTA_WEEK`.
+
+## A-015 · The guide is optional: a free camera on every 3D screen
+- Date: 2026-12-18 · Owner: A · Status: accepted
+- Decision: inside the shell one finger turns the body, a pinch or the wheel zooms (toward the
+  centre), two fingers or the right button pan a little, and arrows and + / - do the same from the
+  keyboard when no control has focus. A pointer that moves more than 6 px on the scene, the wheel or
+  a key makes the camera the user's: any flight stops, and no tour step or preset moves it again,
+  not even the next stop of a playing journey. A quiet "Follow the guide" button shows only then,
+  and flies back to the guide's view (a dip under reduced motion). Starting a journey, a question,
+  the gate or a card, closing a card or a journey, or the red flags, all by the user's own tap, hand
+  the camera back to the guide. A tap on a visible organ flies to it from the user's current angle.
+  A free camera stays outside the body (an ellipsoid inside the skin's bounds), outside the baby
+  (B's `fetusBounds`), at least 15 % of the body's height from its target and within 30 units, and
+  its target stays on the body. Damping comes from F's `DAMPING` (camera, follow). The gate's
+  camera is D's: there it keeps turn and pinch without pan, and gestures never free it. No hint
+  screen.
+- Why: the owner asked to look at the body from every side and to focus by choice, with the guide's
+  focus as an option, never enforced.
+- State added: `useCameraControl().control: 'guided' | 'free'` (core/camera.ts), in memory only,
+  never persisted (a launch starts guided). It cannot be derived: whether the user has taken the
+  camera is an event, not a function of the pose. The camera pose stays transient. No other flag.
+- Alternatives: comparing the pose to the guide's view (drifts with damping and panel offsets); a
+  tutorial screen (the spec says show, not tell).
+- Medical claims: none.
