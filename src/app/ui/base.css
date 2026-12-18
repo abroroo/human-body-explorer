@@ -27,22 +27,27 @@
   inset: 0;
 }
 
-/* screens sit above the scene; only their controls take touches */
+/* screens sit above the scene. The layer and its full-screen wrappers let touches through to the
+   scene; only the shell's own surfaces and controls take them (named here, so the rule never reaches
+   into another workstream's overlay) */
 .app-layer {
   position: absolute;
   inset: 0;
   pointer-events: none;
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
 }
-.app-layer > *,
-.app-layer button,
-.app-layer input,
-.app-layer a,
-.app-layer [role='slider'] {
+.app-layer :is(
+    .app-top,
+    .app-onb-bottom,
+    .app-home-bottom,
+    .app-paused,
+    .app-sheet,
+    .app-journey,
+    .app-settings,
+    .app-status--error,
+    .app-update
+  ) {
   pointer-events: auto;
-}
-.app-layer .app-passthrough {
-  pointer-events: none;
 }
 
 /* ---------- type ---------- */

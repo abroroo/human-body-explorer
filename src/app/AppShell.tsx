@@ -52,6 +52,7 @@ function InsideNine() {
   const hydrated = useProfile((s) => s.hydrated)
   const quality = useApp((s) => s.quality)
   const view = useAppView()
+  const gate = view.kind === 'journey' && view.journey.id === GATE_TOUR_ID
   return (
     <div className="app-shell" data-quality={quality}>
       {hasWebGL && <Scene />}
@@ -65,6 +66,9 @@ function InsideNine() {
           <UpdatePrompt />
         </Suspense>
       </div>
+      {/* the placenta gate (workstream D) draws its own title, tray, caption, legend and close
+          button, outside the shell's layer so none of the shell's rules reach into it */}
+      {hydrated && gate && <PlacentaGateOverlay />}
     </div>
   )
 }
@@ -89,8 +93,6 @@ function Screens({ view }: { view: AppView }) {
       <Presence show={!!journey && journey.id !== GATE_TOUR_ID}>
         {journey && <JourneyBar key={journey.id} journey={journey} flow={view.flow} />}
       </Presence>
-      {/* the gate draws its own title, tray, caption, legend and close button (workstream D) */}
-      {journey?.id === GATE_TOUR_ID && <PlacentaGateOverlay />}
     </>
   )
 }
