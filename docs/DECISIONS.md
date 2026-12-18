@@ -378,3 +378,14 @@ first entry).
   with no step in between).
 - Medical claims: when the placenta's maternal circulation is established (E's sourced early
   captions).
+
+## L-027 · Further work on the baby's limbs, hands, feet and face waits for the persona reviews
+- Date: 2026-12-18 · Owner: lead (decision), B (fetus) · Status: accepted (reviewer's advice)
+- Decision: no further iterations on the fetus's limbs, hands, feet or face until the persona
+  reviews have looked at the baby at the eight key weeks.
+- Why: the stages meet the plan's contract (original, stylised, soft, eight stages blended by week);
+  what remains is taste, and taste should be set by the people the product is for, not tuned blind.
+  The spec names an uncanny or upsetting fetus as a risk to test early with users.
+- State added: none.
+- Alternatives: keep refining now (effort that the reviews may reverse).
+- Medical claims: none.
