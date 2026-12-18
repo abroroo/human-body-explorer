@@ -38,7 +38,7 @@ export function FollowGuide() {
 
   return (
     <Presence show={show}>
-      <button ref={ref} className="app-guide" onClick={actions.followGuide}>
+      <button ref={ref} className="app-guide" data-keepout="" onClick={actions.followGuide}>
         <Icon name="guide" size={18} />
         <span>{t(APP_UI.followGuide, lang)}</span>
       </button>
