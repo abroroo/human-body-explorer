@@ -83,7 +83,7 @@ export function Settings() {
 
         <section className="app-settings-group app-enter" style={stagger(1)}>
           <h2 className="app-eyebrow">{t(APP_UI.weekContent, lang)}</h2>
-          <Toggle label={t(APP_UI.pauseWeekContent, lang)} hint={t(APP_UI.pauseHint, lang)} checked={paused} onChange={(on) => useProfile.getState().setPaused(on)} />
+          <Toggle label={t(APP_UI.pauseWeekContent, lang)} hint={t(APP_UI.pauseHint, lang)} checked={paused} onChange={actions.setWeekContentPaused} />
           <Toggle
             label={t(APP_UI.soundAndVibration, lang)}
             checked={sound}

@@ -3,9 +3,10 @@
  * write goes through the actions in this file, and the pure functions say where each event leads.
  * Journeys, body questions and the gate are tours on top of the flow, not flow states.
  */
+import { followGuide } from '../core/camera'
 import { useApp } from '../core/store'
 import { feedback } from '../feedback'
-import * as gate from '../gate'
+import { openPlacentaGate, preloadPlacentaGate } from '../gate'
 import { startBodyQuestion, startMealJourney } from '../journeys'
 import { getSceneWeek } from '../shared/selectors'
 import { useProfile } from '../shared/profile'
@@ -51,19 +52,9 @@ export function watchTourEnd(): () => void {
   })
 }
 
-/**
- * Starts loading the placenta gate's close-up before the user asks for it (the baby card, the end
- * of a meal journey), if workstream D provides `preloadPlacentaGate`. Never throws.
- */
-export function preloadGate() {
-  const preload = (gate as unknown as Record<string, unknown>).preloadPlacentaGate
-  if (typeof preload === 'function') {
-    try {
-      preload()
-    } catch {
-      /* loading early is only a head start */
-    }
-  }
+/** Starts loading the placenta gate's close-up before the user asks for it (workstream D). */
+export const preloadGate = () => {
+  void preloadPlacentaGate()
 }
 
 const todayDate = () => parseIsoDate(useApp.getState().today) ?? new Date()
@@ -73,40 +64,56 @@ const todayDate = () => parseIsoDate(useApp.getState().today) ?? new Date()
 export const actions = {
   /** a food on the plate (first run or home): its journey plays on top of the flow */
   pickFood(id: FoodId) {
+    // null: nothing to play (week content is paused); then the tap does nothing at all
+    if (startMealJourney(id, getSceneWeek()) === null) return
+    followGuide()
     feedback('pick', 'select')
-    startMealJourney(id, getSceneWeek())
   },
 
   askQuestion(id: QuestionId) {
+    if (startBodyQuestion(id, getSceneWeek()) === null) return
+    followGuide()
     feedback('open', 'select')
     useProfile.getState().markSeen(questionSeenKey(id))
-    startBodyQuestion(id, getSceneWeek())
   },
 
   openGate() {
+    // the gate may decline (week content paused): then the tap does nothing at all
+    const result: unknown = openPlacentaGate()
+    if (result && typeof result === 'object' && (result as { opened?: boolean }).opened === false) return
+    followGuide()
     feedback('open', 'select')
-    gate.openPlacentaGate()
   },
 
   closeTour() {
     feedback('close')
+    followGuide()
     useApp.getState().exitTour()
+  },
+
+  /** the user looked around on their own: the guide's view again (eased, or a dip with reduced motion) */
+  followGuide() {
+    feedback('tap', 'tap')
+    followGuide()
   },
 
   /** from a body question's end: straight to the red flags (the tour closes, one cue) */
   showRedFlags() {
     feedback('open', 'tap')
+    followGuide()
     useApp.getState().exitTour()
     useApp.getState().setFlow({ kind: 'home', card: { kind: 'safety' } })
   },
 
   openCard(card: HomeCard) {
     feedback('open', 'tap')
+    followGuide()
     useApp.getState().setFlow({ kind: 'home', card })
   },
 
   closeCard() {
     feedback('close')
+    followGuide()
     useApp.getState().setFlow(HOME)
   },
 
@@ -147,6 +154,17 @@ export const actions = {
     useProfile.getState().setGuest()
     useProfile.getState().completeOnboarding()
     useApp.getState().setFlow(HOME)
+  },
+
+  /**
+   * "Pause week content" on or off (settings, and the paused home's way back). Pausing ends a tour
+   * that is playing: nothing about the pregnancy stays on screen.
+   */
+  setWeekContentPaused(paused: boolean) {
+    feedback('tap', 'tap')
+    const app = useApp.getState()
+    if (paused && app.tour.id) app.exitTour()
+    useProfile.getState().setPaused(paused)
   },
 
   backToNow() {

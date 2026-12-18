@@ -2,6 +2,7 @@ import './ui/base.css'
 import { lazy, Suspense, type ComponentType } from 'react'
 import App from '../App'
 import { useApp } from '../core/store'
+import { GATE_TOUR_ID } from '../gate'
 import { PlacentaGateOverlay } from '../gate/PlacentaGateOverlay'
 import { Scene } from '../scene/Scene'
 import { useProfile } from '../shared/profile'
@@ -9,13 +10,11 @@ import { useAppView } from '../shared/selectors'
 import type { AppView, HomeCard } from '../shared/types'
 import { LabelOverlay } from '../ui/LabelOverlay'
 import { isExplore } from './boot'
-import { actions } from './flow'
-import { APP_UI, t } from './i18n'
 import { Home } from './screens/Home'
 import { PlateScreen } from './screens/PlateScreen'
 import { Settings } from './screens/Settings'
 import { WeekScreen } from './screens/WeekScreen'
-import { Icon } from './ui/Icon'
+import { FollowGuide } from './ui/FollowGuide'
 import { JourneyBar } from './ui/JourneyBar'
 import { Presence } from './ui/Presence'
 import { CameraDip, hasWebGL, SceneStatus } from './ui/SceneStatus'
@@ -54,6 +53,7 @@ function InsideNine() {
   const hydrated = useProfile((s) => s.hydrated)
   const quality = useApp((s) => s.quality)
   const view = useAppView()
+  const gate = view.kind === 'journey' && view.journey.id === GATE_TOUR_ID
   return (
     <div className="app-shell" data-quality={quality}>
       {hasWebGL && <Scene />}
@@ -62,11 +62,15 @@ function InsideNine() {
       <div className="app-layer">
         {/* nothing personal shows before storage has been read */}
         {hydrated && <Screens view={view} />}
+        {hydrated && <FollowGuide />}
         <SceneStatus />
         <Suspense fallback={null}>
           <UpdatePrompt />
         </Suspense>
       </div>
+      {/* the placenta gate (workstream D) draws its own title, tray, caption, legend and close
+          button, outside the shell's layer so none of the shell's rules reach into it */}
+      {hydrated && gate && <PlacentaGateOverlay />}
     </div>
   )
 }
@@ -88,23 +92,9 @@ function Screens({ view }: { view: AppView }) {
       <Presence show={flow?.kind === 'settings'}>
         <Settings />
       </Presence>
-      <Presence show={!!journey && journey.kind !== 'gate'}>
+      <Presence show={!!journey && journey.id !== GATE_TOUR_ID}>
         {journey && <JourneyBar key={journey.id} journey={journey} flow={view.flow} />}
       </Presence>
-      {journey?.kind === 'gate' && <GateChrome />}
-    </>
-  )
-}
-
-/** The gate's own tray and caption are workstream D's overlay; the shell adds the way out. */
-function GateChrome() {
-  const lang = useApp((s) => s.lang)
-  return (
-    <>
-      <PlacentaGateOverlay />
-      <button className="app-icon-btn app-gate-close" onClick={actions.closeTour} aria-label={t(APP_UI.close, lang)}>
-        <Icon name="close" />
-      </button>
     </>
   )
 }

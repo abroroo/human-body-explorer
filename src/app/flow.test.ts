@@ -1,5 +1,6 @@
 import 'fake-indexeddb/auto'
 import { beforeEach, describe, expect, it } from 'vitest'
+import { takeControl, useCameraControl } from '../core/camera'
 import { useApp } from '../core/store'
 import { GATE_TOUR_ID } from '../gate'
 import { mealJourneyId, questionJourneyId } from '../journeys'
@@ -108,6 +109,38 @@ describe('home', () => {
     actions.closeTour()
     expect(useApp.getState().flow).toBe(card)
     stop()
+  })
+
+  it('a journey or question with nothing to play (paused) changes nothing: no tour, no seen mark', () => {
+    useProfile.getState().setPaused(true)
+    actions.pickFood('eggs')
+    actions.askQuestion('heartburn')
+    expect(useApp.getState().tour.id).toBeNull()
+    expect(useProfile.getState().seen).not.toContain('question:heartburn')
+    useProfile.getState().setPaused(false)
+  })
+
+  it('the camera is the user\'s until they follow the guide or start a card or journey themselves', () => {
+    const control = () => useCameraControl.getState().control
+    takeControl()
+    actions.backToNow()
+    expect(control()).toBe('free')
+    actions.openCard({ kind: 'baby' })
+    expect(control()).toBe('guided')
+    takeControl()
+    actions.pickFood('eggs')
+    expect(control()).toBe('guided')
+    takeControl()
+    actions.followGuide()
+    expect(control()).toBe('guided')
+    // paused: a food plays nothing, so the camera stays where the user put it
+    actions.closeTour()
+    takeControl()
+    useProfile.getState().setPaused(true)
+    actions.pickFood('eggs')
+    expect(control()).toBe('free')
+    useProfile.getState().setPaused(false)
+    actions.followGuide()
   })
 
   it('"back to now" ends a scrub', () => {

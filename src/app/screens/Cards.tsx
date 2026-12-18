@@ -5,7 +5,7 @@ import { useProfile } from '../../shared/profile'
 import { useSceneWeek } from '../../shared/selectors'
 import { FOOD_IDS, type BodyRegion, type WeekContent } from '../../shared/types'
 import { keyWeekFor } from '../../shared/week'
-import { completedWeeks, realSize, type NewDots } from '../derive'
+import { completedWeeks, gateOffered, realSize, visibleRedFlags, type NewDots } from '../derive'
 import { actions, preloadGate, weekSeenKey } from '../flow'
 import { APP_UI, REGION_NAME, t } from '../i18n'
 import { isAboutBaby, questionsFor, regionsWithQuestions } from '../regions'
@@ -27,8 +27,11 @@ export function BabyCard() {
 
   // opening the card is what "seen" means for this week's dot
   useEffect(() => useProfile.getState().markSeen(weekSeenKey(key)), [key])
-  // the gate is one tap away from here
-  useEffect(preloadGate, [])
+  // the gate is one tap away from here (from the week it is offered)
+  const offered = gateOffered(week)
+  useEffect(() => {
+    if (offered) preloadGate()
+  }, [offered])
 
   const eyebrow = t(mode === 'pregnant' ? APP_UI.babyEyebrow : APP_UI.babyEyebrowGuest, lang, { n: completedWeeks(week) })
   return (
@@ -40,10 +43,13 @@ export function BabyCard() {
         </h2>
       )}
       {content && <BabySize size={content.size} />}
-      <button className="app-btn app-btn--wide app-enter" style={stagger(2)} onClick={actions.openGate}>
-        {t(APP_UI.whatCrosses, lang)}
-        <Icon name="chevron" size={18} />
-      </button>
+      {/* the gate shows a mature villus: offered once the content says the placenta has taken over */}
+      {gateOffered(week) && (
+        <button className="app-btn app-btn--wide app-enter" style={stagger(2)} onClick={actions.openGate}>
+          {t(APP_UI.whatCrosses, lang)}
+          <Icon name="chevron" size={18} />
+        </button>
+      )}
     </Sheet>
   )
 }
@@ -206,13 +212,14 @@ export function BodyCard({ region, dots }: { region: BodyRegion | null; dots: Ne
  */
 export function SafetyCard() {
   const lang = useApp((s) => s.lang)
+  const paused = useProfile((s) => s.paused)
   return (
     <Sheet label={t(APP_UI.safetyTitle, lang)} onClose={actions.closeCard} className="app-sheet--safety">
       <h2 className="app-title app-urgent" tabIndex={-1} data-autofocus>
         {t(SAFETY.urgentMessage, lang)}
       </h2>
       <ul className="app-flags">
-        {SAFETY.redFlags.map((f) => (
+        {visibleRedFlags(SAFETY.redFlags, paused).map((f) => (
           <li key={f.id} className="app-body">
             {t(f.label, lang)}
           </li>

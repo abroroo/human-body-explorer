@@ -1,15 +1,20 @@
-import { pregnancyLayout } from '../pregnancy/layout'
-import { BODY_REGIONS, type BodyRegion, type Flow, type ScenePreset } from '../shared/types'
+import { fitSphereDistance } from '../core/camera'
+import { fetusBounds } from '../pregnancy/layout'
+import { BODY_REGIONS, type BodyRegion, type Flow, type SceneMode, type ScenePreset } from '../shared/types'
+import type { Vec3 } from '../core/types'
 import type { CameraSpec } from '../tours/types'
 import { REGION_VIEW, regionTargets } from './regions'
 
 /**
  * The static look of the scene for a flow state at a scene week (workstream A): framing, what is
  * ghosted or focused, the hull, labels. Derived, never stored. Pure, and the same object for the
- * same (flow, week): the scene calls it for every organ on every frame (scene/visual.ts).
+ * same (flow, week, mode): the scene calls it for every organ on every frame (scene/visual.ts).
  *
- * Camera distances are fitted for the 390 x 844 portrait reference; CameraRig only moves closer on
- * wider screens. The baby and the belly carry the week (their position follows the growing uterus);
+ * `mode` is the shared scene mode: 'body' while week content is paused. Then every flow state shows
+ * the whole body at rest, never a pregnancy framing (the shared layer also strips the pregnancy parts).
+ *
+ * Camera distances are fitted for the 390 x 844 portrait reference; CameraRig only moves farther on
+ * narrower or shorter screens. The baby and the belly carry the week (their position follows the growing uterus);
  * every other look is the same at every week, so scrubbing never moves the camera.
  *
  * null = the neutral look (only in the legacy explorer, which has its own rules).
@@ -63,19 +68,29 @@ const HOME_BODY = fixed({
   camera: { target: [0, -1.1, 0], dir: [0.95, 0.06, 0.85], distance: 17 },
 })
 
-/** The baby close-up: the uterus wall goes almost clear, the hull fades. */
+/**
+ * The baby close-up, framed from B's `fetusBounds` so the whole curled baby, head and face
+ * included, sits above the baby card at every week: the camera looks at the face (turned a little
+ * toward the front of the belly), at the distance that fits the bounding sphere into the part of the
+ * screen the card leaves free. The pregnancy parts go nearly clear, the organs fade to a ghost.
+ */
+const FRONT = 0.35
+/** share of the 390 x 844 reference screen height left above the baby card and under the header */
+const ABOVE_BABY_CARD = 0.4
 const HOME_BABY: Recipe = {
   key: 'home:baby',
   byWeek: true,
   build: (week) => {
-    const f = pregnancyLayout(week).fetus
+    const b = fetusBounds(week)
+    const n = Math.hypot(b.face[0], b.face[1], b.face[2])
+    const dir: Vec3 = n > 1e-6 ? [b.face[0] / n, b.face[1] / n, b.face[2] / n + FRONT] : [0.55, 0.06, 1]
     return {
       id: 'home:baby',
       ghost: 0.05,
-      xray: { uterus: 0.16, placenta: 0.5 },
+      xray: { uterus: 0.12, placenta: 0.35, uterineArteries: 0.15 },
       focus: ['fetus'],
       body: 0.3,
-      camera: { target: f.center, dir: [0.55, 0.06, 1], distance: Math.max(2.4, f.length * 2.6 + 1.2) },
+      camera: { target: b.center, dir, distance: fitSphereDistance(b.radius, ABOVE_BABY_CARD) },
     }
   },
 }
@@ -98,10 +113,20 @@ const regionRecipe = (region: BodyRegion): Recipe => ({
 
 const REGION_RECIPES = Object.fromEntries(BODY_REGIONS.map((r) => [r, regionRecipe(r)])) as Record<BodyRegion, Recipe>
 
-function recipeFor(flow: Flow): Recipe | null {
+/**
+ * Week content paused: the whole body, quietly, from the front and a little to the side. No
+ * framing in this mode looks for the baby or the uterus.
+ */
+const BODY_AT_REST = fixed({
+  id: 'body:rest',
+  ghost: 0.22,
+  camera: { target: [0, -0.2, 0.05], dir: [0.35, 0.08, 1], distance: 16 },
+})
+
+function recipeFor(flow: Flow, mode: SceneMode): Recipe | null {
+  if (flow.kind === 'explore') return null
+  if (mode === 'body') return BODY_AT_REST
   switch (flow.kind) {
-    case 'explore':
-      return null
     case 'onboarding':
       return flow.step === 'plate' ? PLATE : WEEK
     case 'settings':
@@ -124,11 +149,11 @@ function recipeFor(flow: Flow): Recipe | null {
 
 const cache = new Map<string, ScenePreset>()
 /** the last answer: the scene asks with the same flow object and week many times per frame */
-let last: { flow: Flow; week: number; preset: ScenePreset | null } | null = null
+let last: { flow: Flow; week: number; mode: SceneMode; preset: ScenePreset | null } | null = null
 
-export function scenePreset(flow: Flow, week: number): ScenePreset | null {
-  if (last && last.flow === flow && last.week === week) return last.preset
-  const r = recipeFor(flow)
+export function scenePreset(flow: Flow, week: number, mode: SceneMode = 'pregnancy'): ScenePreset | null {
+  if (last && last.flow === flow && last.week === week && last.mode === mode) return last.preset
+  const r = recipeFor(flow, mode)
   let preset: ScenePreset | null = null
   if (r) {
     const key = r.byWeek ? `${r.key}@${week}` : r.key
@@ -139,6 +164,6 @@ export function scenePreset(flow: Flow, week: number): ScenePreset | null {
       cache.set(key, preset)
     }
   }
-  last = { flow, week, preset }
+  last = { flow, week, mode, preset }
   return preset
 }

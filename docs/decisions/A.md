@@ -46,8 +46,9 @@ Entries follow the format of `docs/DECISIONS.md`. Owner of every entry: A.
 ## A-004 · Storage manages its own IndexedDB connection and deletes the database
 - Date: 2026-12-17 · Owner: A · Status: accepted
 - Decision: `idb-keyval` runs on a store of our own (`createStore` semantics, database
-  `inside-nine`, store `kv`). It closes its connection when another tab deletes or upgrades the
-  database, and it repairs a database that lost its store. "Delete everything" empties the store,
+  `inside-nine`, store `kv`). The database is created by the first save only: reading (at boot,
+  or after a delete) aborts an open that would create it. It closes its connection when another tab
+  deletes or upgrades the database, and it repairs a database that lost its store. "Delete everything" empties the store,
   deletes the database and removes `bf3d-lang`. Without IndexedDB the app runs from memory, and
   settings says calmly that the week resets on close. Loaded data is sanitised field by field. Saves
   are debounced (300 ms), flushed when the page hides, and never made before hydration or after a
@@ -59,17 +60,19 @@ Entries follow the format of `docs/DECISIONS.md`. Owner of every entry: A.
 - Alternatives: clear the store only (leaves an empty database); the default `idb-keyval` store.
 - Medical claims: none.
 
-## A-005 · Pausing week content hides the baby, not the body
-- Date: 2026-12-17 · Owner: A · Status: proposed (see change request CR-1 in the pull request)
-- Decision: while `paused`, home shows "Week content is paused" with a way to turn it back on, and
-  hides the week number, the baby target, the new dots, the plate (every meal journey ends on the
-  baby) and the body questions whose scenes show the baby. The body questions about the mother's own
-  body stay.
-- Why: the spec's pause exists for pregnancy loss; the baby must not keep appearing.
-- State added: none (`paused` exists).
-- Alternatives: hide the pregnancy parts in the scene too. That needs `scenePreset` to know `paused`
-  (its signature is `(flow, week)`), or the scene week to ignore the due date while paused. Both are
-  in shared code, so they are a change request.
+## A-005 · Pausing week content shows a calm home without the pregnancy
+- Date: 2026-12-18 · Owner: A · Status: accepted
+- Decision: while `paused` (the shared scene mode is 'body'), every preset frames the whole body at
+  rest and never looks for the baby or the uterus. Home becomes a screen of its own: the wordmark,
+  settings, what is paused and what that means, a quiet way back, and "Something feels wrong?". It
+  has no week, no baby target, no plate, no body questions (each question's scene shows the uterus
+  causing the symptom), no week drag and no new dots. Pausing ends a tour that is playing. While
+  paused, one derived rule (`visibleRedFlags`) decides which red flags show; by default every flag
+  stays, since a safety flag is never hidden (the owner decides about "baby moving less").
+- Why: the spec's pause exists for pregnancy loss; nothing about the pregnancy may keep appearing.
+- State added: none (`paused` exists; the scene mode is the lead's derived value).
+- Alternatives: hiding only the baby questions (an earlier draft): every other question still
+  showed the womb.
 - Medical claims: none.
 
 ## A-006 · "When to call" is held and calm; questions about the baby show it first
@@ -106,6 +109,13 @@ Entries follow the format of `docs/DECISIONS.md`. Owner of every entry: A.
   claim about the baby's shape, and would risk looking uncanny. A length is exactly what the content
   states.
 - State added: none (the measured width is transient UI).
+- The length is always E's `size.lengthCm`, never the drawn fetus, which is stylised.
+- The close-up above the card is framed from B's `fetusBounds` at the scene week: the camera looks
+  at the baby's face (turned a little toward the front of the belly), at the distance that fits the
+  whole curled body (its bounding sphere) into the part of the reference screen the card leaves free
+  (`fitSphereDistance`), so the head never hides under the card and a reworked stage needs no
+  change. The pregnancy parts go nearly clear and the organs fade to a ghost. The belly region is
+  fitted to the uterus the same way.
 - Medical claims: E's `size` (length, measure, weight).
 
 ## A-009 · Feedback: one cue per action; "arrive" is C's alone
@@ -162,4 +172,43 @@ Entries follow the format of `docs/DECISIONS.md`. Owner of every entry: A.
   sits on `.app-shell`.
 - Why: one owner of the craft language. A's first detents duplicated F's, so they are gone.
 - State added: none.
+- Medical claims: none.
+
+## A-014 · The placenta gate: offered from week 12, mounted outside the shell's layer
+- Date: 2026-12-18 · Owner: A · Status: accepted
+- Decision: the gate is offered (on the baby card, at the end of a meal) only from E's
+  `EARLY_PLACENTA_WEEK` on (`gateOffered`), since before it the content says the placenta is still
+  forming. Without the offer, the baby card simply ends with the baby's size. When
+  `openPlacentaGate` declines (week content paused), the tap does nothing at all. D's overlay is
+  mounted outside the shell's layer, while `tour.id === GATE_TOUR_ID`, and owns its title, tray,
+  caption, legend, close button and Escape; the back gesture hands it an Escape. Inside the shell's
+  layer only the shell's own surfaces take touches (named, so the rule cannot reach into another
+  overlay); the full-screen wrappers let touches through to the scene.
+- Why: a mature villus before week 12 would contradict the content. A broad `button` rule in the
+  shell's layer once made D's screen-reader buttons swallow every tap, so no drag could start.
+- State added: none.
+- Medical claims: E's `EARLY_PLACENTA_WEEK`.
+
+## A-015 · The guide is optional: a free camera on every 3D screen
+- Date: 2026-12-18 · Owner: A · Status: accepted
+- Decision: inside the shell one finger turns the body, a pinch or the wheel zooms (toward the
+  centre), two fingers or the right button pan a little, and arrows and + / - do the same from the
+  keyboard when no control has focus. A pointer that moves more than 6 px on the scene, the wheel or
+  a key makes the camera the user's: any flight stops, and no tour step or preset moves it again,
+  not even the next stop of a playing journey. A quiet "Follow the guide" button shows only then,
+  and flies back to the guide's view (a dip under reduced motion). Starting a journey, a question,
+  the gate or a card, closing a card or a journey, or the red flags, all by the user's own tap, hand
+  the camera back to the guide. A tap on a visible organ flies to it from the user's current angle.
+  A free camera stays outside the body (an ellipsoid inside the skin's bounds), outside the baby
+  (B's `fetusBounds`), at least 15 % of the body's height from its target and within 30 units, and
+  its target stays on the body. Damping comes from F's `DAMPING` (camera, follow). The gate's
+  camera is D's: there it keeps turn and pinch without pan, and gestures never free it. No hint
+  screen.
+- Why: the owner asked to look at the body from every side and to focus by choice, with the guide's
+  focus as an option, never enforced.
+- State added: `useCameraControl().control: 'guided' | 'free'` (core/camera.ts), in memory only,
+  never persisted (a launch starts guided). It cannot be derived: whether the user has taken the
+  camera is an event, not a function of the pose. The camera pose stays transient. No other flag.
+- Alternatives: comparing the pose to the guide's view (drifts with damping and panel offsets); a
+  tutorial screen (the spec says show, not tell).
 - Medical claims: none.

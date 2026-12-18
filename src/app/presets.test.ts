@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { QUESTIONS } from '../content'
-import { pregnancyLayout } from '../pregnancy/layout'
+import { fitSphereDistance } from '../core/camera'
+import { fetusBounds, pregnancyLayout } from '../pregnancy/layout'
 import { BODY_REGIONS, type Flow } from '../shared/types'
 import { scenePreset } from './presets'
 import { questionsFor, regionsWithQuestions, regionTargets } from './regions'
@@ -39,9 +40,28 @@ describe('scene presets', () => {
     for (const f of FLOWS.slice(0, 3)) expect(scenePreset(f, 8)).toBe(scenePreset(f, 39))
   })
 
-  it('frames the baby where the layout puts it at that week', () => {
+  it('frames the whole baby from its bounds at every week, looking at its face', () => {
     const baby: Flow = { kind: 'home', card: { kind: 'baby' } }
-    for (const w of [8, 24, 40]) expect(scenePreset(baby, w)!.camera!.target).toEqual(pregnancyLayout(w).fetus.center)
+    for (const w of [8, 12, 20, 24, 32, 40]) {
+      const b = fetusBounds(w)
+      const cam = scenePreset(baby, w)!.camera!
+      expect(cam.target).toEqual(b.center)
+      expect(cam.dir!.reduce((sum, v, i) => sum + v * b.face[i], 0), `week ${w}`).toBeGreaterThan(0)
+      // the bounding sphere fits the view at that distance, with room to spare
+      expect(cam.distance!).toBeGreaterThanOrEqual(fitSphereDistance(b.radius, 1))
+    }
+  })
+
+  it('while week content is paused, every flow shows the body at rest and never looks for the baby', () => {
+    for (const f of FLOWS) {
+      const p = scenePreset(f, 30, 'body')!
+      expect(p.id).toBe('body:rest')
+      expect(p.camera!.target).not.toEqual(pregnancyLayout(30).fetus.center)
+      expect(p.focus ?? []).not.toContain('fetus')
+    }
+    // and the pregnancy framings come back with the mode
+    expect(scenePreset({ kind: 'home', card: { kind: 'baby' } }, 30, 'pregnancy')!.camera!.target).toEqual(pregnancyLayout(30).fetus.center)
+    expect(scenePreset({ kind: 'explore' }, 30, 'body')).toBeNull()
   })
 
   it('red flags never get a scene of their own', () => {
@@ -65,9 +85,9 @@ describe('body regions from content', () => {
     expect(regionsWithQuestions(false).length).toBeGreaterThan(0)
   })
 
-  it('hides questions about the baby while week content is paused', () => {
-    for (const r of BODY_REGIONS)
-      for (const q of questionsFor(r, true)) expect(q.beats.flatMap((b) => b.targets)).not.toContain('fetus')
+  it('offers no body question at all while week content is paused', () => {
+    for (const r of BODY_REGIONS) expect(questionsFor(r, true)).toEqual([])
+    expect(regionsWithQuestions(true)).toEqual([])
   })
 
   it('collects targets without repeats', () => {

@@ -1,15 +1,14 @@
 /**
- * What the journey bar shows of a step (workstream A), from C's step fields (`journeyStep`: `role`,
- * `glance`, `hold`) and the playing state. A meal stop lasts about two seconds, too short for its
+ * What the journey bar shows of a step (workstream A), from the step's own fields (`role`,
+ * `glance`, `hold` on TourStep) and the playing state. A meal stop lasts about two seconds, too short for its
  * whole sentence: while it plays the bar shows the step's glance, or its title alone. Pausing, or a
  * tap on the text, shows the whole caption. A held step (the meal's ending, a question's when to
  * call) shows its whole caption at once and keeps it until the user moves on. Screen readers
  * always get the whole caption.
  */
-import { journeyStep, type JourneyStep } from '../journeys'
 import type { L10n } from '../core/types'
 import type { Journey } from '../shared/types'
-import type { EffectSpec, TourStep } from '../tours/types'
+import type { EffectSpec, StepRole, TourStep } from '../tours/types'
 
 export type JourneyText =
   /** while it plays: the step's glance line, or none (the title alone) */
@@ -17,11 +16,11 @@ export type JourneyText =
   /** paused: the whole caption */
   | { kind: 'full'; caption: L10n }
   /** a held step, whole from its first frame until dismissed; `role` says what it is */
-  | { kind: 'held'; caption: L10n; role: JourneyStep['role'] }
+  | { kind: 'held'; caption: L10n; role: StepRole | undefined }
 
 /** Pure: what to show for the step at `stepIndex` of `j`. */
 export function journeyText(j: Journey, stepIndex: number, playing: boolean): JourneyText {
-  const step = journeyStep(j, stepIndex) ?? journeyStep(j, 0)
+  const step: TourStep | undefined = j.steps[stepIndex] ?? j.steps[0]
   if (!step) return { kind: 'glance', glance: null }
   if (step.hold) return { kind: 'held', caption: step.caption, role: step.role }
   if (!playing) return { kind: 'full', caption: step.caption }

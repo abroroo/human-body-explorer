@@ -27,22 +27,28 @@
   inset: 0;
 }
 
-/* screens sit above the scene; only their controls take touches */
+/* screens sit above the scene. The layer and its full-screen wrappers let touches through to the
+   scene; only the shell's own surfaces and controls take them (named here, so the rule never reaches
+   into another workstream's overlay) */
 .app-layer {
   position: absolute;
   inset: 0;
   pointer-events: none;
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
 }
-.app-layer > *,
-.app-layer button,
-.app-layer input,
-.app-layer a,
-.app-layer [role='slider'] {
+.app-layer :is(
+    .app-top,
+    .app-onb-bottom,
+    .app-home-bottom,
+    .app-paused,
+    .app-sheet,
+    .app-journey,
+    .app-settings,
+    .app-status--error,
+    .app-update,
+    .app-guide
+  ) {
   pointer-events: auto;
-}
-.app-layer .app-passthrough {
-  pointer-events: none;
 }
 
 /* ---------- type ---------- */
@@ -323,12 +329,29 @@
   pointer-events: none;
 }
 
-/* the way out of the placenta gate (D draws the tray) */
-.app-gate-close {
+/* the camera is the user's: a quiet way back to the guide's view, under the top row */
+.app-guide {
   position: absolute;
-  z-index: var(--layer-chrome);
-  top: calc(env(safe-area-inset-top) + var(--space-md));
-  left: calc(env(safe-area-inset-left) + var(--space-lg));
+  right: calc(env(safe-area-inset-right) + var(--space-md));
+  top: calc(env(safe-area-inset-top) + var(--touch-min) + var(--space-lg));
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  min-height: var(--touch-min);
+  padding: 0 var(--space-md) 0 var(--space-sm);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-pill);
+  background: var(--color-panel);
+  -webkit-backdrop-filter: var(--backdrop-panel);
+  backdrop-filter: var(--backdrop-panel);
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--type-caption-size);
+  cursor: pointer;
+  z-index: var(--layer-toast);
+}
+.app-guide:active {
+  transform: scale(0.96);
 }
 
 /* an app update is ready (PWA, registerType: prompt) */

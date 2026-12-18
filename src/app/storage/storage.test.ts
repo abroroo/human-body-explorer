@@ -157,6 +157,20 @@ describe('memory storage and the fallback', () => {
     expect((await openProfileStorage()).persistent).toBe(true)
   })
 
+  it('creates no database until the first save, so a delete leaves nothing behind on the next launch', async () => {
+    await idbProfileStorage().clear()
+    const s = await openProfileStorage()
+    expect(await s.load()).toBeNull()
+    expect(await dbNames()).not.toContain(DB_NAME)
+    await s.save(profile({ onboarded: true }))
+    expect(await dbNames()).toContain(DB_NAME)
+    await s.clear()
+    // the next launch reads, finds nothing and still creates nothing
+    const next = await openProfileStorage()
+    expect(await next.load()).toBeNull()
+    expect(await dbNames()).not.toContain(DB_NAME)
+  })
+
   it('repairs a database that lost its store', async () => {
     await idbProfileStorage().clear()
     const raw = indexedDB.open(DB_NAME)
