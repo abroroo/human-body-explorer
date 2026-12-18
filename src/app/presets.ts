@@ -17,8 +17,12 @@ import { REGION_VIEW, regionTargets } from './regions'
  * narrower or shorter screens. The baby and the belly carry the week (their position follows the growing uterus);
  * every other look is the same at every week, so scrubbing never moves the camera.
  *
- * null = the neutral look (only in the legacy explorer, which has its own rules).
+ * null = the neutral look (only in the body explorer, whose organs follow the explorer's own rules:
+ * systems shown, the organ singled out; its camera is BODY_VIEW).
  */
+
+/** The body explorer's view: head to pelvis, where the organs are, a little from the body's left. */
+export const BODY_VIEW: CameraSpec = { target: [0, 1.5, 0.05], dir: [0.3, 0.06, 1], distance: 17 }
 
 /** The whole torso, three-quarter from the body's left so the belly reads in profile. */
 const TORSO: CameraSpec = { target: [0, -0.7, 0.15], dir: [0.62, 0.1, 1], distance: 13.5 }
