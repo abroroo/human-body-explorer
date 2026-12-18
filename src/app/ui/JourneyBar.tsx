@@ -139,6 +139,10 @@ export function JourneyBar({ tour: journey, flow }: { tour: Tour; flow: Flow }) 
         <b className="app-num">{mag}</b> {t(APP_UI.notToScale, lang)}
       </p>
     )}
+    <div className="app-top app-tour-top" data-avoid="top">
+      <span />
+      <LabelsToggle />
+    </div>
     <section className="app-journey app-panel app-enter" data-avoid="" aria-label={t(journey.title, lang)}>
       <div className="app-journey-head">
         <button className="app-journey-line" onClick={() => setMore(!more)} aria-expanded={more} aria-label={`${t(line, lang)}. ${t(APP_UI.moreAbout, lang)}`}>
@@ -227,7 +231,6 @@ export function JourneyBar({ tour: journey, flow }: { tour: Tour; flow: Flow }) 
         <button className="app-btn app-journey-speed app-num" onClick={cycleSpeed} aria-label={t(APP_UI.speedIs, lang, { s: speedLabel(speed) })}>
           {speedLabel(speed)}
         </button>
-        <LabelsToggle />
       </div>
 
       {settled && (
