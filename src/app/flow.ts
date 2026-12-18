@@ -97,6 +97,7 @@ export const actions = {
     feedback('tap', 'tap')
     app.exitTour()
     app.setScrubWeek(null)
+    app.select(null)
     followGuide()
     app.setFlow(BODY)
   },

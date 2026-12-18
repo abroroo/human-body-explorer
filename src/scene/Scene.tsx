@@ -50,6 +50,8 @@ function focusTapped(e: ThreeEvent<MouseEvent>) {
     const sphere = organSphere(id)
     if (!sphere) continue
     e.stopPropagation()
+    // the organ is the user's choice: its label shows (even with labels off) and the camera flies
+    useApp.getState().select(id)
     focusOn(sphere.center, sphere.radius)
     return
   }
@@ -76,7 +78,8 @@ export function Scene() {
       }}
       onPointerMissed={(e) => {
         const s = useApp.getState()
-        if (s.flow.kind === 'explore' && e.type === 'click' && !s.tour.id && !s.isolated) select(null)
+        // a tap on nothing lets go of the chosen organ (and its label), anywhere but the gate
+        if (e.type === 'click' && s.selected && !s.isolated && s.tour.id !== GATE_TOUR_ID) select(null)
       }}
     >
       <color attach="background" args={[COLOR.bg]} />
