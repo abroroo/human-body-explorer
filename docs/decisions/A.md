@@ -375,3 +375,31 @@ Entries follow the format of `docs/DECISIONS.md`. Owner of every entry: A.
 - State added: none (whether a sheet or the tours bar is raised is local UI state; the stop the
   viewer chose is A-016's).
 - Medical claims: none.
+
+## A-020 · Labels the user can find, ask for and read
+- Date: 2026-12-18 · Owner: A · Status: accepted
+- Decision:
+  - **The switch.** The labels switch says "Labels", with its icon and a small on/off switch
+    (`role="switch"`, `aria-checked`). It is always top right: in the header on both homes, and
+    alone in the top right over a playing tour. One tap.
+  - **Asking for one label.**
+    - Labels off: a tapped organ shows its own label, and only that one, until the user taps
+      elsewhere.
+    - Labels on: the tapped organ is always among the labels.
+    - A tap on an organ now chooses it in every flow (it used to only fly there outside the
+      explorer). A tap on nothing lets it go, anywhere but the gate.
+  - **The chosen label** is solid: text-coloured fill, background-coloured text, and a white
+    leader. It reads on any organ colour.
+  - **Layout.**
+    - "Follow the guide" keeps left of a side sheet.
+    - A card's primary action ("What crosses the placenta?") sits in a row under the content that
+      never scrolls away.
+    - The tour's short line wraps to two lines instead of being cut.
+    - The overlay re-checks every label, box and anchor, against the panels as measured that
+      frame, and hides it at once. So a panel that just opened is never drawn over.
+    - On a desktop the side sheet sits under the header and hugs its content.
+  - **Centring.** A panel's edge is decided by where it sits: wide panels are top or bottom; a
+    narrow one against a side is that side; a narrow one in the middle is top or bottom. Before
+    this, the desktop's centred tour bar counted as a left panel and pushed the view to the right.
+- State added: none.
+- Medical claims: none.
