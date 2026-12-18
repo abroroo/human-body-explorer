@@ -30,6 +30,7 @@ The pregnant person is the primary user. The partner gets the same content throu
 5. **Mechanism, not rules.** Every “avoid” or “eat more” comes with the why, shown in the body.
 6. **Calm by default.** No red alerts for ordinary foods. Risks are shown in proportion, and the tone is never guilt.
 7. **Private by default.** Data stays on the device. No account is needed to use anything.
+8. **Free to explore.** The body can always be turned, zoomed and looked at from every side. Guidance is offered, never enforced: the user's hands always win.
 
 ## Onboarding and home
 
