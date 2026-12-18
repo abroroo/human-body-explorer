@@ -209,3 +209,18 @@ Entries follow the format of `docs/DECISIONS.md`. Owner of every entry: A.
   and "100 %" read as a loader.
 - State added: none.
 - Medical claims: none.
+
+## A-017 · The placenta gate: offered from week 12, mounted outside the shell's layer
+- Date: 2026-12-18 · Owner: A · Status: accepted
+- Decision: the gate is offered (on the baby card, at the end of a meal) only from E's
+  `EARLY_PLACENTA_WEEK` on (`gateOffered`), since before it the content says the placenta is still
+  forming. Without the offer, the baby card simply ends with the baby's size. When
+  `openPlacentaGate` declines (week content paused), the tap does nothing at all. D's overlay is
+  mounted outside the shell's layer, while `tour.id === GATE_TOUR_ID`, and owns its title, tray,
+  caption, legend, close button and Escape; the back gesture hands it an Escape. Inside the shell's
+  layer only the shell's own surfaces take touches (named, so the rule cannot reach into another
+  overlay); the full-screen wrappers let touches through to the scene.
+- Why: a mature villus before week 12 would contradict the content. A broad `button` rule in the
+  shell's layer once made D's screen-reader buttons swallow every tap, so no drag could start.
+- State added: none.
+- Medical claims: E's `EARLY_PLACENTA_WEEK`.
