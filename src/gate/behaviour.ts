@@ -7,11 +7,15 @@ import { GATE_SUBSTANCES, type GateMechanism, type GateSubstanceId, type Substan
  * the parameters the particle simulation reads (gate/sim.ts). Adding a substance is one entry in
  * GATE_MECHANISM (lead) and, only if it needs it, one line of tuning below; no code path changes.
  *
- * Every visual here restates a row of the spec's table and nothing more:
+ * Every visual here restates a row of the spec's table, or a substance's sourced caption, and
+ * nothing more:
  *   facilitated  "a steady stream carried by transporters"     glucose
- *   active       "pumped uphill: the baby's level ends higher"  amino acids, iron
+ *   active       "pumped uphill: the baby's level ends higher"  amino acids
  *   selective    "picked out by dedicated transporters"         DHA
  *   free         "crosses freely; the baby's level follows"     caffeine, alcohol
+ * Iron's mechanism stays 'active' in the shared table (the spec's "actively taken, with the baby
+ * given priority"), but GATE_TUNING draws it through carriers, one at a time, with no pump and no
+ * level claim, as E's sourced caption says (carrier proteins in the placenta pass it to the baby).
  * The remaining mechanisms (oxygen, IgG, bacteria, listeria) are drawn too, so a later substance
  * needs no new code; they are not in the MVP gate.
  */

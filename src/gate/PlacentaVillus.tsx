@@ -1,6 +1,7 @@
 import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
+import { isFlying } from '../core/camera'
 import { useApp } from '../core/store'
 import { damp, ease, usePrefersReducedMotion } from '../design/motion'
 import { DAMPING, DURATION, LOW_QUALITY, REDUCED_MOTION } from '../design/tokens'
@@ -14,7 +15,7 @@ import { placentaVillusAt } from './index'
 import { GATE_PALETTE, moteGeometry, moteMaterial, siteMaterial, tissueMat, type TissueUniforms } from './materials'
 import { FETAL_SPEED, GateSim } from './sim'
 import { useGate } from './store'
-import { gateView, resetGateView } from './view'
+import { fitBox, gateView, resetGateView } from './view'
 import { buildVillus, clampToMaternal, VILLUS } from './villus'
 
 /**
@@ -58,12 +59,15 @@ export function PlacentaVillus({ mode }: { mode: VillusMode }) {
   const built = useMemo(() => {
     const v = buildVillus({ low, colors: GATE_PALETTE })
     const mats = {
-      outer: tissueMat({ color: GATE_PALETTE.membrane, rimColor: GATE_PALETTE.rim, rim: 0.85, glow: 0.12, vertexColors: true, mottle: 0.16 }),
-      inner: tissueMat({ color: GATE_PALETTE.core, rimColor: GATE_PALETTE.coreRim, rim: 0.3, glow: 0.08, vertexColors: true, mottle: 0.26 }),
-      band: tissueMat({ color: GATE_PALETTE.band, rimColor: GATE_PALETTE.rim, rim: 0.15, glow: 0.62, vertexColors: true, mottle: 0.22, shimmer: true, roughness: 0.8 }),
-      vessels: tissueMat({ color: new THREE.Color(1, 1, 1), rimColor: GATE_PALETTE.coreRim, rim: 0.35, glow: 0.12, vertexColors: true, mottle: 0.1 }),
-      nuclei: tissueMat({ color: GATE_PALETTE.nuclei, rim: 0.1, glow: 0.05, mottle: 0 }),
-      fringe: tissueMat({ color: GATE_PALETTE.fringe, rimColor: GATE_PALETTE.rim, rim: 0.4, glow: 0.35, mottle: 0 }),
+      // the cell layer seen from outside: cool, thin, rim-lit, light coming through
+      outer: tissueMat({ color: GATE_PALETTE.membrane, rimColor: GATE_PALETTE.rim, rim: 0.5, glow: 0.05, vertexColors: true, mottle: 0.1, through: { tint: GATE_PALETTE.through, amount: 0.16, thin: 0.9 } }),
+      // the baby's side: rosy and quiet, a soft glow from within
+      inner: tissueMat({ color: GATE_PALETTE.core, rimColor: GATE_PALETTE.coreRim, rim: 0.55, glow: 0.02, vertexColors: true, mottle: 0.1, through: { tint: GATE_PALETTE.coreThrough, amount: 0.24, thin: 0.35 }, depthShade: 0.55 }),
+      // the layer in section, the gate itself: its colour graded across it by vertex colour
+      band: tissueMat({ color: new THREE.Color(1, 1, 1), rimColor: GATE_PALETTE.rim, rim: 0.3, glow: 0.3, vertexColors: true, mottle: 0.14, shimmer: true, roughness: 0.8, through: { tint: GATE_PALETTE.through, amount: 0.14, thin: 1 } }),
+      vessels: tissueMat({ color: new THREE.Color(1, 1, 1), rimColor: GATE_PALETTE.coreRim, rim: 0.45, glow: 0.08, vertexColors: true, mottle: 0.06, through: { tint: GATE_PALETTE.coreThrough, amount: 0.12, thin: 0.8 }, depthShade: 0.35 }),
+      nuclei: tissueMat({ color: GATE_PALETTE.nuclei, rimColor: GATE_PALETTE.through, rim: 0.3, glow: 0.12, mottle: 0, through: { tint: GATE_PALETTE.through, amount: 0.08, thin: 1 } }),
+      fringe: tissueMat({ color: GATE_PALETTE.fringe, rimColor: GATE_PALETTE.rim, rim: 0.4, glow: 0.45, mottle: 0 }),
       neighbours: tissueMat({ color: GATE_PALETTE.neighbour, rimColor: GATE_PALETTE.rim, rim: 0.55, glow: 0.05, translucent: true, opacity: 0.22, mottle: 0.12 }),
     }
     const sphere = new THREE.SphereGeometry(1, 10, 6)
@@ -182,7 +186,22 @@ export function PlacentaVillus({ mode }: { mode: VillusMode }) {
     lean: 0,
     nudgeAt: -1,
   })
+  // a rebuild for another quality tier (the shell lowers it when frames run slow) must not blank the
+  // scene: the new materials take the fade already reached, and the current gate state is applied
+  // again to the new simulation on the next frame
+  useEffect(() => {
+    const l = live.current
+    const k = ease.enter(Math.min(1, l.fadeIn))
+    for (const m of built.all) m.material.opacity = (m.material.userData.baseOpacity ?? 1) * k
+    l.gate = null
+    l.shown = null
+  }, [built])
+
   const rig = useRef<THREE.Group>(null)
+  const root = useRef<THREE.Group>(null)
+  const backdrop = useRef<THREE.Group>(null)
+  // where the close-up sits and how big: the authored placement unless the viewport needs another
+  const fit = useRef({ pos: new THREE.Vector3(), scale: 1, ready: false })
 
   // journey close-up: its substances, mid-flow from the first frame
   const journeyKey = mode.kind === 'journey' ? mode.substances.join(',') : ''
@@ -298,7 +317,7 @@ export function PlacentaVillus({ mode }: { mode: VillusMode }) {
     l.siteAlpha = damp(l.siteAlpha, l.siteTarget, l.siteTarget > l.siteAlpha ? DAMPING.settle : DAMPING.follow, dt)
 
     // tint and glow of the tissue
-    const tint = l.shown ? colorOf(l.shown) : GATE_PALETTE.band
+    const tint = l.shown ? colorOf(l.shown) : GATE_PALETTE.bandOuter
     for (const m of b.all) {
       const u: TissueUniforms = m.uniforms
       u.uTime.value = l.t
@@ -307,7 +326,7 @@ export function PlacentaVillus({ mode }: { mode: VillusMode }) {
     b.mats.outer.uniforms.uTintMix.value = 0.55 * l.hover
     b.mats.outer.uniforms.uRim.value = 0.55 + 0.7 * l.hover
     b.mats.band.uniforms.uTintMix.value = 0.4 * l.hover
-    b.mats.band.uniforms.uGlow.value = 0.62 + 0.4 * l.hover
+    b.mats.band.uniforms.uGlow.value = 0.3 + 0.35 * l.hover
     const freeMode = l.shown?.transport.sites === 'anywhere' && l.shown.mechanism !== null
     b.mats.band.uniforms.uShimmer.value = freeMode ? 0.5 * l.siteAlpha : 0
     b.haloMat.uniforms.uOpacity.value = 1 + 0.8 * l.hover
@@ -381,6 +400,28 @@ export function PlacentaVillus({ mode }: { mode: VillusMode }) {
       if (im.instanceColor) im.instanceColor.needsUpdate = true
     }
 
+    // keep the villus in the part of the screen the header and the panel leave free (interactive
+    // gate only; a journey is framed by its own camera). Measured once the camera has landed.
+    const rt = root.current
+    if (rt) {
+      const f = fit.current
+      if (!f.ready) {
+        f.pos.copy(at)
+        f.scale = 1
+        f.ready = true
+        rt.position.copy(at)
+      }
+      if (interactive && gateView.free.ok && !isFlying()) placeToFit(state.camera, at, size, f)
+      else if (!interactive) {
+        f.pos.copy(at)
+        f.scale = 1
+      }
+      const k = reduced ? 1 : 1 - Math.exp(-DAMPING.settle * dt)
+      rt.position.lerp(f.pos, k)
+      rt.scale.setScalar(rt.scale.x + (f.scale - rt.scale.x) * k)
+      backdrop.current?.position.copy(rt.position)
+    }
+
     // tell the overlay where the villus is on screen (for the drop and the keyboard path)
     if (interactive && r) {
       let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity
@@ -402,9 +443,13 @@ export function PlacentaVillus({ mode }: { mode: VillusMode }) {
   const flowCount = (high: number) => Math.round(high * (low ? LOW_QUALITY.particleCount : 1) * (reduced ? REDUCED_MOTION.particleCount : 1))
   const tourTime = mode.kind === 'journey'
   return (
-    <group position={at}>
+    <>
+    {/* the backdrop follows the villus but keeps its size, so it always fills the view */}
+    <group ref={backdrop} position={at}>
       <primitive object={built.halo} />
       <primitive object={built.neighbours} />
+    </group>
+    <group ref={root}>
       <group ref={rig}>
         <mesh geometry={built.v.outer} material={built.mats.outer.material} />
         <mesh geometry={built.v.inner} material={built.mats.inner.material} />
@@ -443,6 +488,7 @@ export function PlacentaVillus({ mode }: { mode: VillusMode }) {
         <primitive object={built.motes} />
       </group>
     </group>
+    </>
   )
 }
 
@@ -462,3 +508,50 @@ function kindColors(kinds: Behaviour[]) {
   }
   return lastCols
 }
+
+// --- fitting the close-up into the free part of the screen ---------------------------------------
+/** what must stay visible: the villus from its lower body to just above its tip, and its streams */
+const BOX = { x0: -0.6, x1: 0.6, y0: 0.2 - VILLUS.CENTER, y1: VILLUS.H - VILLUS.CENTER + 0.08 }
+const BOX_C = new THREE.Vector3((BOX.x0 + BOX.x1) / 2, (BOX.y0 + BOX.y1) / 2, 0)
+const CORNERS = [
+  new THREE.Vector3(BOX.x0, BOX.y0, 0),
+  new THREE.Vector3(BOX.x1, BOX.y0, 0),
+  new THREE.Vector3(BOX.x0, BOX.y1, 0),
+  new THREE.Vector3(BOX.x1, BOX.y1, 0),
+]
+const SCREEN = { left: 0, right: 0, top: 0, bottom: 0 }
+const VIEW = new THREE.Vector3(), RAY_DIR = new THREE.Vector3()
+
+/**
+ * Where to put the close-up for this camera and viewport (allocation-free): projects the region of
+ * interest as authored (at `at`, scale 1), asks fitBox() for a scale and a screen centre, and
+ * unprojects that centre at the villus's depth.
+ */
+function placeToFit(camera: THREE.Camera, at: THREE.Vector3, size: { width: number; height: number; left: number; top: number }, out: { pos: THREE.Vector3; scale: number }) {
+  SCREEN.left = SCREEN.top = Infinity
+  SCREEN.right = SCREEN.bottom = -Infinity
+  for (const c of CORNERS) {
+    V.copy(c).add(at).project(camera)
+    const x = size.left + (V.x * 0.5 + 0.5) * size.width
+    const y = size.top + (-V.y * 0.5 + 0.5) * size.height
+    SCREEN.left = Math.min(SCREEN.left, x)
+    SCREEN.right = Math.max(SCREEN.right, x)
+    SCREEN.top = Math.min(SCREEN.top, y)
+    SCREEN.bottom = Math.max(SCREEN.bottom, y)
+  }
+  const r = fitBox(SCREEN, gateView.free)
+  if (!r.moved) {
+    out.pos.copy(at)
+    out.scale = 1
+    return
+  }
+  // the box centre lands on (cx, cy), at the same depth as the villus
+  camera.getWorldDirection(VIEW)
+  const depth = W.copy(at).sub(camera.position).dot(VIEW)
+  V.set(((r.cx - size.left) / size.width) * 2 - 1, -((r.cy - size.top) / size.height) * 2 + 1, 0.5).unproject(camera)
+  RAY_DIR.copy(V).sub(camera.position).normalize()
+  const t = depth / Math.max(1e-4, RAY_DIR.dot(VIEW))
+  out.pos.copy(camera.position).addScaledVector(RAY_DIR, t).addScaledVector(BOX_C, -r.scale)
+  out.scale = r.scale
+}
+

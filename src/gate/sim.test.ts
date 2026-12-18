@@ -5,7 +5,7 @@ import { behaviourOf, MODES, type Behaviour } from './behaviour'
 import { GateSim, PHASE } from './sim'
 import { buildVillus, seeded } from './villus'
 
-const COLORS = { fetalIn: '#a0522d', fetalOut: '#e8743b', maternalRich: '#ff4436', maternalPoor: '#8e2449' }
+const COLORS = { fetalIn: '#a0522d', fetalOut: '#e8743b', maternalRich: '#ff4436', maternalPoor: '#8e2449', bandOuter: '#e3eefb', bandInner: '#8aa0c8' }
 const villus = buildVillus({ low: true, colors: COLORS })
 const geo = { sites: villus.sites, streams: villus.streams }
 

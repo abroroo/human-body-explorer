@@ -3,7 +3,7 @@ import type { Vec3 } from '../core/types'
 import { COLOR } from '../design/tokens'
 import { registerLabels } from '../micro/labels'
 import { pregnancyLayout } from '../pregnancy/layout'
-import { getSceneWeek } from '../shared/selectors'
+import { getSceneMode, getSceneWeek } from '../shared/selectors'
 import type { Journey } from '../shared/types'
 import { registerTour } from '../tours'
 import type { CameraSpec } from '../tours/types'
@@ -40,11 +40,16 @@ export function placentaVillusAt(week: number): Vec3 {
 }
 
 /**
- * The shared villus framing (C uses the same numbers for the gut villus), for a journey's
- * placenta stop: centred, slightly from the right and above.
+ * The one framing rule for the two villus close-ups (agreed with C): each villus is seen from its
+ * own centre with this view, slightly from the right and above. Both stand about 1.6 units tall
+ * around that centre, so the gut villus and the placental villus read alike. C frames its gut
+ * villus with `{ target: <its centre>, ...VILLUS_VIEW }`.
  */
+export const VILLUS_VIEW = { dir: [0.2, 0.15, 1] as Vec3, distance: 4.2 } as const
+
+/** A journey's placenta stop, framed by the shared rule. */
 export function villusCamera(week: number): CameraSpec {
-  return { target: placentaVillusAt(week), dir: [0.2, 0.15, 1], distance: 4.2 }
+  return { target: placentaVillusAt(week), ...VILLUS_VIEW }
 }
 
 /**
@@ -81,14 +86,29 @@ export function buildGateTour(week: number): Journey {
   }
 }
 
-/** Starts loading the close-up's code before it is needed (safe to call often). */
-export function preloadPlacentaGate() {
-  void import('./PlacentaVillus')
+/** What opening the gate did: it opened, or it did not because week content is paused. */
+export type GateOpenResult = { opened: true; tourId: typeof GATE_TOUR_ID } | { opened: false; reason: 'paused' }
+
+/**
+ * Starts loading the close-up's code before it is needed (safe to call often). Does nothing while
+ * week content is paused, when the gate cannot open. Returns whether it started loading.
+ */
+export function preloadPlacentaGate(): boolean {
+  if (getSceneMode() === 'body') return false
+  import('./PlacentaVillus').catch(() => {
+    /* loading early is only a head start; the effect loads it again when needed */
+  })
+  return true
 }
 
-/** Opens the gate at the scene week (called by the shell). */
-export function openPlacentaGate() {
+/**
+ * Opens the gate at the scene week (called by the shell). While the user has paused week content
+ * (scene mode 'body') no pregnancy scene may play: nothing is built, registered or started.
+ */
+export function openPlacentaGate(): GateOpenResult {
+  if (getSceneMode() === 'body') return { opened: false, reason: 'paused' }
   preloadPlacentaGate()
   registerTour(buildGateTour(getSceneWeek()))
   useApp.getState().startTour(GATE_TOUR_ID)
+  return { opened: true, tourId: GATE_TOUR_ID }
 }
