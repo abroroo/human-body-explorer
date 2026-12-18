@@ -12,6 +12,13 @@ const PATHS = {
     </>
   ),
   play: <path d="M8 5.5v13l10.5-6.5z" fill="currentColor" stroke="none" />,
+  /** follow the guide: a view centred again */
+  guide: (
+    <>
+      <circle cx="12" cy="12" r="3" />
+      <path d="M12 3v3M12 18v3M3 12h3M18 12h3" />
+    </>
+  ),
   replay: (
     <>
       <path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3" />

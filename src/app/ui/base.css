@@ -45,7 +45,8 @@
     .app-journey,
     .app-settings,
     .app-status--error,
-    .app-update
+    .app-update,
+    .app-guide
   ) {
   pointer-events: auto;
 }
@@ -326,6 +327,31 @@
 /* labels on the scene are captions here, not controls */
 .app-shell .label {
   pointer-events: none;
+}
+
+/* the camera is the user's: a quiet way back to the guide's view, under the top row */
+.app-guide {
+  position: absolute;
+  right: calc(env(safe-area-inset-right) + var(--space-md));
+  top: calc(env(safe-area-inset-top) + var(--touch-min) + var(--space-lg));
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  min-height: var(--touch-min);
+  padding: 0 var(--space-md) 0 var(--space-sm);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-pill);
+  background: var(--color-panel);
+  -webkit-backdrop-filter: var(--backdrop-panel);
+  backdrop-filter: var(--backdrop-panel);
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--type-caption-size);
+  cursor: pointer;
+  z-index: var(--layer-toast);
+}
+.app-guide:active {
+  transform: scale(0.96);
 }
 
 /* an app update is ready (PWA, registerType: prompt) */

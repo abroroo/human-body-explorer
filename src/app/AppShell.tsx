@@ -14,6 +14,7 @@ import { Home } from './screens/Home'
 import { PlateScreen } from './screens/PlateScreen'
 import { Settings } from './screens/Settings'
 import { WeekScreen } from './screens/WeekScreen'
+import { FollowGuide } from './ui/FollowGuide'
 import { JourneyBar } from './ui/JourneyBar'
 import { Presence } from './ui/Presence'
 import { CameraDip, hasWebGL, SceneStatus } from './ui/SceneStatus'
@@ -61,6 +62,7 @@ function InsideNine() {
       <div className="app-layer">
         {/* nothing personal shows before storage has been read */}
         {hydrated && <Screens view={view} />}
+        {hydrated && <FollowGuide />}
         <SceneStatus />
         <Suspense fallback={null}>
           <UpdatePrompt />

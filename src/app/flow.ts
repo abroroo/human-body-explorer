@@ -3,6 +3,7 @@
  * write goes through the actions in this file, and the pure functions say where each event leads.
  * Journeys, body questions and the gate are tours on top of the flow, not flow states.
  */
+import { followGuide } from '../core/camera'
 import { useApp } from '../core/store'
 import { feedback } from '../feedback'
 import { openPlacentaGate, preloadPlacentaGate } from '../gate'
@@ -65,11 +66,13 @@ export const actions = {
   pickFood(id: FoodId) {
     // null: nothing to play (week content is paused); then the tap does nothing at all
     if (startMealJourney(id, getSceneWeek()) === null) return
+    followGuide()
     feedback('pick', 'select')
   },
 
   askQuestion(id: QuestionId) {
     if (startBodyQuestion(id, getSceneWeek()) === null) return
+    followGuide()
     feedback('open', 'select')
     useProfile.getState().markSeen(questionSeenKey(id))
   },
@@ -78,28 +81,39 @@ export const actions = {
     // the gate may decline (week content paused): then the tap does nothing at all
     const result: unknown = openPlacentaGate()
     if (result && typeof result === 'object' && (result as { opened?: boolean }).opened === false) return
+    followGuide()
     feedback('open', 'select')
   },
 
   closeTour() {
     feedback('close')
+    followGuide()
     useApp.getState().exitTour()
+  },
+
+  /** the user looked around on their own: the guide's view again (eased, or a dip with reduced motion) */
+  followGuide() {
+    feedback('tap', 'tap')
+    followGuide()
   },
 
   /** from a body question's end: straight to the red flags (the tour closes, one cue) */
   showRedFlags() {
     feedback('open', 'tap')
+    followGuide()
     useApp.getState().exitTour()
     useApp.getState().setFlow({ kind: 'home', card: { kind: 'safety' } })
   },
 
   openCard(card: HomeCard) {
     feedback('open', 'tap')
+    followGuide()
     useApp.getState().setFlow({ kind: 'home', card })
   },
 
   closeCard() {
     feedback('close')
+    followGuide()
     useApp.getState().setFlow(HOME)
   },
 
