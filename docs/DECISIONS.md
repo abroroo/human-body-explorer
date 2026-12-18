@@ -389,3 +389,16 @@ first entry).
 - State added: none.
 - Alternatives: keep refining now (effort that the reviews may reverse).
 - Medical claims: none.
+
+## L-028 · Reviews and the QA pass move to one final review
+- Date: 2026-12-18 · Owner: owner (decision), lead (process) · Status: accepted (owner)
+- Decision: for cost, the per-pull-request reviews and the integration QA pass (BUILD_PLAN.md
+  sections 6 and 12) are deferred to a single final review. Until then the lead merges a pull
+  request on a green `npm test` and `npm run build` plus the identity check (author and committer
+  both Abror, pushed as `abroroo`).
+- Why: the owner's call: finish faster with far fewer tokens.
+- State added: none.
+- Alternatives: keep a review per pull request and the full QA pass before the final review (the
+  plan as written).
+- Medical claims: none. The open `needsReview` items still go to the clinical reviewer before launch.
+
