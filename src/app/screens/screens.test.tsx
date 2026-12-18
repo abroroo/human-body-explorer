@@ -115,7 +115,7 @@ describe('home', () => {
     useApp.getState().setStep(q.steps.length - 1)
     useApp.getState().setPlaying(false)
     fx.clock.t = q.steps[q.steps.length - 1].duration
-    render(<JourneyBar journey={q} flow={flow} />)
+    render(<JourneyBar tour={q} flow={flow} />)
     const call = QUESTIONS.kicks.whenToCall
     if (call) expect(screen.getByText(plain(t(call.text, 'en')))).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: t(APP_UI.somethingWrong, 'en') }))

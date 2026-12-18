@@ -10,6 +10,7 @@ import { unlockAudio } from '../feedback'
 import { useProfile } from '../shared/profile'
 import { startClock } from './clock'
 import { bootFlow, watchTourEnd } from './flow'
+import { DEFAULT_SPEED } from './playback'
 import { initialQuality, pinnedQuality } from './quality'
 import { bootStorage, flushProfile } from './storage'
 import { startSystemBack } from './systemBack'
@@ -32,6 +33,8 @@ export function bootShell() {
 
   // the legacy explorer is decided by the address alone, so its rules apply from the first frame
   if (explore) app.setFlow({ kind: 'explore' })
+  // tours play at half the engine's original pace unless the viewer chooses otherwise (this session)
+  app.setSpeed(DEFAULT_SPEED)
   app.setQuality(pinnedQuality(window.location.search) ?? initialQuality(navigator as Navigator & { deviceMemory?: number }))
 
   startClock()

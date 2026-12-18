@@ -7,7 +7,6 @@
  * always get the whole caption.
  */
 import type { L10n } from '../core/types'
-import type { Journey } from '../shared/types'
 import type { EffectSpec, StepRole, TourStep } from '../tours/types'
 
 export type JourneyText =
@@ -18,12 +17,16 @@ export type JourneyText =
   /** a held step, whole from its first frame until dismissed; `role` says what it is */
   | { kind: 'held'; caption: L10n; role: StepRole | undefined }
 
-/** Pure: what to show for the step at `stepIndex` of `j`. */
-export function journeyText(j: Journey, stepIndex: number, playing: boolean): JourneyText {
+/**
+ * Pure: what to show for the step at `stepIndex` of tour `j`. `playing` is false while paused and
+ * while a stop the viewer went to plays (playback.ts). A body explorer tour's step (no role, no
+ * glance) is long enough to read: always whole.
+ */
+export function journeyText(j: { steps: TourStep[] }, stepIndex: number, playing: boolean): JourneyText {
   const step: TourStep | undefined = j.steps[stepIndex] ?? j.steps[0]
   if (!step) return { kind: 'glance', glance: null }
   if (step.hold) return { kind: 'held', caption: step.caption, role: step.role }
-  if (!playing) return { kind: 'full', caption: step.caption }
+  if (!playing || (!step.role && !step.glance)) return { kind: 'full', caption: step.caption }
   return { kind: 'glance', glance: step.glance ?? null }
 }
 

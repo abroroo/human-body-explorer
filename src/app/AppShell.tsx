@@ -7,6 +7,7 @@ import { PlacentaGateOverlay } from '../gate/PlacentaGateOverlay'
 import { Scene } from '../scene/Scene'
 import { useProfile } from '../shared/profile'
 import { useAppView } from '../shared/selectors'
+import { TOUR_BY_ID } from '../tours'
 import type { AppView, HomeCard } from '../shared/types'
 import { LabelOverlay } from '../ui/LabelOverlay'
 import { isExplore } from './boot'
@@ -77,7 +78,8 @@ function InsideNine() {
 
 function Screens({ view }: { view: AppView }) {
   const flow = view.kind === 'flow' ? view.flow : null
-  const journey = view.kind === 'journey' ? view.journey : null
+  // every tour plays under the same bar: the body explorer's tours and the pregnancy's journeys
+  const tour = view.kind === 'journey' ? view.journey : view.kind === 'legacyTour' ? (TOUR_BY_ID[view.tourId] ?? null) : null
   return (
     <>
       <Presence show={flow?.kind === 'onboarding' && flow.step === 'plate'}>
@@ -92,8 +94,8 @@ function Screens({ view }: { view: AppView }) {
       <Presence show={flow?.kind === 'settings'}>
         <Settings />
       </Presence>
-      <Presence show={!!journey && journey.id !== GATE_TOUR_ID}>
-        {journey && <JourneyBar key={journey.id} journey={journey} flow={view.flow} />}
+      <Presence show={!!tour && tour.id !== GATE_TOUR_ID}>
+        {tour && <JourneyBar key={tour.id} tour={tour} flow={view.flow} />}
       </Presence>
     </>
   )
