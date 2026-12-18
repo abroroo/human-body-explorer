@@ -233,10 +233,14 @@ describe('the system back gesture', () => {
 
   it('knows when something is open above the root of the flow', () => {
     const tour = { id: null, step: 0, playing: false, speed: 1, epoch: 0 }
-    expect(isOpen({ flow: HOME, tour })).toBe(false)
-    expect(isOpen({ flow: PLATE, tour })).toBe(false)
-    expect(isOpen({ flow: { kind: 'home', card: { kind: 'baby' } }, tour })).toBe(true)
-    expect(isOpen({ flow: { kind: 'settings' }, tour })).toBe(true)
-    expect(isOpen({ flow: PLATE, tour: { ...tour, id: 'meal:eggs:w20' } })).toBe(true)
+    const selected = null
+    expect(isOpen({ flow: HOME, tour, selected })).toBe(false)
+    expect(isOpen({ flow: PLATE, tour, selected })).toBe(false)
+    expect(isOpen({ flow: { kind: 'home', card: { kind: 'baby' } }, tour, selected })).toBe(true)
+    expect(isOpen({ flow: { kind: 'settings' }, tour, selected })).toBe(true)
+    expect(isOpen({ flow: PLATE, tour: { ...tour, id: 'meal:eggs:w20' }, selected })).toBe(true)
+    // the body explorer: an organ's card is open while an organ is singled out
+    expect(isOpen({ flow: { kind: 'explore' }, tour, selected })).toBe(false)
+    expect(isOpen({ flow: { kind: 'explore' }, tour, selected: 'heart' })).toBe(true)
   })
 })

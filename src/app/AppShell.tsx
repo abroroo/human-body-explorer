@@ -1,6 +1,5 @@
 import './ui/base.css'
 import { lazy, Suspense, type ComponentType } from 'react'
-import App from '../App'
 import { useApp } from '../core/store'
 import { GATE_TOUR_ID } from '../gate'
 import { PlacentaGateOverlay } from '../gate/PlacentaGateOverlay'
@@ -10,7 +9,7 @@ import { useAppView } from '../shared/selectors'
 import { TOUR_BY_ID } from '../tours'
 import type { AppView, HomeCard } from '../shared/types'
 import { LabelOverlay } from '../ui/LabelOverlay'
-import { isExplore } from './boot'
+import { BodyHome } from './screens/BodyHome'
 import { Home } from './screens/Home'
 import { PlateScreen } from './screens/PlateScreen'
 import { Settings } from './screens/Settings'
@@ -35,12 +34,12 @@ const Showcase = showcase
 const NONE: HomeCard = { kind: 'none' }
 
 /**
- * The Inside Nine shell (docs/BUILD_PLAN.md 5.10): the one scene, and over it whatever the derived
- * view says: a first-run screen, home with its card, settings, or the bar of the tour playing on
- * top. ?explore=1 is the legacy Body Flow 3D explorer; ?design=1 (development) is F's showcase.
+ * The shell (docs/BUILD_PLAN.md 5.10): the one scene, and over it whatever the derived view says:
+ * the body explorer, the pregnancy's first run, home with its card, settings, or the bar of the
+ * tour playing on top. ?explore=1 opens the body explorer (the legacy explorer is folded into it);
+ * ?design=1 (development) is F's showcase.
  */
 export function AppShell() {
-  if (isExplore()) return <App />
   if (Showcase && new URLSearchParams(window.location.search).has('design'))
     return (
       <Suspense fallback={null}>
@@ -82,6 +81,9 @@ function Screens({ view }: { view: AppView }) {
   const tour = view.kind === 'journey' ? view.journey : view.kind === 'legacyTour' ? (TOUR_BY_ID[view.tourId] ?? null) : null
   return (
     <>
+      <Presence show={flow?.kind === 'explore'}>
+        <BodyHome />
+      </Presence>
       <Presence show={flow?.kind === 'onboarding' && flow.step === 'plate'}>
         <PlateScreen />
       </Presence>

@@ -17,14 +17,26 @@ import { eraseProfile } from './storage'
 export const PLATE: Flow = { kind: 'onboarding', step: 'plate' }
 export const WEEK_STEP: Flow = { kind: 'onboarding', step: 'week' }
 export const HOME: Flow = { kind: 'home', card: { kind: 'none' } }
+/**
+ * The body explorer, the app's home for everyone: a general human body (never pregnant) to turn,
+ * tap and watch work. It reuses the `explore` flow; the body type is the flow (Body: this one;
+ * Pregnancy: onboarding, home and settings), so no second value says which.
+ */
+export const BODY: Flow = { kind: 'explore' }
 
 // --- pure transitions ----------------------------------------------------------------------------
 
-/** Where the app starts once the profile is hydrated. */
+/**
+ * Where the app starts once the profile is hydrated: the body, unless this device finished the
+ * pregnancy's first run (then its home). `?explore=1` always opens the body.
+ */
 export function bootFlow(o: { explore: boolean; onboarded: boolean }): Flow {
-  if (o.explore) return { kind: 'explore' }
-  return o.onboarded ? HOME : PLATE
+  if (o.explore) return BODY
+  return o.onboarded ? HOME : BODY
 }
+
+/** Pure: the body type a flow belongs to. */
+export const bodyType = (flow: Flow): 'body' | 'pregnancy' => (flow.kind === 'explore' ? 'body' : 'pregnancy')
 
 /**
  * Where the flow goes when the tour on top of it ends (finished and dismissed, or closed): the
@@ -89,6 +101,44 @@ export const actions = {
     feedback('close')
     followGuide()
     useApp.getState().exitTour()
+  },
+
+  /** the body type switch: the body explorer (nothing about a pregnancy is drawn or offered there) */
+  chooseBody() {
+    const app = useApp.getState()
+    if (app.flow.kind === 'explore') return
+    feedback('tap', 'tap')
+    app.exitTour()
+    app.setScrubWeek(null)
+    followGuide()
+    app.setFlow(BODY)
+  },
+
+  /** the body type switch: the pregnancy, from its first run (the plate) until that is finished */
+  choosePregnancy() {
+    const app = useApp.getState()
+    if (app.flow.kind !== 'explore') return
+    feedback('tap', 'tap')
+    app.exitTour()
+    app.isolate(null)
+    app.select(null)
+    followGuide()
+    app.setFlow(useProfile.getState().onboarded ? HOME : PLATE)
+  },
+
+  /** the body explorer: one of the systems' tours (the legacy tours 1 to 5) */
+  playTour(id: string) {
+    feedback('open', 'select')
+    followGuide()
+    useApp.getState().startTour(id)
+  },
+
+  /** the body explorer: close an organ's card (the organ is no longer singled out) */
+  closeOrgan() {
+    feedback('close')
+    const app = useApp.getState()
+    app.isolate(null)
+    app.select(null)
   },
 
   /** the user looked around on their own: the guide's view again (eased, or a dip with reduced motion) */
@@ -172,12 +222,12 @@ export const actions = {
     useApp.getState().setScrubWeek(null)
   },
 
-  /** settings: forget everything on the device and start the first run again */
+  /** settings: forget everything on the device and start again at the body */
   async deleteEverything() {
     const app = useApp.getState()
     app.exitTour()
     app.setScrubWeek(null)
     await eraseProfile()
-    useApp.getState().setFlow(PLATE)
+    useApp.getState().setFlow(BODY)
   },
 }

@@ -9,7 +9,7 @@ import { applyDesignTokens } from '../design/css'
 import { unlockAudio } from '../feedback'
 import { useProfile } from '../shared/profile'
 import { startClock } from './clock'
-import { bootFlow, watchTourEnd } from './flow'
+import { BODY, bootFlow, watchTourEnd } from './flow'
 import { DEFAULT_SPEED } from './playback'
 import { initialQuality, pinnedQuality } from './quality'
 import { bootStorage, flushProfile } from './storage'
@@ -31,15 +31,16 @@ export function bootShell() {
     if (s.lang !== prev.lang) document.documentElement.lang = s.lang
   })
 
-  // the legacy explorer is decided by the address alone, so its rules apply from the first frame
-  if (explore) app.setFlow({ kind: 'explore' })
+  // the body first, before the profile is read: nothing about a pregnancy may show to someone who
+  // has not chosen it, not even for a frame
+  app.setFlow(BODY)
   // tours play at half the engine's original pace unless the viewer chooses otherwise (this session)
   app.setSpeed(DEFAULT_SPEED)
   app.setQuality(pinnedQuality(window.location.search) ?? initialQuality(navigator as Navigator & { deviceMemory?: number }))
 
   startClock()
   watchTourEnd()
-  if (!explore) startSystemBack()
+  startSystemBack()
 
   void bootStorage().then(() => {
     useApp.getState().setFlow(bootFlow({ explore, onboarded: useProfile.getState().onboarded }))

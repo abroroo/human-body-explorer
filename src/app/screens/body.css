@@ -1,0 +1,142 @@
+/* the body explorer (BodyHome.tsx) */
+
+.app-bodyhome-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  padding: var(--space-md) 0 var(--space-md);
+}
+.app-bodyhome-panel > .app-eyebrow,
+.app-bodyhome-panel > .app-caption {
+  margin: 0;
+  padding: 0 var(--space-lg);
+}
+
+/* the tours: one row to swipe sideways, each a card */
+.app-bodyhome-tours {
+  display: flex;
+  gap: var(--space-sm);
+  margin: 0;
+  padding: 0 var(--space-lg);
+  list-style: none;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+}
+.app-bodyhome-tours::-webkit-scrollbar {
+  display: none;
+}
+.app-bodyhome-tours li {
+  flex: none;
+  scroll-snap-align: start;
+}
+.app-bodyhome-tour {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  width: 190px;
+  min-height: 76px;
+  padding: var(--space-sm) var(--space-md);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-md);
+  background: var(--color-fill);
+  color: var(--color-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.app-bodyhome-tour:active {
+  transform: scale(0.97);
+}
+
+/* the systems: shown or hidden */
+.app-bodyhome-systems {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+  padding: 0 var(--space-lg);
+}
+.app-bodyhome-system {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 var(--space-sm);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: var(--type-caption-size);
+  cursor: pointer;
+}
+.app-bodyhome-system[aria-pressed='true'] {
+  background: var(--color-fill);
+  color: var(--color-text);
+}
+.app-bodyhome-system i,
+.app-organ-system i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--sys);
+  opacity: 0.35;
+}
+.app-bodyhome-system[aria-pressed='true'] i,
+.app-organ-system i {
+  opacity: 1;
+}
+.app-organ-system {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.app-organ-facts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--space-xs) var(--space-md);
+  align-items: baseline;
+  margin: var(--space-sm) 0 var(--space-md);
+}
+.app-organ-facts dd {
+  margin: 0;
+}
+
+/* the body type: Body or Pregnancy */
+.app-type {
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  padding: 3px;
+  border-radius: var(--radius-pill);
+  background: var(--color-panel);
+  -webkit-backdrop-filter: var(--backdrop-panel);
+  backdrop-filter: var(--backdrop-panel);
+  border: 1px solid var(--color-line);
+}
+.app-type button {
+  min-height: 38px;
+  padding: 0 var(--space-md);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: var(--type-caption-size);
+  font-weight: var(--type-title-weight);
+  cursor: pointer;
+}
+.app-type button.on {
+  background: var(--color-fill-strong);
+  color: var(--color-text);
+}
+/* on the pregnancy's home it sits on a row of its own above the week */
+.app-home-top {
+  flex-wrap: wrap;
+}
+.app-home-typerow {
+  flex-basis: 100%;
+}

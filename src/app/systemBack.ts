@@ -10,11 +10,14 @@ import { actions } from './flow'
 type Snapshot = ReturnType<typeof useApp.getState>
 
 /** Pure: whether anything is open above the root of the current flow. */
-export const isOpen = (s: Pick<Snapshot, 'flow' | 'tour'>) =>
-  !!s.tour.id || s.flow.kind === 'settings' || (s.flow.kind === 'home' && s.flow.card.kind !== 'none')
+export const isOpen = (s: Pick<Snapshot, 'flow' | 'tour' | 'selected'>) =>
+  !!s.tour.id ||
+  s.flow.kind === 'settings' ||
+  (s.flow.kind === 'home' && s.flow.card.kind !== 'none') ||
+  (s.flow.kind === 'explore' && !!s.selected)
 
 /**
- * Closes the top-most open thing: the tour, else the card or settings. The placenta gate closes
+ * Closes the top-most open thing: the tour, else the card, settings or the organ's card. The placenta gate closes
  * itself (workstream D: it resets its own state and plays its own cue) on Escape, so the back
  * gesture hands it an Escape rather than closing it from outside.
  */
@@ -24,6 +27,7 @@ export function closeTop() {
   else if (s.tour.id) actions.closeTour()
   else if (s.flow.kind === 'settings') actions.closeSettings()
   else if (s.flow.kind === 'home' && s.flow.card.kind !== 'none') actions.closeCard()
+  else if (s.flow.kind === 'explore' && s.selected) actions.closeOrgan()
 }
 
 export function startSystemBack(): () => void {
@@ -64,7 +68,7 @@ export function startSystemBack(): () => void {
   }
 
   const unsub = useApp.subscribe((s, prev) => {
-    if (s.flow !== prev.flow || s.tour.id !== prev.tour.id) sync()
+    if (s.flow !== prev.flow || s.tour.id !== prev.tour.id || s.selected !== prev.selected) sync()
   })
   window.addEventListener('popstate', onPop)
   window.addEventListener('keydown', onKey)
