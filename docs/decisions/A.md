@@ -212,3 +212,64 @@ Entries follow the format of `docs/DECISIONS.md`. Owner of every entry: A.
 - Alternatives: comparing the pose to the guide's view (drifts with damping and panel offsets); a
   tutorial screen (the spec says show, not tell).
 - Medical claims: none.
+
+## A-016 · The viewer controls every tour: play, pause, speed, stop by stop
+- Date: 2026-12-18 · Owner: A · Status: accepted
+- Decision: one bar plays every tour: the body explorer's tours (the legacy tours 1 to 5) and the
+  pregnancy's meal journeys and body questions. These controls are always visible:
+  - back one stop, play or pause (the one filled button), next stop;
+  - the stop markers, which can be tapped or dragged;
+  - the speed.
+
+  Tapping the scene never skips.
+  - Speed is the engine's own `tour.speed`: 0.25, 0.5, 0.75 or 1, labelled 0.5×, 1×, 1.5× and 2×.
+    The default, set once at boot, is 0.5, so today's pace is the 2× end. A choice lasts the
+    session, because the engine keeps the speed across tours.
+  - Stop by stop has no toggle. A stop the viewer goes to (back, next, a marker) plays once and then
+    waits at its end with its whole caption. Play goes on by itself from there.
+  - The only bookkeeping for this is which stop the viewer went to, held in module memory in
+    `playback.ts` (not app state). It is checked against the engine's step and epoch, so a restart
+    or any other jump ends it. A frame hook that runs before the engine's own pauses the engine at
+    that stop's end, so the engine needs no change.
+  - The whole caption shows while paused, while a chosen stop plays, and always for the explorer's
+    tours (their steps have no glance).
+  - Arrows turn the body unless the stop track has focus; Space plays and pauses.
+- Why: the owner found the tours too fast and "an enforced way to watch". They now play at the
+  viewer's pace, and stay fully interactive (free camera, tap to focus, labels) while playing or
+  paused.
+- State added: none. `tour.speed` and `tour.playing` are the engine's own. The chosen stop is
+  module memory, derived against the engine's step and epoch.
+- C: nothing needs to change. A meal journey (24 s at speed 1) now takes 48 s by default; the
+  glance budget only gets more time per stop. The shell scales time through the engine speed alone.
+- Medical claims: none.
+
+## A-017 · The body explorer is the home; pregnancy is one body type
+- Date: 2026-12-18 · Owner: A · Status: accepted
+- Decision: the app opens on a general human body that is never pregnant (`BodyHome`). It can be
+  turned, and a tapped organ flies into view with its card (what it does, size, timing, show it
+  alone). The ways in are the systems: each can be shown or hidden, and the explorer's tours (food
+  journey, absorption, portal, circulation, housekeeping) play under the same bar as every
+  journey.
+  - A calm switch, "Body | Pregnancy", sits at the top of the body home, the pregnancy's first run
+    and its home (on a row of its own there).
+  - Pregnancy leads to the plate (first run) or, once that is done on this device, the pregnancy's
+    home. Everything there is unchanged.
+  - The body type is the flow itself: Body is the existing `explore` flow (`bodyType(flow)`), and
+    Pregnancy is onboarding, home and settings. The explore flow already hides every pregnancy part
+    and shows the original body outline, so someone who never chooses Pregnancy never sees one, not
+    even before storage is read (boot starts on the body).
+  - At launch, a device that finished the pregnancy's first run opens on Pregnancy; every other
+    device opens on Body. "Delete everything" returns to Body.
+  - `?explore=1` opens the same body home. The legacy explorer (`App.tsx`, Sidebar, TourBar,
+    InfoPanel, MicroOverlay) is removed, and its camera rules are folded into the one camera (free,
+    guided by the tour step or `BODY_VIEW`). Back and Escape close an organ's card.
+- Why: the owner wants to explore how the human organism works, digestion and circulation as
+  systems, and pregnancy as one body type rather than the whole app.
+- State added: none. The body type is derived from the flow, and the explore flow, `systems`,
+  `selected` and `isolated` already existed. Not remembered: a pregnant user who switches to Body
+  opens on Pregnancy next time.
+- The meal journey in Body is not offered. C's generator always ends at the placenta and the baby,
+  and refuses to build outside the pregnancy. The explorer's own food journey (mouth to rectum)
+  covers digestion. C would need a body-only meal: `buildMealJourney(food, week, { to: 'blood' })`
+  ending at the liver and the bloodstream, with no uterine stops, buildable in the explore flow.
+- Medical claims: none (the organ info is the explorer's existing content).
