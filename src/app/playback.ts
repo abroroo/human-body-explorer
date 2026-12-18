@@ -3,14 +3,16 @@
  * speed, and going stop by stop. Every tour plays through here: the legacy tours, meal journeys,
  * body questions. No parallel clock: time is the engine's `fx.clock`, scaled by `tour.speed`.
  *
- * Stop by stop needs no toggle: a stop the user steps to (back, next, a marker) plays once and then
- * waits at its end, with its whole caption, until the user steps again or presses play, which goes
- * on by itself from there. The only bookkeeping is which stop the user stepped to (module memory,
+ * Nothing moves on by itself unless the user pressed play. A tour the user opens plays its first
+ * stop and waits; a stop the user steps to (back, next, a stop in the list) plays once and then
+ * waits at its end, until the user steps again or presses play, which goes on by itself from there. The only bookkeeping is which stop the user stepped to (module memory,
  * not app state), checked against the engine's step and epoch.
  */
 import { fx } from '../core/fx'
 import { useApp } from '../core/store'
+import { isJourney } from '../shared/types'
 import { TOUR_BY_ID } from '../tours'
+import type { Tour } from '../tours/types'
 
 /**
  * Speeds the viewer chooses, as the engine's factor. Today's pace (1) is the fastest; the default is
@@ -55,6 +57,24 @@ export function stepTo(step: number, last = step) {
   fx.clock.t = 0 // the engine resets it too, after React commits; no frame may see the old stop's time
   held = { id: tour.id, step: from, epoch: useApp.getState().tour.epoch, last: Math.max(from, Math.min(n, last)) }
   if (!useApp.getState().tour.playing) useApp.getState().setPlaying(true)
+}
+
+/** Pure: the last step of the stop that starts at `step` (a journey's stop spans its beats). */
+export function stopEnd(tour: Tour, step: number): number {
+  if (!isJourney(tour) || !tour.stops.length) return step
+  const next = tour.stops.find((s) => s.step > step)
+  return next ? next.step - 1 : tour.steps.length - 1
+}
+
+/**
+ * A tour the user just opened plays its first stop and waits there: nothing moves on unless the
+ * user presses play or chooses a stop.
+ */
+export function waitAfterFirstStop() {
+  const { tour } = useApp.getState()
+  const t = tour.id ? TOUR_BY_ID[tour.id] : null
+  if (!t) return
+  held = { id: t.id, step: tour.step, epoch: tour.epoch, last: stopEnd(t, tour.step) }
 }
 
 /** Back to playing on by itself (a replay, a new tour). */

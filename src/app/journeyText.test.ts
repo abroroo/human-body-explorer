@@ -7,24 +7,18 @@ describe('what the journey bar shows', () => {
   const meal = buildMealJourney('salmon', 24)
   const last = meal.steps.length - 1
 
-  it('a playing stop shows its glance, or the title alone, never the whole sentence', () => {
-    const text = journeyText(meal, 0, true)
-    expect(text.kind).toBe('glance')
-    if (text.kind === 'glance') expect(text.glance).toEqual(meal.steps[0].glance ?? null)
+  it('a stop always shows its whole sentence, playing or not', () => {
+    expect(journeyText(meal, 0)).toEqual({ kind: 'full', caption: meal.steps[0].caption })
   })
 
-  it('pausing shows the whole sentence', () => {
-    expect(journeyText(meal, 0, false)).toEqual({ kind: 'full', caption: meal.steps[0].caption })
-  })
-
-  it('the ending is held in full from its first frame, playing or not', () => {
-    expect(journeyText(meal, last, true)).toEqual({ kind: 'held', caption: meal.steps[last].caption, role: 'ending' })
+  it('the ending is held in full, as its own kind of step', () => {
+    expect(journeyText(meal, last)).toEqual({ kind: 'held', caption: meal.steps[last].caption, role: 'ending' })
   })
 
   it("a question closes on when to call, held, as its own kind of step", () => {
     const q = buildQuestionJourney('kicks', 24)
     const end = q.steps.length - 1
-    if (QUESTIONS.kicks.whenToCall) expect(journeyText(q, end, true)).toEqual({ kind: 'held', caption: QUESTIONS.kicks.whenToCall.text, role: 'whenToCall' })
+    if (QUESTIONS.kicks.whenToCall) expect(journeyText(q, end)).toEqual({ kind: 'held', caption: QUESTIONS.kicks.whenToCall.text, role: 'whenToCall' })
   })
 
   it('names the magnification of a close-up step from any of its effects', () => {

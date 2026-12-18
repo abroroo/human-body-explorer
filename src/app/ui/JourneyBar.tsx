@@ -10,8 +10,9 @@ import { actions, preloadGate } from '../flow'
 import { APP_UI, t } from '../i18n'
 import { gateOffered } from '../derive'
 import { journeyText, stepMagnification } from '../journeyText'
-import { cycleSpeed, isHeld, pause, play, release, speedLabel, stepTo } from '../playback'
+import { cycleSpeed, pause, play, release, speedLabel, stepTo, stopEnd } from '../playback'
 import { Icon } from './Icon'
+import { LabelsToggle } from './LabelsToggle'
 import './journey.css'
 
 interface Marker {
@@ -38,11 +39,11 @@ export const markerAt = (markers: Marker[], step: number) => {
 }
 
 /**
- * The bar of every tour (a body explorer tour, a meal journey, a body question): where we are (stop
- * markers, tap or drag to go to any stop), the sentence of this step, and the viewer's controls,
- * always there: back, play or pause, next, the speed. A stop the viewer goes to plays once and
- * waits at its end (playback.ts). When the tour has played to the end it offers what comes next.
- * The caption is a live region, so the tour reads aloud step by step.
+ * The bar of every tour (a body explorer tour, a meal journey, a body question): the whole process
+ * as a row of named stops (tap any, in any order), progress inside the current one, the step's
+ * whole caption, the labels switch, and the viewer's controls, always there: back, play or pause,
+ * next, the speed. Nothing moves on unless the viewer pressed play (playback.ts). When the tour has
+ * played to the end it offers what comes next. The caption is a live region.
  */
 export function JourneyBar({ tour: journey, flow }: { tour: Tour; flow: Flow }) {
   const lang = useApp((s) => s.lang)
@@ -55,7 +56,6 @@ export function JourneyBar({ tour: journey, flow }: { tour: Tour; flow: Flow }) 
   const markers = useMemo(() => tourMarkers(journey), [journey])
   const current = markerAt(markers, stepIndex)
   const done = isTourDone()
-  const firstRun = flow.kind === 'onboarding'
   const fills = useRef<(HTMLSpanElement | null)[]>([])
   const track = useRef<HTMLOListElement>(null)
   const dragId = useRef(-1)
@@ -82,9 +82,14 @@ export function JourneyBar({ tour: journey, flow }: { tour: Tour; flow: Flow }) 
   /** go to stop `i`, play it once and wait at its end */
   const goTo = (i: number) => {
     const k = Math.max(0, Math.min(markers.length - 1, i))
-    const last = k + 1 < markers.length ? markers[k + 1].step - 1 : journey.steps.length - 1
-    stepTo(markers[k].step, last)
+    stepTo(markers[k].step, stopEnd(journey, markers[k].step))
   }
+
+  // the named stop row keeps the current stop in view
+  const names = useRef<HTMLOListElement>(null)
+  useEffect(() => {
+    names.current?.children[current]?.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' })
+  }, [current])
 
   const markerFromX = (x: number) => {
     const r = track.current!.getBoundingClientRect()
@@ -115,12 +120,11 @@ export function JourneyBar({ tour: journey, flow }: { tour: Tour; flow: Flow }) 
     return () => window.removeEventListener('keydown', onKey)
   })
 
-  // a held step (the ending, when to call) offers what comes next at once; so does the end. A stop
-  // the viewer went to shows its whole caption while it plays.
-  const text = journeyText(journey, stepIndex, playing && !isHeld())
+  // a held step (the ending, when to call) offers what comes next at once; so does the end
+  const text = journeyText(journey, stepIndex) ?? { kind: 'full' as const, caption: step.caption }
   const settled = done || text.kind === 'held'
-  // the end of a meal at home offers the gate: start loading it
-  const offersGate = settled && !firstRun && !!meal && gateOffered(meal.week)
+  // the end of a meal offers the gate: start loading it
+  const offersGate = settled && flow.kind !== 'explore' && !!meal && gateOffered(meal.week)
   useEffect(() => {
     if (offersGate) preloadGate()
   }, [offersGate])
@@ -141,6 +145,7 @@ export function JourneyBar({ tour: journey, flow }: { tour: Tour; flow: Flow }) 
           {t(journey.title, lang)} <span className="app-num">· {position}</span>
           {step.clock && <span className="app-num"> · {t(step.clock, lang)}</span>}
         </p>
+        <LabelsToggle />
         <button className="app-icon-btn app-journey-close" onClick={actions.closeTour} aria-label={t(APP_UI.closeJourney, lang)}>
           <Icon name="close" />
         </button>
@@ -182,18 +187,23 @@ export function JourneyBar({ tour: journey, flow }: { tour: Tour; flow: Flow }) 
         ))}
       </ol>
 
-      <div
-        className={`app-journey-text ${text.kind === 'glance' ? 'is-glance' : ''}`}
-        onClick={() => text.kind === 'glance' && useApp.getState().setPlaying(false)}
-      >
+      <ol ref={names} className="app-journey-stops" aria-label={t(APP_UI.stops, lang)}>
+        {markers.map((m, i) => (
+          <li key={i}>
+            <button className={i === current ? 'on' : i < current ? 'past' : ''} aria-current={i === current ? 'step' : undefined} onClick={() => goTo(i)}>
+              <span className="app-num">{i + 1}</span> {t(m.title, lang)}
+            </button>
+          </li>
+        ))}
+      </ol>
+
+      <div className="app-journey-text">
         <h2 className="app-journey-title">{t(step.title, lang)}</h2>
         {text.kind === 'held' && whenToCall ? (
           <div className="app-call">
             <p className="app-eyebrow">{t(APP_UI.whenToCall, lang)}</p>
             <p className="app-body">{t(text.caption, lang)}</p>
           </div>
-        ) : text.kind === 'glance' ? (
-          text.glance && <p className="app-lead app-journey-glance">{t(text.glance, lang)}</p>
         ) : (
           <p className="app-lead">{t(text.caption, lang)}</p>
         )}
@@ -235,11 +245,7 @@ export function JourneyBar({ tour: journey, flow }: { tour: Tour; flow: Flow }) 
 
       {settled && (
         <div className="app-journey-actions app-enter">
-          {firstRun ? (
-            <button className="app-btn app-btn--primary app-journey-next" onClick={actions.closeTour}>
-              {t(APP_UI.nextYourWeek, lang)}
-            </button>
-          ) : offersGate ? (
+          {offersGate ? (
             <button className="app-btn app-btn--primary app-journey-next" onClick={actions.openGate}>
               {t(APP_UI.whatCrosses, lang)}
             </button>
