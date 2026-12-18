@@ -21,7 +21,15 @@ const PATHS = {
       <circle cx="12" cy="19.5" r="1.6" fill="currentColor" stroke="none" />
     </>
   ),
-  /** one stop back, one stop on */
+  /** more about this: the whole explanation, on demand */
+  info: (
+    <>
+      <circle cx="12" cy="12" r="8.5" />
+      <path d="M12 11v5.5" />
+      <circle cx="12" cy="7.8" r="1.1" fill="currentColor" stroke="none" />
+    </>
+  ),
+    /** one stop back, one stop on */
   prev: (
     <>
       <path d="M7 6v12" />
