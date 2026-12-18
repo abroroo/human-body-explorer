@@ -201,7 +201,10 @@ Entries follow the format of `docs/DECISIONS.md`. Owner of every entry: A.
   the camera back to the guide. A tap on a visible organ flies to it from the user's current angle.
   A free camera stays outside the body (an ellipsoid inside the skin's bounds), outside the baby
   (B's `fetusBounds`), at least 15 % of the body's height from its target and within 30 units, and
-  its target stays on the body. Damping comes from F's `DAMPING` (camera, follow). The gate's
+  its target stays on the body. A direct camera: while a finger or button is down the view follows
+  the pointer 1:1 with no smoothing (it once trailed by about 200 ms and glided for 0.3 s, which
+  read as lag); the wheel, keys and the camera's own corrections settle at F's `DAMPING.follow`
+  (about 55 ms), with none under reduced motion. No fling. The gate's
   camera is D's: there it keeps turn and pinch without pan, and gestures never free it. No hint
   screen.
 - Why: the owner asked to look at the body from every side and to focus by choice, with the guide's
@@ -210,7 +213,9 @@ Entries follow the format of `docs/DECISIONS.md`. Owner of every entry: A.
   never persisted (a launch starts guided). It cannot be derived: whether the user has taken the
   camera is an event, not a function of the pose. The camera pose stays transient. No other flag.
 - Alternatives: comparing the pose to the guide's view (drifts with damping and panel offsets); a
-  tutorial screen (the spec says show, not tell).
+  tutorial screen (the spec says show, not tell). three's OrbitControls in place of camera-controls:
+  not needed, since the lag was the smoothing settings, not the control, and the shell relies on
+  camera-controls' focal offset (panels), target boundary and eased dolly.
 - Medical claims: none.
 
 ## A-016 · The viewer controls every tour: play, pause, speed, stop by stop
