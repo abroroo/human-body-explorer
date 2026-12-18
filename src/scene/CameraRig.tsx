@@ -274,7 +274,9 @@ export function CameraRig() {
     }
   })
 
-  // inertia from F's damping: the camera settles after a release; almost none with reduced motion
+  // a direct camera: while a finger or button is down the view follows the pointer 1:1 (no
+  // smoothing at all); the wheel, keys and the camera's own corrections take F's quick `follow`
+  // rate (about 55 ms), and none with reduced motion
   const still = prefersReducedMotion()
   return (
     <CameraControls
@@ -282,8 +284,8 @@ export function CameraRig() {
       makeDefault
       minDistance={MIN_DISTANCE}
       maxDistance={30}
-      smoothTime={still ? 0.04 : 1 / DAMPING.camera}
-      draggingSmoothTime={still ? 0.02 : 1 / DAMPING.follow}
+      smoothTime={still ? 0 : 1 / DAMPING.follow}
+      draggingSmoothTime={0}
       // zoom toward the centre, so what is looked at stays in view
       dollyToCursor={false}
     />
