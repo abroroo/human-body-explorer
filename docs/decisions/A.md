@@ -331,3 +331,47 @@ Entries follow the format of `docs/DECISIONS.md`. Owner of every entry: A.
   - Not done: resuming a tour where the user left it. `startTour` always restarts at stop 1, and
     remembering the stop would be new state.
 - Medical claims: none.
+
+## A-019 · The animation is the product: one short line, a label budget, everything else on demand
+- Date: 2026-12-18 · Owner: A · Status: accepted
+- Decision:
+  - **Labels** follow a budget for the screen (`app/labelPlan.ts`, used by scene/Labels.tsx with
+    the lead's permission).
+    - Only an anchor inside the free area can carry a label: not under the header, a panel or a
+      card, not off-screen, and not under a keep-out such as "Follow the guide" or the
+      magnification note.
+    - At most about 7 labels on a phone (fewer when the free height is short), 10 on a tablet and
+      14 on a desktop.
+    - The tapped or focused organ is always labelled. Then come the anchors nearest the middle of
+      the free area and nearest the camera.
+    - A label already shown keeps a bonus, so the set changes calmly while the body turns.
+    - Each label sits beside its own anchor with a 14 px leader, on the side away from the
+      middle. It moves up or down a row, or to the other side, when space is taken; otherwise it
+      is not shown. Labels never overlap, and since box and anchor are both in the free area, no
+      leader crosses a panel.
+    - The labels switch stays the only thing that turns them all off.
+  - **The tour bar** is a slim strip of two rows.
+    - Row one: one small line of what is happening now (the step's `glance`, else its name) with
+      the position, plus info and close buttons.
+    - Row two: play or pause, the stop markers, the speed and the labels switch.
+    - The whole caption, the tour's name, the real-time clock and the legend open only when the
+      user taps the line or the info button.
+    - "When to call" is the exception and is shown in full.
+  - **Body home.**
+    - A slim bar ("How the body works") rests at the bottom. The user pulls it up (tap or upward
+      swipe) to see the tours, as equal rows of one-line title and summary, and the systems, as a
+      2-column grid of equal chips with short names plus "All systems".
+    - Turning the body puts the bar away.
+    - A tapped organ flies into view with its label, and a slim bar offers "About". Its card opens
+      only then.
+  - **Sheets** (every card) rest at 40 % of a phone's height and rise on a tap or an upward swipe
+    on the handle. On desktop they are the side panel, as before.
+  - **Desktop.** The body explorer's view comes 0.72× closer on a landscape screen, so the body
+    fills the height. Panels keep a sensible width.
+  - **The gate's tray** comes when the camera has arrived at the villus. The overlay is mounted
+    after the flight ends, instead of a second before it.
+- Why: the owner's rule. People want to watch and touch, not read; one short line at most;
+  nothing that covers more than a strip of the scene unless the user asks.
+- State added: none (whether a sheet or the tours bar is raised is local UI state; the stop the
+  viewer chose is A-016's).
+- Medical claims: none.
