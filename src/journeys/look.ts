@@ -20,12 +20,9 @@ export const LYMPH_LABEL_AT: Vec3 = [-0.02, 0.4, -0.42]
 
 /**
  * The gut villus and the placental villus are framed alike (BUILD_PLAN 8, the spec's surprise):
- * the same direction and distance, aimed at the centre of each villus. Agreed with D:
- * placentaVillusAt(week) is the centre of a villus about 1.6 units tall along +Y.
+ * the gate's VILLUS_VIEW (src/gate, D owns the rule), aimed at the centre of each villus.
  */
 export const VILLUS_CENTRE: Vec3 = add(VILLUS_AT, [0, 0.78, 0])
-/** distance fitted for the 390 x 844 portrait reference with the journey bar below (tour 2 used 3.3 on desktop) */
-export const VILLUS_VIEW: { dir: Vec3; distance: number } = { dir: [0.2, 0.15, 1], distance: 4.2 }
 export const VILLUS_MAG = '×300'
 
 /**

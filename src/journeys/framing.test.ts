@@ -1,13 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import type { Vec3 } from '../core/types'
 import { EARLY_PLACENTA_WEEK } from '../content'
-import { villusCamera } from '../gate'
+import { villusCamera, VILLUS_VIEW } from '../gate'
 import { fetusBounds, pregnancyLayout } from '../pregnancy/layout'
 import type { Journey, JourneyStopId } from '../shared/types'
 import type { TourStep } from '../tours/types'
 import { MIN_FOV, samplePath } from './framing'
 import { buildMealJourney } from './index'
-import { VILLUS_VIEW } from './look'
 
 const WEEKS = [8, 12, 24, 32, 40]
 
@@ -64,8 +63,6 @@ describe('framing the pregnancy half on the anatomy', () => {
       const [placenta] = stop(j, 'placenta')
       const gate = villusCamera(w)
       expect(placenta.camera).toMatchObject({ target: gate.target, dir: gate.dir, distance: gate.distance })
-      expect(gate.dir).toEqual(VILLUS_VIEW.dir)
-      expect(gate.distance).toBe(VILLUS_VIEW.distance)
       expect(villi.camera).toMatchObject({ dir: VILLUS_VIEW.dir, distance: VILLUS_VIEW.distance })
     }
   })

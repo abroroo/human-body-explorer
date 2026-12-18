@@ -1,8 +1,9 @@
 import { line } from '../core/centerlines'
 import type { Vec3 } from '../core/types'
-import { villusCamera } from '../gate'
+import { villusCamera, VILLUS_VIEW } from '../gate'
 import { leftHeart } from '../systems/circulatory/routes'
 import { fetusBounds, pregnancyLayout } from '../pregnancy/layout'
+import { sacAt } from '../pregnancy/pose'
 import { SUBSTANCE_INFO } from '../shared/substances'
 import { fillL10n } from '../shared/text'
 import { JOURNEY_STOP_IDS, type Fact, type Food, type Journey, type JourneyStopId, type L10n, type PregnancyLayout, type StopContent, type SubstanceId } from '../shared/types'
@@ -15,7 +16,7 @@ import { aorticBifurcationPoint, ensureFlow } from './flows'
 import { blend, boxOf, cross, displaced, FLIGHT_SMOOTH, frameBox, frameSphere, organBox, samplePath, sphereOf, unionBoxes } from './framing'
 import { JOURNEY_UI } from './i18n'
 import { FLOW, journeyWeek, mealJourneyId, type BabyTarget } from './ids'
-import { AWAY_FROM_BABY, BLOOD_RICH, HEART_LOOK, LYMPH_COLOR, LYMPH_LABEL, LYMPH_LABEL_AT, PREGNANCY_CONTEXT, VILLUS_CENTRE, VILLUS_MAG, VILLUS_VIEW } from './look'
+import { AWAY_FROM_BABY, BLOOD_RICH, HEART_LOOK, LYMPH_COLOR, LYMPH_LABEL, LYMPH_LABEL_AT, PREGNANCY_CONTEXT, VILLUS_CENTRE, VILLUS_MAG } from './look'
 import { readSeconds } from './reading'
 import { colorsOf, isEarly, onRoute, type Ending } from './routes'
 import { adaptEffect, type JourneyCueSpec, type JourneyFlowSpec, type JourneyVesselsSpec, type JourneyVillusSpec } from './specs'
@@ -168,6 +169,7 @@ export const STOP_RECIPES: Record<JourneyStopId, StopRecipe> = {
       return [
         reuse(VILLUS_STEP, c.week, {
           camera: { target: VILLUS_CENTRE, ...VILLUS_VIEW },
+          // (VILLUS_VIEW is the gate's: one framing rule for both villi, owned by D)
           // the cells, plus the vessel each road enters
           labels: ['mCells', ...(c.portal.length ? ['mCapillaries'] : []), ...(c.lymph.length ? ['mLacteal'] : [])],
           // the engine's villus without its own fixed-colour nutrients; the journey's colours on top
@@ -281,12 +283,19 @@ export const STOP_RECIPES: Record<JourneyStopId, StopRecipe> = {
     steps: (c) => {
       if (c.early) {
         // before EARLY_PLACENTA_WEEK the placenta is still forming (E's early sentence): no villus
-        // with things crossing, only the young placenta on the womb's wall and the thin maternal
-        // trickle reaching it, so the picture says what the sentence says and nothing more
+        // with things crossing, only B's early scene (the small forming placenta disc on the
+        // womb's wall, the sac with the embryo) and the thin maternal trickle reaching it, so the
+        // picture says what the sentence says and nothing more
         const L = c.layout
-        const { center: uc, radii } = L.uterus
-        const uterus: Vec3[] = [0, 1, 2].flatMap((a) => [-1, 1].map((sg) => uc.map((v, i) => v + (i === a ? sg * radii[i] : 0)) as Vec3))
-        const view = sphereOf([...uterus, L.placenta.center], L.placenta.radius * 0.3)
+        const sacCentre: Vec3 = [0, 0, 0]
+        const sac = sacAt(c.week, sacCentre)
+        const B = fetusBounds(c.week)
+        const around = (p: Vec3, r: number): Vec3[] => [0, 1, 2].flatMap((a) => [-1, 1].map((sg) => p.map((v, i) => v + (i === a ? sg * r : 0)) as Vec3))
+        const view = sphereOf([
+          ...around(L.placenta.center, L.placenta.radius),
+          ...(sac.fade > 0.01 ? around(sacCentre, sac.r) : []),
+          ...around(B.center, B.radius),
+        ])
         return [
           {
             camera: frameSphere(view, blend([FRONT, 1], [L.placenta.normal, -0.4], [UP, 0.3]), 0.95),

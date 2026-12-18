@@ -248,8 +248,10 @@ Format: `docs/DECISIONS.md`. Code: `src/journeys/`.
     and where the particles come in), at least two thirds of the baby's, seen from the front and
     the part's side; for the fallback ending most of the baby.
   - Cord and baby steps ghost the mother's organs (0.05) and hide her spine and pelvis.
-  - Placental villus: D's `villusCamera(week)`; the gut villus keeps the same view (agreed with D,
-    who owns the shared framing; a test keeps them equal).
+  - Placental villus: D's `villusCamera(week)`; the gut villus uses D's exported `VILLUS_VIEW`
+    from its own centre (D owns the one framing rule; a test keeps them equal).
+  - Steps only propose cameras; nothing forces the view (the shell lets the user's gesture take
+    the camera while a journey keeps playing).
 - Why: review on B's real anatomy: the baby close-ups filled the frame with a blob at weeks 8 and
   40 and lost the part and the particles; the late cord was tiny behind the baby; the early
   uterine-artery frame put the small, low uterus at the bottom edge under its labels.
@@ -260,8 +262,9 @@ Format: `docs/DECISIONS.md`. Code: `src/journeys/`.
 ## C-020 · Before week 12 the placenta stop shows the forming placenta, not the villus
 - Date: 2026-12-18 · Owner: C · Status: accepted
 - Decision: below E's `EARLY_PLACENTA_WEEK` the placenta stop's recipe takes its early variant:
-  no `gate:villus` close-up, but a wider view of the young placenta on the womb's wall, the embryo
-  faint, and the same thin maternal trickle as the early uterine-artery stop (`earlyTrickle`).
+  no `gate:villus` close-up, but B's early scene framed whole (the small forming placenta disc on
+  the womb's wall, the sac from B's `sacAt`, the embryo from `fetusBounds`) with the same thin
+  maternal trickle as the early uterine-artery stop (`earlyTrickle`).
   From week 12, D's villus with the food's substances crossing.
 - Why: D found that at week 8 the mature villus with substances crossing contradicted E's early
   sentence (the placenta is still growing into the womb's wall; the yolk sac helps feed the baby).
