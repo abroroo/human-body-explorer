@@ -3,7 +3,9 @@
   left: var(--space-sm);
   right: var(--space-sm);
   bottom: calc(env(safe-area-inset-bottom) + var(--space-sm));
-  max-height: min(64vh, 560px);
+  /* at rest the sheet stays low so the body is in view; raised, it takes most of the height */
+  max-height: min(40vh, 360px);
+  transition: max-height var(--dur-quick) var(--ease-standard);
   display: flex;
   flex-direction: column;
   border-radius: var(--radius-xl);
@@ -70,8 +72,13 @@
 
 
 /* a side panel where there is room for the scene beside it */
+.app-sheet.is-tall {
+  max-height: min(84vh, 720px);
+}
+
 @media (min-width: 900px) {
-  .app-sheet {
+  .app-sheet,
+  .app-sheet.is-tall {
     left: auto;
     top: var(--space-lg);
     right: var(--space-lg);

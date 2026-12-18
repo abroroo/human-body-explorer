@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { JOURNEY_STOPS } from '../../content'
 import { fx } from '../../core/fx'
 import { useApp } from '../../core/store'
@@ -39,11 +39,12 @@ export const markerAt = (markers: Marker[], step: number) => {
 }
 
 /**
- * The bar of every tour (a body explorer tour, a meal journey, a body question): the whole process
- * as a row of named stops (tap any, in any order), progress inside the current one, the step's
- * whole caption, the labels switch, and the viewer's controls, always there: back, play or pause,
- * next, the speed. Nothing moves on unless the viewer pressed play (playback.ts). When the tour has
- * played to the end it offers what comes next. The caption is a live region.
+ * The bar of every tour (a body explorer tour, a meal journey, a body question), a slim strip: the
+ * animation is the product. One small line says what is happening now (the step's short line, else
+ * its name); the stop markers (tap or drag to any stop), play or pause, the speed and the labels
+ * switch. The whole explanation opens only when the user taps the line or the info button. Safety
+ * is the exception: "when to call" shows whole. Nothing moves on unless the viewer pressed play
+ * (playback.ts). The whole caption is a live region for screen readers.
  */
 export function JourneyBar({ tour: journey, flow }: { tour: Tour; flow: Flow }) {
   const lang = useApp((s) => s.lang)
@@ -85,11 +86,6 @@ export function JourneyBar({ tour: journey, flow }: { tour: Tour; flow: Flow }) 
     stepTo(markers[k].step, stopEnd(journey, markers[k].step))
   }
 
-  // the named stop row keeps the current stop in view
-  const names = useRef<HTMLOListElement>(null)
-  useEffect(() => {
-    names.current?.children[current]?.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' })
-  }, [current])
 
   const markerFromX = (x: number) => {
     const r = track.current!.getBoundingClientRect()
@@ -129,118 +125,109 @@ export function JourneyBar({ tour: journey, flow }: { tour: Tour; flow: Flow }) 
     if (offersGate) preloadGate()
   }, [offersGate])
 
-  const position = t(APP_UI.stopOf, lang, { n: current + 1, total: markers.length })
+  // the whole explanation is the user's to open (the line or the info button); never by itself
+  const [more, setMore] = useState(false)
+  const position = `${current + 1}/${markers.length}`
   const mag = stepMagnification(step)
   const whenToCall = text.kind === 'held' && text.role === 'whenToCall'
+  // the one line: what is happening now (the step's short line, else its name)
+  const line = step.glance ?? step.title
   return (
     <>
     {mag && (
-      <p className="app-mag app-enter" role="note">
+      <p className="app-mag app-enter" role="note" data-keepout="">
         <b className="app-num">{mag}</b> {t(APP_UI.notToScale, lang)}
       </p>
     )}
     <section className="app-journey app-panel app-enter" data-avoid="" aria-label={t(journey.title, lang)}>
-      <header className="app-journey-head">
-        <p className="app-eyebrow">
-          {t(journey.title, lang)} <span className="app-num">· {position}</span>
-          {step.clock && <span className="app-num"> · {t(step.clock, lang)}</span>}
-        </p>
-        <LabelsToggle />
+      <div className="app-journey-head">
+        <button className="app-journey-line" onClick={() => setMore(!more)} aria-expanded={more} aria-label={`${t(line, lang)}. ${t(APP_UI.moreAbout, lang)}`}>
+          <span className="app-caption app-muted app-num">{position}</span>
+          <span className="app-body app-journey-glance">{t(line, lang)}</span>
+        </button>
+        <button className={`app-icon-btn app-journey-more ${more ? 'on' : ''}`} onClick={() => setMore(!more)} aria-expanded={more} aria-label={t(APP_UI.moreAbout, lang)}>
+          <Icon name="info" />
+        </button>
         <button className="app-icon-btn app-journey-close" onClick={actions.closeTour} aria-label={t(APP_UI.closeJourney, lang)}>
           <Icon name="close" />
         </button>
-      </header>
-
-      <ol
-        ref={track}
-        className="app-journey-track"
-        role="slider"
-        tabIndex={0}
-        aria-label={t(APP_UI.stops, lang)}
-        aria-valuemin={1}
-        aria-valuemax={markers.length}
-        aria-valuenow={current + 1}
-        aria-valuetext={`${t(markers[current].title, lang)}, ${position}`}
-        onKeyDown={(e) => {
-          const d = e.key === 'ArrowRight' || e.key === 'ArrowUp' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowDown' ? -1 : 0
-          if (!d) return
-          e.preventDefault()
-          goTo(current + d)
-        }}
-        onPointerDown={(e) => {
-          e.currentTarget.setPointerCapture(e.pointerId)
-          dragId.current = e.pointerId
-          goTo(markerFromX(e.clientX))
-        }}
-        onPointerMove={(e) => {
-          if (e.pointerId !== dragId.current) return
-          const i = markerFromX(e.clientX)
-          if (i !== markerAt(markers, useApp.getState().tour.step)) goTo(i)
-        }}
-        onPointerUp={() => (dragId.current = -1)}
-        onPointerCancel={() => (dragId.current = -1)}
-      >
-        {markers.map((m, i) => (
-          <li key={i} className={i === current ? 'on' : i < current ? 'past' : ''} title={t(m.title, lang)}>
-            <span ref={(el) => void (fills.current[i] = el)} />
-          </li>
-        ))}
-      </ol>
-
-      <ol ref={names} className="app-journey-stops" aria-label={t(APP_UI.stops, lang)}>
-        {markers.map((m, i) => (
-          <li key={i}>
-            <button className={i === current ? 'on' : i < current ? 'past' : ''} aria-current={i === current ? 'step' : undefined} onClick={() => goTo(i)}>
-              <span className="app-num">{i + 1}</span> {t(m.title, lang)}
-            </button>
-          </li>
-        ))}
-      </ol>
-
-      <div className="app-journey-text">
-        <h2 className="app-journey-title">{t(step.title, lang)}</h2>
-        {text.kind === 'held' && whenToCall ? (
-          <div className="app-call">
-            <p className="app-eyebrow">{t(APP_UI.whenToCall, lang)}</p>
-            <p className="app-body">{t(text.caption, lang)}</p>
-          </div>
-        ) : (
-          <p className="app-lead">{t(text.caption, lang)}</p>
-        )}
       </div>
+
+      {/* safety is the exception: when to call is shown whole as soon as it comes */}
+      {whenToCall && (
+        <div className="app-call">
+          <p className="app-eyebrow">{t(APP_UI.whenToCall, lang)}</p>
+          <p className="app-body">{t(text.caption, lang)}</p>
+        </div>
+      )}
+      {more && !whenToCall && (
+        <div className="app-journey-text app-enter">
+          <p className="app-caption app-muted">
+            {t(journey.title, lang)}
+            {step.clock && <span className="app-num"> · {t(step.clock, lang)}</span>}
+          </p>
+          <h2 className="app-journey-title">{t(step.title, lang)}</h2>
+          <p className="app-body">{t(text.caption, lang)}</p>
+          {journey.legend && journey.legend.length > 0 && (
+            <ul className="app-journey-legend" aria-hidden="true">
+              {journey.legend.map((l, i) => (
+                <li key={i}>
+                  <i style={{ background: l.color }} />
+                  {t(l.label, lang)}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
       {/* screen readers always hear the whole sentence of each step */}
       <p className="app-visually-hidden" aria-live="polite">
         {`${t(step.title, lang)}. ${t(step.caption, lang)}`}
       </p>
 
-      {journey.legend && journey.legend.length > 0 && (
-        <ul className="app-journey-legend" aria-hidden="true">
-          {journey.legend.map((l, i) => (
-            <li key={i}>
-              <i style={{ background: l.color }} />
-              {t(l.label, lang)}
-            </li>
-          ))}
-        </ul>
-      )}
-
       <div className="app-journey-controls" role="group" aria-label={t(APP_UI.playback, lang)}>
-        <button className="app-icon-btn" onClick={() => goTo(current - 1)} disabled={current === 0} aria-label={t(APP_UI.prevStop, lang)}>
-          <Icon name="prev" />
-        </button>
-        <button
-          className="app-icon-btn app-journey-play"
-          onClick={togglePlay}
-          aria-label={t(done ? APP_UI.replay : playing ? APP_UI.pause : APP_UI.play, lang)}
-        >
+        <button className="app-icon-btn app-journey-play" onClick={togglePlay} aria-label={t(done ? APP_UI.replay : playing ? APP_UI.pause : APP_UI.play, lang)}>
           <Icon name={done ? 'replay' : playing ? 'pause' : 'play'} />
         </button>
-        <button className="app-icon-btn" onClick={() => goTo(current + 1)} disabled={current === markers.length - 1} aria-label={t(APP_UI.nextStop, lang)}>
-          <Icon name="next" />
-        </button>
+        <ol
+          ref={track}
+          className="app-journey-track"
+          role="slider"
+          tabIndex={0}
+          aria-label={t(APP_UI.stops, lang)}
+          aria-valuemin={1}
+          aria-valuemax={markers.length}
+          aria-valuenow={current + 1}
+          aria-valuetext={`${t(markers[current].title, lang)}, ${position}`}
+          onKeyDown={(e) => {
+            const d = e.key === 'ArrowRight' || e.key === 'ArrowUp' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowDown' ? -1 : 0
+            if (!d) return
+            e.preventDefault()
+            goTo(current + d)
+          }}
+          onPointerDown={(e) => {
+            e.currentTarget.setPointerCapture(e.pointerId)
+            dragId.current = e.pointerId
+            goTo(markerFromX(e.clientX))
+          }}
+          onPointerMove={(e) => {
+            if (e.pointerId !== dragId.current) return
+            const i = markerFromX(e.clientX)
+            if (i !== markerAt(markers, useApp.getState().tour.step)) goTo(i)
+          }}
+          onPointerUp={() => (dragId.current = -1)}
+          onPointerCancel={() => (dragId.current = -1)}
+        >
+          {markers.map((m, i) => (
+            <li key={i} className={i === current ? 'on' : i < current ? 'past' : ''} title={t(m.title, lang)}>
+              <span ref={(el) => void (fills.current[i] = el)} />
+            </li>
+          ))}
+        </ol>
         <button className="app-btn app-journey-speed app-num" onClick={cycleSpeed} aria-label={t(APP_UI.speedIs, lang, { s: speedLabel(speed) })}>
           {speedLabel(speed)}
         </button>
+        <LabelsToggle />
       </div>
 
       {settled && (

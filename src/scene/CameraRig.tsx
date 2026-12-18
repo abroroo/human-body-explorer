@@ -47,6 +47,8 @@ const MIN_DISTANCE = 0.25
 const FREE_NEAR = 0.15
 /** and this many of the baby's radii from the baby's middle */
 const BABY_NEAR = 1.8
+/** the body explorer's view on a landscape screen comes this much closer (the body fills the height) */
+const LANDSCAPE_BODY = 0.72
 
 /** Flies to a step's or preset's camera; false when its organ has no bounds yet (try again later). */
 export function applyCameraSpec(spec: CameraSpec, scale = 1): boolean {
@@ -204,7 +206,9 @@ export function CameraRig() {
     }
     const spec = activeStep()?.camera ?? activePreset(s)?.camera ?? (s.flow.kind === 'explore' ? BODY_VIEW : null)
     const m = labelLayout.margins
-    const scale = portraitDistanceScale(size.width, size.height, m.top + m.bottom)
+    // the whole body on a landscape screen: its height is the limit, not the width, so come closer
+    const wide = spec === BODY_VIEW && size.width > size.height ? LANDSCAPE_BODY : 1
+    const scale = portraitDistanceScale(size.width, size.height, m.top + m.bottom) * wide
     const a = applied.current
     if (!spec || (spec === a.spec && s.tour.epoch === a.epoch && Math.abs(scale - a.scale) < 0.08)) return
     if (applyCameraSpec(spec, scale)) applied.current = { spec, epoch: s.tour.epoch, scale }

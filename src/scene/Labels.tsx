@@ -3,6 +3,9 @@ import * as THREE from 'three'
 import { organAnchor, organMeshes } from '../core/anatomy'
 import { cam } from '../core/camera'
 import { labelLayout, useLabelIds, type LabelPos } from '../core/labels'
+import { tr } from '../core/types'
+import { MICRO_LABELS } from '../micro/labels'
+import { keepOut, labelBudget, planLabels, type Candidate } from '../app/labelPlan'
 import { useApp } from '../core/store'
 import { ORGAN_BY_ID, ORGANS } from '../systems/registry'
 import { activeStep } from '../tours'
@@ -12,11 +15,22 @@ import { activePreset, withoutParts } from './visual'
 
 const v = new THREE.Vector3()
 const tmpT = new THREE.Vector3()
+const shown = new Set<string>()
+
+/** a label's width before the overlay has measured it: its name's length, roughly */
+const guessWidth = (id: string) => {
+  const name = (ORGAN_BY_ID[id] ?? MICRO_LABELS[id])?.name
+  const text = name ? tr(name, useApp.getState().lang) : id
+  return 30 + text.length * 6.6
+}
 
 /**
- * Non-overlapping labels: project each organ's anchor, split left/right of the anchors' median,
- * then stack each side as a 1-D column (sorted by height, minimum spacing), so boxes can never
- * overlap. The DOM overlay (ui/LabelOverlay) draws boxes + leader lines from this layout.
+ * Labels a person can read: every frame, the candidates (what the step, the look or the explorer
+ * names) are projected, and the label plan (app/labelPlan.ts) keeps only those whose anchor is in
+ * the free area of the screen, within a budget for the screen's size, most important first (the
+ * tapped or focused organ always), each beside its own anchor with a short leader and no overlap.
+ * The DOM overlay (ui/LabelOverlay) draws boxes and leader lines from this layout. The user's
+ * labels switch is the only thing that turns them all off.
  */
 export function Labels() {
   const { camera, size } = useThree()
@@ -42,51 +56,53 @@ export function Labels() {
     // while week content is paused no pregnancy part is drawn, so none is labelled
     if (getSceneMode() === 'body') ids = withoutParts(ids) ?? []
 
-    const prev = useLabelIds.getState().ids
-    if (prev.length !== ids.length || prev.some((p, i) => p !== ids[i])) useLabelIds.getState().set(ids)
-
-    const { margins, height, gap, widths, pos } = labelLayout
-    const items: { id: string; ax: number; ay: number }[] = []
+    const pinned = new Set<string>([...(step?.focus ?? preset?.focus ?? []), ...(s.selected ? [s.selected] : []), ...(s.isolated ? [s.isolated] : [])])
+    const candidates: Candidate[] = []
     for (const id of ids) {
       const a = microAnchors.get(id) ?? (ORGAN_BY_ID[id] ? organAnchor(id, ORGAN_BY_ID[id].anchor) : null)
       if (!a) continue
       v.copy(a).project(camera)
       if (v.z > 1 || v.z < -1) continue
-      const ax = (v.x * 0.5 + 0.5) * size.width
-      const ay = (-v.y * 0.5 + 0.5) * size.height
-      if (ax < -50 || ax > size.width + 50 || ay < -50 || ay > size.height + 50) continue
-      items.push({ id, ax, ay })
-    }
-    for (const id of pos.keys()) if (!ids.includes(id)) pos.delete(id)
-    if (!items.length) {
-      for (const p of pos.values()) p.visible = false
-      return
-    }
-    const xs = items.map((i) => i.ax).sort((a, b) => a - b)
-    const mid = items.length === 1 ? size.width / 2 : xs[Math.floor(xs.length / 2)]
-    const sides: Record<'l' | 'r', typeof items> = { l: [], r: [] }
-    for (const it of items) (it.ax < mid || (it.ax === mid && sides.l.length <= sides.r.length) ? sides.l : sides.r).push(it)
-
-    const top = margins.top + height / 2
-    const bottom = size.height - margins.bottom - height / 2
-    for (const side of ['l', 'r'] as const) {
-      const list = sides[side].sort((a, b) => a.ay - b.ay)
-      if (!list.length) continue
-      // column x: close to the anchors, but inside the free area of the screen
-      const ys = list.map((i) => i.ay)
-      for (let i = 0; i < ys.length; i++) ys[i] = Math.max(ys[i], i ? ys[i - 1] + height + gap : top)
-      for (let i = ys.length - 1; i >= 0; i--) ys[i] = Math.min(ys[i], i < ys.length - 1 ? ys[i + 1] - height - gap : bottom)
-      for (let i = 0; i < ys.length; i++) ys[i] = Math.max(ys[i], i ? ys[i - 1] + height + gap : top) // re-pin top if crowded
-      const edge = side === 'l' ? Math.min(...list.map((i) => i.ax)) - 46 : Math.max(...list.map((i) => i.ax)) + 46
-      list.forEach((it, i) => {
-        const w = widths.get(it.id) ?? 120
-        let x = side === 'l' ? edge - w : edge
-        x = Math.max(margins.left, Math.min(x, size.width - margins.right - w))
-        const p: LabelPos = { x, y: ys[i], ax: it.ax, ay: it.ay, side, visible: true }
-        pos.set(it.id, p)
+      candidates.push({
+        id,
+        ax: (v.x * 0.5 + 0.5) * size.width,
+        ay: (-v.y * 0.5 + 0.5) * size.height,
+        depth: camera.position.distanceTo(a),
+        pinned: pinned.has(id),
       })
     }
-    for (const [id, p] of pos) if (!items.find((i) => i.id === id)) p.visible = false
+
+    const { margins, height, gap, widths, pos } = labelLayout
+    const free = { left: margins.left, top: margins.top, right: size.width - margins.right, bottom: size.height - margins.bottom }
+    const placed = planLabels({
+      candidates,
+      free,
+      keepOut,
+      width: (id) => widths.get(id) ?? guessWidth(id),
+      height,
+      gap,
+      budget: labelBudget(size.width, free.bottom - free.top),
+      shown,
+    })
+
+    shown.clear()
+    for (const p of placed) {
+      shown.add(p.id)
+      const lp: LabelPos = pos.get(p.id) ?? { x: 0, y: 0, ax: 0, ay: 0, side: p.side, visible: true }
+      lp.x = p.x
+      lp.y = p.y
+      lp.ax = p.ax
+      lp.ay = p.ay
+      lp.side = p.side
+      lp.visible = true
+      pos.set(p.id, lp)
+    }
+    for (const [id, lp] of pos) if (!shown.has(id)) lp.visible = false
+
+    // the overlay mounts a box for each label shown; the set changes calmly (hysteresis)
+    const prev = useLabelIds.getState().ids
+    const next = placed.map((p) => p.id).sort()
+    if (prev.length !== next.length || prev.some((p, i) => p !== next[i])) useLabelIds.getState().set(next)
   })
 
   return null

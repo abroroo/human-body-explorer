@@ -4,6 +4,7 @@ import { useApp } from '../core/store'
 import { tr } from '../core/types'
 import { ORGAN_BY_ID } from '../systems/registry'
 import { MICRO_LABELS } from '../micro/labels'
+import { keepOut } from '../app/labelPlan'
 
 const info = (id: string) => ORGAN_BY_ID[id] ?? MICRO_LABELS[id]
 
@@ -33,6 +34,12 @@ function measurePanels() {
   for (const el of document.querySelectorAll<HTMLElement>('[data-avoid]')) {
     const r = el.getBoundingClientRect()
     add(el.dataset.avoid || nearestEdge(r, W, H), r)
+  }
+  // small controls over the scene that labels keep clear of
+  keepOut.length = 0
+  for (const el of document.querySelectorAll<HTMLElement>('[data-keepout]')) {
+    const r = el.getBoundingClientRect()
+    if (r.width > 0 && r.height > 0) keepOut.push({ left: r.left - 6, top: r.top - 6, right: r.right + 6, bottom: r.bottom + 6 })
   }
   const m = labelLayout.margins
   m.left = left + GAP

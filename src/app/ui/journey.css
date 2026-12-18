@@ -3,66 +3,82 @@
   left: var(--space-sm);
   right: var(--space-sm);
   bottom: calc(env(safe-area-inset-bottom) + var(--space-sm));
-  padding: var(--space-md) var(--space-lg) var(--space-lg);
+  padding: var(--space-sm) var(--space-sm) var(--space-sm) var(--space-lg);
   display: flex;
   flex-direction: column;
-  gap: var(--space-sm);
+  gap: var(--space-xs);
 }
 
+/* the one line, the info button and close */
 .app-journey-head {
   display: flex;
   align-items: center;
   gap: var(--space-xs);
-  margin-right: calc(var(--space-sm) * -1);
 }
-.app-journey-head .app-eyebrow {
+.app-journey-line {
   flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-sm);
+  min-height: var(--touch-min);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.app-journey-line .app-caption {
+  flex: none;
+}
+.app-journey-glance {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .app-journey-head .app-icon-btn {
+  flex: none;
   background: transparent;
   border-color: transparent;
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
+  color: var(--color-text-muted);
 }
-/* the viewer's controls, always there: back, play or pause (the one filled button), next, speed */
+.app-journey-more.on {
+  color: var(--color-text);
+  background: var(--color-fill);
+}
+
+/* the slim transport: play or pause, the stop markers, the speed, the labels switch */
 .app-journey-controls {
   display: flex;
   align-items: center;
-  justify-content: center;
   gap: var(--space-sm);
-  margin-top: var(--space-xs);
 }
 .app-journey-controls .app-icon-btn {
+  flex: none;
   background: var(--color-fill);
+  border-color: transparent;
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
-.app-journey-controls .app-icon-btn:disabled {
-  opacity: 0.35;
-}
 .app-journey-controls .app-journey-play {
-  width: calc(var(--touch-min) + 8px);
-  height: calc(var(--touch-min) + 8px);
   background: var(--color-accent);
-  border-color: transparent;
   color: var(--color-on-accent);
 }
 .app-journey-speed {
-  position: absolute;
-  right: var(--space-md);
+  flex: none;
   min-width: var(--touch-min);
   min-height: var(--touch-min);
   padding: 0 var(--space-sm);
 }
-.app-journey-controls {
-  position: relative;
-}
-.app-journey-close {
-  color: var(--color-text-muted);
+.app-journey-controls .app-journey-track {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
 }
 
 /* the stops: one segment each, filling as the journey moves; the whole strip is the control */
@@ -70,8 +86,7 @@
   display: flex;
   gap: 3px;
   margin: 0;
-  padding: 16px 0;
-  margin: calc(var(--space-md) * -1) 0 calc(var(--space-xs) * -1);
+  padding: 20px 0;
   list-style: none;
   touch-action: none;
   cursor: pointer;
@@ -102,12 +117,20 @@
 }
 
 .app-journey-text {
-  min-height: calc(var(--type-lead-size) * var(--type-lead-line) * 2 + var(--type-title-size) * var(--type-title-line));
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  padding-right: var(--space-sm);
+  max-height: 34vh;
+  overflow-y: auto;
+}
+.app-journey-text > * {
+  margin: 0;
 }
 .app-journey-title {
-  margin: 0 0 var(--space-xs);
-  font-size: var(--type-title-size);
-  line-height: var(--type-title-line);
+  margin: 0;
+  font-size: var(--type-lead-size);
+  line-height: var(--type-lead-line);
   font-weight: var(--type-title-weight);
   letter-spacing: -0.01em;
 }
@@ -135,13 +158,7 @@
   display: flex;
   align-items: center;
   gap: var(--space-sm);
-  margin-top: var(--space-xs);
-}
-.app-journey-replay {
-  flex: none;
-  background: var(--color-fill);
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
+  padding-right: var(--space-sm);
 }
 .app-journey-next {
   flex: 1;
@@ -166,19 +183,6 @@
   }
 }
 
-/* while a stop plays: its title and one glanceable line; tap to pause and read the whole sentence */
-.app-journey-text {
-  cursor: default;
-}
-.app-journey-text.is-glance {
-  cursor: pointer;
-}
-.app-journey-glance {
-  color: var(--color-text-muted);
-}
-.app-journey-text .app-call {
-  margin-top: var(--space-sm);
-}
 
 /* the magnification of a close-up, above the scene */
 .app-mag {
@@ -206,48 +210,4 @@
 }
 .app-journey-text.is-glance {
   min-height: 0;
-}
-
-/* the whole process: every stop by name, any one a tap away, the current one in view */
-.app-journey-stops {
-  display: flex;
-  gap: var(--space-xs);
-  margin: var(--space-xs) calc(var(--space-lg) * -1) 0;
-  padding: 2px var(--space-lg);
-  list-style: none;
-  overflow-x: auto;
-  scrollbar-width: none;
-  overscroll-behavior-x: contain;
-}
-.app-journey-stops::-webkit-scrollbar {
-  display: none;
-}
-.app-journey-stops li {
-  flex: none;
-}
-.app-journey-stops button {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 34px;
-  padding: 0 var(--space-sm);
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius-pill);
-  background: transparent;
-  color: var(--color-text-muted);
-  font: inherit;
-  font-size: var(--type-caption-size);
-  white-space: nowrap;
-  cursor: pointer;
-}
-.app-journey-stops button.past {
-  color: var(--color-text);
-}
-.app-journey-stops button.on {
-  background: var(--color-fill-strong);
-  border-color: transparent;
-  color: var(--color-text);
-}
-.app-journey-stops .app-num {
-  opacity: 0.6;
 }
